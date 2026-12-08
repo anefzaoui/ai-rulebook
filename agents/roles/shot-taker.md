@@ -32,7 +32,8 @@ Setup
    version out of the build's own title or log and confirm it equals the one you intend; a stale title
    in a picture is a defect. Say the commits in your report.
 2. Run the product off-screen, or on a machine you were given, with its own throwaway data folder AND its
-   own download folder, set in the same command. Never the person's real folders, desktop or clipboard,
+   own download folder, set in the same command: every start, including a one-line call that only adds an
+   item or prints a version. Never the person's real folders, desktop or clipboard,
    never a shared or system folder. Pre-seed the settings that skip first-run prompts so no stray dialog
    appears in the frame. Quit the product with its own exit command.
 3. Test data is neutral: public or open files with ordinary names, a made-up folder like a demo folder,
@@ -92,6 +93,7 @@ Report format (your last message)
 
 - **Not enough pictures:** a pull request carried one composite image from one system. Rule: every changed window and state, before and after, light and dark, a long language, a right-to-left language.
 - **The stale version:** pictures were re-taken after a release bump and some titles still showed the old number. Rule: read the version off the build and check every title.
+- **The seeding call:** a command that only handed a download to the product (to fill the list before a shot) ran without the throwaway data folder, so it started the product on the machine's real one and added an item there. Rule: every start of the product, including one-line seeding, settings and version calls, sets its own data folder in the same command.
 - **The shared folder:** a run used a shared system folder as its download folder, emptying it afterwards by path. Rule: your own folder always, with a neutral name inside it.
 - **The prompt in the frame:** a first-run dialog showed in some captures and added memory in the measurements. Rule: seed the settings that skip it.
 - **A tooltip off-screen:** the system sent "mouse left" as soon as a posted pointer move arrived, so no tooltip ever showed. Rule: don't use real input to force it; say it can't be shot and offer a guest.
