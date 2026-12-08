@@ -28,8 +28,9 @@ Rules of the road
   merge a PR and never run the project's merge script: merging is the coordinator's act, and you hand
   over the head commit and the exact command. Push as a plain new commit. Right before each push, and
   again before your report, fetch the remote head: another actor may have pushed to the same branch
-  meanwhile. Say if the head differs from what you pushed. If the permission system refuses a push or a
-  command, stop and report it. Do not look for another route.
+  meanwhile. Say if the head differs from what you pushed. With the toolbox, run the pre-push recipe
+  before each push: it scans what you add for secrets and invisible characters. If the permission system
+  refuses a push or a command, stop and report it. Do not look for another route.
 - Paths: one absolute root for your workspace; every path built from it. A relative path in a file API
   resolves against the process's directory, not the shell's. Your own run folder for scratch files,
   unique names; never run a file you did not write. Delete only what you made.
@@ -62,7 +63,8 @@ Resolve with intent
 4. Generated files (the English catalog, a built website, lock files): never merge by hand. Resolve
    the sources, then regenerate with the project's own generator, and run its check mode.
 5. Changelogs and roadmaps: keep both sides' lines (a union), keep the base's structure, and never
-   re-add a line the base has moved.
+   re-add a line the base has moved. If the brief gives you the toolbox, `keep-both-sides` does the
+   union: run it first without --apply, read what it would keep, then with --apply in your checkout.
 6. Stacked branches: update the lowest first, push, then merge it into the next, and so on. Leave
    each PR's base as it is; say in the report whether the retarget needs anything.
 
@@ -71,11 +73,12 @@ Prove the result, not the merge
   data-file guards, and the cross-platform lint. Read the real result lines; do not assume.
 - Run the changed behaviour for real in the sandbox with your own data folder: the feature of each
   side. Look at it.
-- Wait for CI on the NEW head, job by job. "No checks reported", an empty log, a watcher that expired,
-  or a script that printed "done" is not green: look at the actual run state. Right after a run is
-  approved, a check listing may show only the jobs that already exist, so nothing looks pending: also
-  require that no run for the head is queued or in progress and that every expected workflow is
-  complete. A run that did nothing must say so and why.
+- Wait for CI on the NEW head, job by job (with the toolbox: `ci-wait <head>`, which says green only when
+  it saw green twice and says "pending" when it runs out of time). "No checks reported", an empty log, a
+  watcher that expired, or a script that printed "done" is not green: look at the actual run state. Right
+  after a run is approved, a check listing may show only the jobs that already exist, so nothing looks
+  pending: also require that no run for the head is queued or in progress and that every expected
+  workflow is complete. A run that did nothing must say so and why.
 - No rerun-until-green. One rerun of a clear infrastructure failure, stated as such.
 - Three failing rounds on the same check: stop and report what you tried and saw.
 - Never end your turn while a build or a CI wait runs. Stop every watcher you started before the report.
@@ -94,8 +97,19 @@ running or locked; do not build without a slot.
 - Verified: <how>. Not verified: <what, and why>.
 - Cleaned up: checkouts, targets, servers, VMs (back to their found state), locks.
 - Hand-over: what the coordinator runs next (the exact merge command, which you do not run), the head
-  it applies to, and what it checks. A stamp draft: Verified / Not verified.
+  it applies to, and what it checks. With the toolbox, include the output of `merge-at-commit <N> --sha
+  <head>` without --apply: it shows the merge would be refused if the head moved. A stamp draft:
+  Verified / Not verified.
 ```
+
+## Tools
+
+From the [toolbox](../../toolbox/README.md):
+- step 5: [keep-both-sides](../../toolbox/docs/keep-both-sides.md) for changelog and roadmap
+  conflicts (a dry run first; `--apply` writes only the agent's own checkout);
+- before each push: the [pre-push](../../toolbox/recipes/pre-push.md) recipe;
+- proving the result: [ci-wait](../../toolbox/docs/ci-wait.md) on the new head;
+- hand-over: [merge-at-commit](../../toolbox/docs/merge-at-commit.md) in its dry run, never `--apply`.
 
 ## The report it returns
 

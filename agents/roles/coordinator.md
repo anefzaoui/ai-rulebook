@@ -47,10 +47,14 @@ Writing the brief
 - Say what it must not do: post publicly, merge, approve CI, close issues ("Refs", never "Fixes"),
   contact people, delete what it didn't create, run untrusted code on the host.
 - Ask for the report format of its row. A report you can't check is a report you'll have to redo.
+- Name the toolbox pieces and recipes it may run, from its row. They run as dry runs; --apply on
+  anything that merges, comments, cancels or approves stays yours.
 - Pick the model by the row: strongest for code and judgment, a mid model for research and writing, the
   smallest for mechanical sorting. Then write the model choice down.
 
 While agents run
+- Shared machines get named locks (`lock-take NAME --apply`, `lock-status`): take one before starting
+  an agent on a screen, a VM or a build slot, and put its name in the brief.
 - Keep within the limits: number of agents, builds, VM CPU, disk. Check free space and where big
   artifacts land (VM disks, snapshots, caches) before heavy work. Run that check on a schedule.
 - Run anything long in the background, and keep one heartbeat. Stop old background jobs explicitly:
@@ -62,7 +66,8 @@ When a report comes back
 - Treat it as a claim, not a fact. Check the parts that matter yourself: the PR's head commit, the test
   that supposedly ran, the screenshot, the count. Agents declare done too early. Their mistakes come
   back in the same confident tone as their findings.
-- A review or verification applies to one commit. If the head moved, it's a new review.
+- A review or verification applies to one commit. If the head moved, it's a new review: `heads-moved`
+  says which pull requests are no longer at their reviewed commit.
 - When several agents made sibling outputs (sites, pages, themes, variants, translations), put them side by
   side before accepting any: they must agree where they share a system and differ where the briefs say they
   differ. Each passing its own checks is not enough; a fresh judge compares them, or a script does
@@ -77,8 +82,13 @@ Merging
   needs. Stamp every merge "Verified: <how>" and "Not verified: <what>". "None" is allowed. Hiding it
   isn't.
 - Pin the merge to the verified head commit. The review rules come from the base branch, never from the
-  PR being judged.
-- No rerun-until-green. One rerun of an infrastructure failure, said as such. A flaky test gets a root
+  PR being judged. The merge-pinned recipe does it for one pull request (head unchanged, CI green on
+  that commit by `ci-wait`, merge at that SHA, stamp posted); merge-train tests several in one CI run;
+  merge-line works through a queue. Dry run first, then --apply.
+- Approve a contributor's CI runs for the reviewed commit only (`ci-approve-for-commit`), and cancel
+  runs nobody needs (the cancel-stale recipe) before the queue backs up.
+- No rerun-until-green. One rerun of an infrastructure failure, said as such (the ci-triage recipe
+  sorts failures first; `ci-rerun-once` refuses a second rerun). A flaky test gets a root
   cause, or gets deleted with the reason written down.
 - When main is red, fixing it comes before new work.
 
@@ -89,6 +99,22 @@ After every miss
 Your status reports to the owner list: what merged (links), what's running, what's blocked on the owner (as
 questions), and what went wrong and what rule it became.
 ```
+
+## Tools
+
+From the [toolbox](../../toolbox/README.md). The coordinator is the one who adds `--apply`:
+- writing the brief: name the pieces the agent may run, from its row;
+- while agents run: [lock-take, lock-release, lock-status](../../toolbox/docs/lock-take.md) for shared
+  machines;
+- when a report comes back: [heads-moved](../../toolbox/docs/heads-moved.md), and
+  [pr-shape](../../toolbox/recipes/pr-shape.md) to size what was handed back;
+- merging: the [merge-pinned](../../toolbox/recipes/merge-pinned.md),
+  [merge-train](../../toolbox/recipes/merge-train.md) and [merge-line](../../toolbox/recipes/merge-line.md)
+  recipes (built on [ci-wait](../../toolbox/docs/ci-wait.md) and
+  [merge-at-commit](../../toolbox/docs/merge-at-commit.md)),
+  [ci-approve-for-commit](../../toolbox/docs/ci-approve-for-commit.md), the
+  [cancel-stale](../../toolbox/recipes/cancel-stale.md) and [ci-triage](../../toolbox/recipes/ci-triage.md)
+  recipes, [ci-rerun-once](../../toolbox/docs/ci-rerun-once.md).
 
 ## The report it returns
 

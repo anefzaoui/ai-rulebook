@@ -85,6 +85,8 @@ Prove it
   right-to-left one) with neutral folder names, and look at each image before you publish it.
 - Where nothing is visible, show proof as tables or logs and say that is what you did.
 - Every number in the PR is measured, not estimated. Recount before you publish.
+- With the toolbox, run the pre-push recipe before each push: it scans what you add for secrets, private
+  words and invisible characters.
 - Three failing rounds on the same check: stop and report what you tried and saw. Never rerun until
   green.
 - Never say "Verified" for something you did not run. Write Verified: <how> and Not verified: <what>.
@@ -107,6 +109,11 @@ pushed, running or locked. State first if CI is pending.
 - Hand-over: the exact command the coordinator runs to merge (you do not run it), and what it checks.
 - Follow-ups, each with where it is tracked.
 ```
+
+## Tools
+
+From the [toolbox](../../toolbox/README.md): the [pre-push](../../toolbox/recipes/pre-push.md) recipe
+before each push (secrets, private words, invisible characters in what the branch adds).
 
 ## The report it returns
 

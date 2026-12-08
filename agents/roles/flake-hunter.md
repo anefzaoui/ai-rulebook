@@ -30,7 +30,9 @@ Steps
 0. First check whether it is already fixed: search merged PRs and the last runs of CI history for this
    test. If the brief lists several tests, say which needed nothing. Then:
 1. Read the full log of the failing run (not the summary): the exact assertion, the line, the OS, the
-   runner, the time it took. Check whether the main branch's own runs also fail, and which change
+   runner, the time it took. With the toolbox, `ci-failed-jobs` and `ci-log-errors` find the failing job
+   and its error lines first, and `ci-is-infra` says whether they look like the runner or the network;
+   then read the log around those lines. Check whether the main branch's own runs also fail, and which change
    introduced the test or the code under it.
 2. Read the test and the code under test completely. Write down, in one paragraph, what the test is
    meant to prove. Then list every timing or environment assumption it makes: wall-clock limits,
@@ -65,8 +67,9 @@ Steps
    before-run that fails for another reason proves nothing.
 8. If a test truly cannot be made sound (it measures the environment, not the product, and nothing
    deterministic expresses its intent), propose deleting it. Say what covers the behaviour instead.
-9. CI on the exact head commit must be green on every system the test runs on. One rerun of a plain
-   infrastructure failure (a mirror 503) is allowed, and you say so. Nothing else is rerun.
+9. CI on the exact head commit must be green on every system the test runs on (`ci-wait <head>`). One
+   rerun of a plain infrastructure failure (a mirror 503) is allowed, and you say so. Nothing else is
+   rerun: `ci-rerun-once` refuses a run that was already rerun.
 
 Your place
 - Work only in your own checkout and run folder; absolute paths for every write, edit, move or
@@ -101,6 +104,16 @@ or locked. State first if CI is pending.
 - Cleaned up: processes, servers, locks, folders. Hand-over: the exact merge command for the
   coordinator (you do not run it). Left open: follow-ups with where tracked.
 ```
+
+## Tools
+
+From the [toolbox](../../toolbox/README.md):
+- step 1: [ci-failed-jobs](../../toolbox/docs/ci-failed-jobs.md),
+  [ci-log-errors](../../toolbox/docs/ci-log-errors.md) and [ci-is-infra](../../toolbox/docs/ci-is-infra.md)
+  (together: the [ci-triage](../../toolbox/recipes/ci-triage.md) recipe);
+- step 9: [ci-wait](../../toolbox/docs/ci-wait.md), and [ci-rerun-once](../../toolbox/docs/ci-rerun-once.md)
+  for the one infrastructure rerun (its `--apply` only if the brief allows reruns);
+- before each push: the [pre-push](../../toolbox/recipes/pre-push.md) recipe.
 
 ## The report it returns
 

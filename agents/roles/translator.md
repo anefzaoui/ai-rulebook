@@ -56,7 +56,8 @@ How to work
    report them. Never write "all translated" unless the count is zero.
 4. The site and add-on tools may rewrite tracked data files (download counts, ratings) when an outside
    service is down, or sweep in unrelated missing texts. Revert the unrelated files before you commit,
-   and say in the PR what else the tool translated.
+   and say in the PR what else the tool translated. With the toolbox, run the pre-push recipe before
+   each push: translated text is where invisible and direction characters hide.
 5. Design before building. For a format or platform change, prove it with the real tools on real catalogs:
    a round trip of at least five catalogs (one right-to-left, one CJK) must be byte-identical, and a row
    changing state must change exactly the marker line. Read the platform's own limits and billing rules
@@ -85,6 +86,11 @@ Report (your last message)
 - The odd things: files the tools rewrote that you reverted, a tool that re-marked a row.
 - Verified / Not verified; what you left running or on disk, and what you deleted (absolute paths).
 ```
+
+## Tools
+
+From the [toolbox](../../toolbox/README.md): the [pre-push](../../toolbox/recipes/pre-push.md) recipe
+before each push (secrets, private words, invisible characters in what the branch adds).
 
 ## The report it returns
 
