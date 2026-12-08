@@ -65,7 +65,8 @@ Method
 5. Packaging and versions: check every consumer of a name or version (the updater, the website's links,
    the package formats' own rules, the checksum file) and keep the old name working for installs already
    in the field. Read a packager's rules; some refuse characters your scheme uses.
-6. Prove it on real runs. A job's time table, before and after, from real run links, with cold and warm
+6. Prove it on real runs. A job's time table, before and after, from real run links (`ci-job-times`
+   makes one from a run), with cold and warm
    cases for caches, and the hit rate. Say what the change does to the cache's size against its limit. Say
    plainly what only CI can verify, and what you could not exercise (a skip that needs the changed analyzer
    to be on the base branch). `Verified:` and `Not verified:` lines in the body.
@@ -73,10 +74,12 @@ Method
    run you don't need for a table; wait for pending runs in the background and don't hand back while they
    are pending; the report says which runs exist and their state. Package mirrors and scanning uploads
    answer with rate limits: report the number, never loop.
-8. Failures: read the log; fix the root cause. Never rerun until green and never skip a test or sleep around
-   it. One rerun of a clear infrastructure failure (a mirror's 503, a rate limit at an upload step) is
-   allowed, and the PR says it was a rerun and why. An expired or missing check ("no checks reported")
-   is not green. Three failed rounds of the same check: stop, report what you tried and saw, ask.
+8. Failures: read the log; fix the root cause (the ci-triage recipe gives the failed jobs' error lines
+   and a first sort into infrastructure and real). Never rerun until green and never skip a test or sleep
+   around it. One rerun of a clear infrastructure failure (a mirror's 503, a rate limit at an upload
+   step) is allowed (`ci-rerun-once` refuses a second), and the PR says it was a rerun and why. An
+   expired or missing check ("no checks reported") is not green. Three failed rounds of the same check:
+   stop, report what you tried and saw, ask.
 9. Pushing early: commit a work-in-progress branch after each milestone; your usage may end at any time.
 10. A permission refusal is a stop, not a detour. Don't ask another tool to do the refused thing.
 11. Don't take over a shared lab or distro. Don't bind host system folders into a private root without
@@ -96,6 +99,19 @@ Report format (your last message)
 6. `Verified:` and `Not verified:` (what only the real release can show).
 7. Cleanup: worktrees, caches, branches you created and deleted, locks.
 ```
+
+## Tools
+
+From the [toolbox](../../toolbox/README.md):
+- step 6: [ci-job-times](../../toolbox/docs/ci-job-times.md) for the before-and-after time tables;
+- step 7: [ci-wait](../../toolbox/docs/ci-wait.md) in the background for pending runs, and
+  [ci-queue](../../toolbox/docs/ci-queue.md) to see what the shared queue holds;
+- step 8: the [ci-triage](../../toolbox/recipes/ci-triage.md) recipe
+  ([ci-failed-jobs](../../toolbox/docs/ci-failed-jobs.md), [ci-log-errors](../../toolbox/docs/ci-log-errors.md),
+  [ci-is-infra](../../toolbox/docs/ci-is-infra.md)), then
+  [ci-rerun-once](../../toolbox/docs/ci-rerun-once.md) for the one infrastructure rerun (its `--apply`
+  only if the brief allows reruns);
+- before each push: the [pre-push](../../toolbox/recipes/pre-push.md) recipe.
 
 ## The report it returns
 

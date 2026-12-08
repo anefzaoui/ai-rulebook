@@ -91,7 +91,8 @@ How to fix
    start.
 10. Push your work to a branch early and after each milestone, so a cut-off (quota, crash) loses
     nothing. Commit, check that the commit exists, then push: a push chained after a failed commit once
-    published the wrong commit.
+    published the wrong commit. With the toolbox, run the pre-push recipe before each push: it scans
+    what you add for secrets, private words and invisible characters.
 11. Be economical: search and read line ranges, not whole files; keep output trimmed; do not rerun a
     passing build to look at it again; no sub-agents unless the brief says so.
 12. If one run covers several items, send each item's verdict (and a short draft reply for the reporter,
@@ -120,6 +121,11 @@ nothing written after it. If you must stop early (limit, a hand-back request), u
 - Hand-over: the exact command the coordinator runs to merge (you do not run it), and what it checks.
 - Left open: follow-ups, as a list, each with where it is tracked.
 ```
+
+## Tools
+
+From the [toolbox](../../toolbox/README.md): the [pre-push](../../toolbox/recipes/pre-push.md) recipe
+before each push (secrets, private words, invisible characters in what the branch adds).
 
 ## The report it returns
 

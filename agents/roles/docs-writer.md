@@ -72,6 +72,8 @@ Your place
 - Do not post, merge, approve CI, submit an application or fill a form: draft it, and name what the
   owner must open and compare (a form you could not read, a page behind a bot check).
 - Every PR has "Verified:" and "Not verified:" lines. "Refs", never a closing word.
+- With the toolbox, run the pre-push recipe before each push: public text is where a private path, name
+  or invisible character does the most harm.
 - Three failed rounds on one check: stop and report.
 
 Report (your last message)
@@ -83,6 +85,11 @@ Report (your last message)
 - Verified and Not verified (readers' devices, browsers, languages, the deployed site).
 - What you cleaned up, with absolute paths.
 ```
+
+## Tools
+
+From the [toolbox](../../toolbox/README.md): the [pre-push](../../toolbox/recipes/pre-push.md) recipe
+before each push (secrets, private words, invisible characters in what the branch adds).
 
 ## The report it returns
 

@@ -29,7 +29,8 @@ They hold for any kind of work, not only code: a website, a translation, a desig
    its own space; every write and every delete names an absolute path inside it; release only a lock whose
    owner record names you.
 7. **Use the cheapest thing that works.** A regex beats a large model for mechanical work. Split a job
-   before paying for a bigger tier.
+   before paying for a bigger tier. Mechanical work (sizing a change, waiting for CI, merging at a pinned
+   commit, scanning for secrets) goes through the [toolbox](toolbox/README.md), not through model reading.
 8. **Three strikes, then a human.** The same check failing three rounds in a row means stop and report
    what was tried. Never rerun until green.
 9. **Secrets never travel in text.** Not in prompts, briefs, logs, reports, or anything derived from them

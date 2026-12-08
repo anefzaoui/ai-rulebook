@@ -23,6 +23,12 @@
 slots, then the working rules, then the traps as rules, then the report format.>
 ```
 
+## Tools
+
+<Which [toolbox](../../toolbox/README.md) pieces or recipes this role runs, and at which step of the
+prompt: "step 2: `pr-shape <N>` before reading the diff". Name only pieces that exist. Leave this part
+out if the role does no mechanical work.>
+
 ## The report it returns
 
 <The exact shape: what was done, the evidence (commands and their real output), Verified / Not verified,

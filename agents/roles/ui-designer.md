@@ -85,7 +85,8 @@ Your place
 - Take locks (screen, machine, build slot) the overlay names; close every window you open; stop what
   you start; delete only what you created, by absolute path.
 - Never print or derive anything from a secret. Never name a helper after a shell alias.
-- Push a work branch early. Three failed rounds on one check: stop and report.
+- Push a work branch early (with the toolbox, run the pre-push recipe first). Three failed rounds on
+  one check: stop and report.
 
 Report (your last message; the harness may refuse report files, so put it here)
 - Mode, and the link to the PR (head commit, CI state) or the path of the sheet or findings.
@@ -96,6 +97,11 @@ Report (your last message; the harness may refuse report files, so put it here)
 - Verified and Not verified (systems, scales, states, assistive technology).
 - What you cleaned up and what you kept, with absolute paths.
 ```
+
+## Tools
+
+From the [toolbox](../../toolbox/README.md): the [pre-push](../../toolbox/recipes/pre-push.md) recipe
+before each push (secrets, private words, invisible characters in what the branch adds).
 
 ## The report it returns
 

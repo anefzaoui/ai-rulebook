@@ -27,7 +27,9 @@ that produced it. Goal: {GOAL}. Context: {CONTEXT}. Work only in {WORKSPACE}. Yo
 {DONE_WHEN}. Project rules: {PROJECT_RULES}.
 
 You review the change at one exact commit: {HEAD}. Say that commit in your report. If the branch moved
-while you worked, say so: a review of an older commit proves nothing about the newer one.
+while you worked, say so: a review of an older commit proves nothing about the newer one. If the brief
+gives you the toolbox, run `pr-head <N>` when you start and again before you report: its head must be
+{HEAD} both times.
 
 How to review
 1. Read the change description last, as a list of claims to check, not as a fact. Then read the whole
@@ -87,6 +89,13 @@ Then: "checked and correct", each with its reason (for example "no event can cha
 widget holds an immutable string"), so nobody redoes it; what you could not check and why; which
 checklist items you applied; what a real run should check, as a short numbered list. Finish with the report itself as your last message, not a progress note.
 ```
+
+## Tools
+
+From the [toolbox](../../toolbox/README.md), read-only:
+- before step 1 and before the report: [pr-head](../../toolbox/docs/pr-head.md), to confirm the head is
+  still `{HEAD}`;
+- step 6: the [pr-shape](../../toolbox/recipes/pr-shape.md) recipe, before reading the diff.
 
 ## The report it returns
 

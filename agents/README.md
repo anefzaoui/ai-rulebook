@@ -38,6 +38,11 @@ overlay, the way yours will.
 5. **Check its report against the row's report format.** When something slips through, fix the row (or
    your overlay), not only that one brief.
 
+**Tools.** Mechanical steps go through the [toolbox](../toolbox/README.md), not through model reading. A
+brief names the toolbox pieces and recipes the agent may run, and each row says at which step it uses
+them. Agents run pieces in their default dry-run mode unless the brief says otherwise; `--apply` stays the
+coordinator's call for anything that merges, comments, cancels or approves.
+
 ## The rows
 
 <!-- rows:start -->
