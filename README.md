@@ -2,7 +2,7 @@
 
 # AI Rulebook
 
-**Rules and prompts for working with AI coding assistants, written after things went wrong.**
+**Rules and prompts for working with AI coding assistants and agents, on code and beyond (websites, content, design, translation), written after things went wrong.**
 
 Most of what I know about prompting AI assistants I learned from their mistakes: a patch script that corrupted a file, a "fix" that wiped an hour of uncommitted work, a "Verified" line for a test that never ran, a keystroke sent to the wrong window. Every time, I wrote a rule. This repo is where those rules live.
 
