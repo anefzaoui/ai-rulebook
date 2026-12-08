@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/cover.jpg" width="100%" alt="A clay workshop: two people plan at a desk while small robots build, one reads an open rulebook through a magnifying glass, and another places the last letter of the clay title AI Rulebook"></p>
+
 # AI Rulebook
 
 **Rules and prompts for working with AI coding assistants, written after things went wrong.**
