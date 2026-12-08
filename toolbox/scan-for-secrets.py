@@ -58,8 +58,11 @@ SECRET_SHAPES = [
 
 # A path into one person's user folder: it names them and their machine layout.
 USER_FOLDER = re.compile(r"(?i)\b[a-z]:[\\/]+users[\\/]+([^\\/\s\"'`]+)|(?:^|[\s\"'`(=])/(?:home|Users)/([^/\s\"'`]+)")
-# Names that stand for "any user" in documentation, so a path with them is not personal.
+# Names that stand for "any user" in documentation and tests, so a path with them is not personal.
+# "someone" and the like come from real tests ("C:\Users\someone\Downloads"); a real first name is
+# never on this list, so a path with one is still reported.
 PLACEHOLDER_USERS = {"name", "you", "user", "username", "me", "public", "default", "runner",
+                     "someone", "somebody", "example", "test", "tester", "demo",
                      "<user>", "<name>", "$user", "%username%", "...", "*"}
 
 

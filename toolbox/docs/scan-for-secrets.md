@@ -47,7 +47,7 @@ Give exactly one of `--diff`, `--git-files` or paths.
 | JSON web token | Three base64 parts, the first two starting like a JSON object. |
 | password in a URL | A scheme, a user name, a colon, a password and an `@` before the host. |
 | secret assigned in code | A word like password, secret, token or api key, assigned a quoted value of 8 or more characters without spaces. |
-| path into a user folder | A Windows `Users` folder or a Unix `/home` or `/Users` folder with a real-looking name (placeholders such as `<user>`, `you` or `runner` are fine). |
+| path into a user folder | A Windows `Users` folder or a Unix `/home` or `/Users` folder with a real-looking name (placeholders such as `<user>`, `you`, `runner` or a test's `someone` are fine). |
 | private word (list line N) | A word from your `--words` list. The report names the line of your list, not the word. |
 
 A finding means "look at this line". It is not proof of a live secret, and a clean scan is not proof

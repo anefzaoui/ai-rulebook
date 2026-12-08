@@ -38,6 +38,9 @@ class KindsInLine(unittest.TestCase):
         self.assertIn("path into a user folder", piece.kinds_in_line("see /home/" + "bob/x", []))
         self.assertEqual(piece.kinds_in_line("C:" + "\\Users\\" + "<user>\\x", []), [])
         self.assertEqual(piece.kinds_in_line("cd /home/" + "runner/work", []), [])
+        # A test's placeholder user is not a person (a false alarm seen on a real pull request).
+        self.assertEqual(piece.kinds_in_line('Path::new(r"C:' + '\\Users\\' + 'someone\\Downloads")', []), [])
+        self.assertEqual(piece.kinds_in_line('PathBuf::from("/home/' + 'someone/Videos")', []), [])
 
     def test_private_words_report_the_list_line_not_the_word(self):
         words = [(3, "acme corp")]
