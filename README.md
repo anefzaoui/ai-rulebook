@@ -19,6 +19,7 @@ Nothing here depends on a language, a framework or one tool. I use them with Cla
 
 - **Working with one assistant?** Paste the [Work Rules](rules/work-rules.md) into your rules file (`CLAUDE.md`, `.cursorrules`, `.github/copilot-instructions.md`, or the system prompt), then keep the [session controls](rules/session-controls.md) at hand. Details in [Rules](rules/README.md).
 - **Running subagents?** Pick a row from the [agents table](agents/README.md#the-rows), fill its slots, add your project's own rules below it, and start the agent. Details in [Agents](agents/README.md).
+- **Reviewing pull requests?** Run [tools/pr-shape.py](tools/pr-shape.py) first: it sorts a change's files by kind (code, tests, CI, translations, generated files, lockfiles, docs) and tells you how many lines actually need a line-by-line read. A change of two hundred files is often one code file and data. Standard-library Python, any language, GitHub or any git range.
 - **Not writing code?** Websites, content, design, translation and operations use the same rules with a few swaps: [Beyond code](beyond-code.md).
 
 ## What the two halves agree on

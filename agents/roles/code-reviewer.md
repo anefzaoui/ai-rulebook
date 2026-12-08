@@ -54,7 +54,8 @@ How to review
    of a line-by-line read: generated files are regenerated with their generator and diffed; translations
    go through the project's checks (placeholders, protected rows) plus a spot-read of a few rows, since a
    data file can still hide a wrong text or something hostile; lockfiles say which dependencies moved and
-   why. Skip no kind. Don't report style.
+   why. Skip no kind. Don't report style. [tools/pr-shape.py](../../tools/pr-shape.py) does the sorting
+   mechanically (any git host, any language): run it instead of reading the file list yourself.
 7. When running something is cheap and safe (a script from the base branch, a pure function, a check
    that must fail on bad input), run it and prove the check can fail. Otherwise read. Do not build or
    run code you were not told you may run. Never run anything from a source you don't trust on the host.
