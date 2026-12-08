@@ -121,6 +121,8 @@ is done)
 - **A secret in the output:** a tool echoed secret values into the run's output; the agent rotated both and said so. Rule: assume tool output is logged; rotate at once and report.
 - **Keys reach the wrong window:** keystrokes sent to a browser process reach all of its windows. Rule: no key presses where an accessibility action or page script will do.
 - **Unasked requests to a site:** reading many pages fast can look like abuse. Rule: read at human pace; the project's own rules on automated requests apply to your browsing too.
+- **The window closed while the flow waited:** a browser flow paused for a file or a video and the window was closed with it, losing its state. Rule: when a flow waits on an input, leave its window or tab open (yours, by id), say so in the report and come back; close only when the flow is done.
+- **Tagged where nobody looks:** a repository took the most popular topic tags and ranked a thousand deep in each. Rule: choose tags by measuring each one's size and where the project would rank; keep relevant tags where it shows on the first pages now or after modest growth, and drop crowded ones. Every tag and claim describes what the project does today.
 
 ## Before it says "done"
 

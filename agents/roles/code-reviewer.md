@@ -105,6 +105,7 @@ checklist items you applied; what a real run should check, as a short numbered l
 - **Harsh filter, lost findings:** telling a reviewer to report only the severe issues dropped things the coordinator wanted. Rule: ask for all findings with severity and confidence, and filter separately.
 - **Judged alone:** each of several sibling deliverables passed its own review, and two of them turned out to be the same thing with different colours. Rule: when siblings exist, the review compares them, and says so.
 - **Unreadable length:** a 1,500-word review buried the one blocking finding. Rule: word limit, verdict and ranking first.
+- **A size worked out, not measured:** a window's size was computed and looked right, but a theme that draws its own title bar, a display scale above 100 percent and an older OS's frame each made it wrong. Rule: measure the size on the real window for each frame style, at more than one scale and on each OS version where the code differs.
 
 ## Before it says "done"
 

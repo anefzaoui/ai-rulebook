@@ -112,6 +112,7 @@ Report format (your last message)
 - **Blocked, not bypassed:** the permission system blocked a background tab in the owner's session and a name-release request at submit; the agent stopped and asked. Rule: never go around a block.
 - **Someone else in your window:** another process opened a debugging page in the agent's browser window while a form was half filled. Rule: stop and ask; don't carry on in a window you no longer control.
 - **Evidence gone by the time it mattered:** pages change. Rule: dated snapshots first.
+- **The window closed while the flow waited:** a browser flow paused for a file or a video and the window was closed with it, losing its state. Rule: when a flow waits on an input, leave its window or tab open (yours, by id), say so in the report and come back; close only when the flow is done.
 
 ## Before it says "done"
 

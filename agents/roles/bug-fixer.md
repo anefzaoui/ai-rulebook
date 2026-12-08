@@ -143,6 +143,8 @@ One message, in the order above. The coordinator checks the head commit, the fai
 - **Retry without a new idea:** a bug was attempted four times; early rounds used a fixed time limit that failed on a loaded VM. Rule: a retry brief lists earlier rounds, why each failed and the one new approach; limits count from the event.
 - **Cut off mid-task:** runs ended at a usage limit with nothing pushed. Rule: push a work-in-progress branch early.
 - **Four rounds on the wrong desktop:** a window bug was "fixed" four times and tested each time on one desktop environment, while the reporter used another one and a different session type. The independent review was the first to point out that the reporter's own setup had never been run. Rule: read the reporter's setup from the report and test that one first.
+- **A fresh copy per agent:** every new worktree grew its own build cache; a handful of uncapped copies took hundreds of gigabytes of the fast drive in a day. Rule: keep a small pool of permanent warm checkouts. An agent takes one, never deletes or redirects its build cache, and gives it back the moment its work is pushed (not while waiting on CI). A scheduled job trims and caps the caches.
+- **A size worked out, not measured:** a window's size was computed and looked right, but a theme that draws its own title bar, a display scale above 100 percent and an older OS's frame each made it wrong. Rule: measure the size on the real window for each frame style, at more than one scale and on each OS version where the code differs.
 
 ## Before it says "done"
 

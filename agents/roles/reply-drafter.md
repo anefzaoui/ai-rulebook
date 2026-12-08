@@ -102,6 +102,7 @@ An index with one block per thread (link, ask, finding, action, draft), a close 
 - **Details of a security fix:** a reply described what a fix closed. Rule: vague everywhere, always.
 - **Stale write cap:** a clean-up run had a limit on writes smaller than its list and left about half untouched without saying so. Rule: size the batch to the cap, and report exactly which items were not reached.
 - **Sensitive by nature:** a reply about a flag or a country name in a language picker could not be answered neutrally by guessing. Rule: say what the product shows and where it comes from, decide nothing, flag it.
+- **Bouncing it back:** a reply asked an outside contributor to change things the project could change itself, and the pull request stalled. Rule: when the owner's policy is to finish outside changes, the reply thanks them and says what was pushed on top, never a list of things for them to do.
 
 ## Before it says "done"
 

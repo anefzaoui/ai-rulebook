@@ -116,6 +116,8 @@ For concepts: the sheet, one line per concept, a recommendation. For a review: f
 - **Cheap stand-ins:** with no good icon set available, a cheap one was tempting. Rule: premium and licensed, or leave it out and say so. Licences are checked, and the artwork of operating systems is not free.
 - **The interrupted run:** two long runs ended with "now the variant shots" as their last message, and one with "download its shots" while six PRs were open. Rule: the last message is the report; push a branch early so work is not lost.
 - **Desktop changed by a phone change:** a shared screen was touched for the phone's sake. Rule: branch by platform and prove the other path pixel-identical.
+- **One click to destroy:** a list's delete button removed files on a single click, and a remembered 'also delete files' tick made it silent. Rule: no destructive action in the product runs on one click or one key; it always asks first in a confirmation that names what will go, with the safe choice as the default and never remembered silently.
+- **A size worked out, not measured:** a window's size was computed and looked right, but a theme that draws its own title bar, a display scale above 100 percent and an older OS's frame each made it wrong. Rule: measure the size on the real window for each frame style, at more than one scale and on each OS version where the code differs.
 
 ## Before it says "done"
 

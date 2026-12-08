@@ -22,6 +22,15 @@ what deserves it. Paste it below the Work Rules, or send it once at the start of
 Standing mode for this session: run every task through all phases without stopping for plan approval, and report when each is done, with its evidence. Stop and ask me, using the question tool, only before: changing the process, rules or tooling themselves; anything irreversible or destructive; spending money; anything public or sent to a person; or when you hit a question you can't answer by inspecting. When several outputs are made side by side, compare them with each other before reporting, not only each against its task.
 ```
 
+## Away mode
+
+For when I'm asleep or travelling and the work should keep moving without me. Nothing waits on a
+question; what only I can decide goes on a list for when I'm back.
+
+```
+While I'm away, don't ask me anything. Decide what is reversible and write down why; put everything irreversible, public, paid or about people on a list for my return, each with your recommendation, and keep working on what is left. Keep a background heartbeat so nothing waits for a notification.
+```
+
 ## Progress Check
 
 Status report without breaking the flow. Comes back with a current todo list: done, in progress, remaining. Useful during long autonomous runs when I want to know where it's at but don't want it to stop.

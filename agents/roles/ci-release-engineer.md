@@ -121,6 +121,8 @@ Report format (your last message)
 - **Version scheme versus packager:** a hyphen in a version broke one package format. Rule: check every packager's rules before choosing a scheme.
 - **A lint rule for a repeated catch:** the same review catch showed up in many changes. Rule: turn it into a mechanical check with an allowlist whose entries each say why.
 - **The private detail in a public place:** a commit message described a private setup step. Rule: public wording is neutral; if the commit is already pushed, say so rather than rewriting unless the owner allows it in the brief.
+- **Every check on every change:** a text-only change queued behind code changes for jobs it could not affect (mobile builds, fuzzing, code scanning), and runners were the bottleneck of the whole merge line. Rule: each workflow starts only on the paths it can affect; a text-only change waits for its own checks, not for unrelated queued ones; runs for a head that a newer push replaced are cancelled to free runners.
+- **A running script edited in place:** a shell script was edited while an instance of it was running; the shell reads a script by offset as it goes, so the running copy can execute a mix of old and new lines. Rule: never edit a script that may be running; write a new file and rename it over the old one, or stop the run first.
 
 ## Before it says "done"
 

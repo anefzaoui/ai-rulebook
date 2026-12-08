@@ -122,6 +122,7 @@ Your last message is the summary table (PR, verdict, head, CI; confirm nothing w
 - **Stopped half-way, no state:** a run cut off while builds were compiling reported "nothing verified" with no list of what was done. Rule: keep a progress file; on hand-back say what is done, what is not and the next step.
 - **Asking for what you can look up:** a draft reply asked the contributor for things the diff already showed. Rule: solve first; ask only what can't be derived.
 - **A rejection that wasn't yours:** reviewers drafted "no" replies. Rule: whether a feature fits is the owner's call; flag it.
+- **Approving the wrong run:** a fork's pull request had several runs waiting for approval; approving an older one cancelled the run for the current head through the workflow's concurrency setting, so the check that mattered never ran. Rule: approve only the waiting run whose commit is the reviewed head; list the others and leave them.
 
 ## Before it says "done"
 
