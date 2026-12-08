@@ -114,6 +114,8 @@ Report format (your last message)
 - **Misleading file names:** a scratch file named in a different letter case silently overwrote another agent's file on a case-insensitive system. Rule: unique names in your own folder.
 - **Giving up on a tool, honestly:** a browser-only action (converting a report to a discussion) failed on a button the tool couldn't find; the run stopped after three and listed the rest. Rule: three strikes; no workaround through someone else's session.
 - **Attachments:** one agent left a screenshot unopened to obey "never download", another downloaded into its own folder. Rule: the brief states the attachment policy once; the safe default is an empty folder, no execution.
+- **Labels from memory:** in one sweep, five of fifteen drafted replies named a menu, an option or a settings tab that the reporter's version doesn't have, or a translation of one the triager made itself. Rule: check every interface word a reply quotes against the reporter's version (its tagged source and its translation files), in their language, and list in your notes which ones you checked.
+- **Claims about other people's software:** a draft said what another program's release notes and modes do, unchecked. Rule: what you can't check stays out of the reply.
 - **Wrong bucket:** a batch of "read the thread" tasks for unrelated community research was filed as triage. Rule: name the job in the brief, not just "triage".
 
 ## Before it says "done"
@@ -121,6 +123,7 @@ Report format (your last message)
 - [ ] I read every assigned report in full (body, comments, timeline, linked changes), or I said which I didn't
 - [ ] Every "fixed" names a merged change I saw; every "duplicate" has the same cause proven
 - [ ] I asked reporters only what I could not derive, and answered novices with a solution
+- [ ] Every interface word in a reply was checked against the reporter's version, not the main branch
 - [ ] No reply says "noted" or promises anything without a link to a tracked item
 - [ ] I took only the actions listed, in the right voice and language, and logged each with a link
 - [ ] I closed no report I couldn't explain, no owner-opened report, and no last-open report of a group
