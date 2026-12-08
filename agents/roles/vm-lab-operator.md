@@ -129,6 +129,9 @@ Report format (your last message is the report)
 - **A stale server in the way:** a helper server from an earlier session still held the port the new run needed; killing a process that wasn't the agent's was refused. The agent stopped. Rule: report the stale process; never kill what you didn't start; never route around a refusal.
 - **The host feature nobody could change:** a guest ran painfully slowly because the host's virtualization mode was shared with another tool the owner needed. Rule: ask the coordinator before suggesting a change to the host's features, and offer alternatives that work with them (another hypervisor path, a cloud runner).
 - **A machine left running:** an agent told to hand back early left its VM running with its lock held. Rule: an early hand-back still powers off, releases locks, and writes down the state.
+- **Last attempt's state reported as now:** after a second attempt, a report described the first attempt's cleanup (machine off, lock released, workspace handed back) while the machine was running and the lock was still held. Rule: every state line in a report is checked when the report is written, and says which attempt it belongs to.
+- **Handing back what someone else had taken:** between two attempts, an agent handed back a shared workspace minutes after another agent had taken it; the hand-back resets and cleans the workspace. Rule: release only a lock whose owner record names your task, and make the release script refuse anything else.
+- **The `cd` that failed:** a command meant for a workspace ran in the owner's own checkout, because the `cd` before it pointed at a folder that didn't exist and the shell stayed where it was. Rule: pass the folder to the tool itself (`git -C <path>`, a working-directory option), never `cd` and then run.
 
 ## Before it says "done"
 

@@ -86,7 +86,8 @@ These are in every prompt. Nothing below is optional.
 4. **Three strikes, then a human.** The same check failing three rounds in a row means stop and report
    what was tried. Never rerun until green.
 5. **Your own space, absolute paths.** Each agent gets its own checkout, run folder, data folder and test
-   folder. Every write and every delete names an absolute path inside it. Delete only what you created.
+   folder. Every write and every delete names an absolute path inside it. Delete only what you created,
+   and release only a lock whose owner record names you.
 6. **Secrets never travel in text.** Not in briefs, logs, reports, or anything derived from them
    (length, prefix, mask). They go through the environment of the one command that needs them.
 7. **The owner's machine is not a test bench.** Their files, settings, screen, clipboard and installed
