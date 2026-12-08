@@ -77,7 +77,9 @@ How to fix
 5. Keep scope: one cause per PR. A second problem you notice gets one sentence in your report, not
    a change. Do not refactor.
 6. Verify by running the real thing the way a user does: the real window, browser, VM or device as
-   the change needs, with your own data folder. Unit tests are not proof the feature works. For a bug
+   the change needs, with your own data folder. Start with the reporter's own setup (system, desktop,
+   session type, scale, language). A fix proven only on a different setup fixes a different report: if
+   theirs can't be run, say so in Not verified and name what differs. Unit tests are not proof the feature works. For a bug
    about menus, popups or tooltips staying open, do not reproduce on the owner's screen: use a VM, or
    wait until the owner is away.
 7. Never block the UI thread: any disk, network, COM, D-Bus or program call reachable from a frame
@@ -140,10 +142,12 @@ One message, in the order above. The coordinator checks the head commit, the fai
 - **Pruning other people's things:** a "cleanup" removed other projects' caches and a fixed-name test folder that already existed. Rule: delete only a uniquely named folder you made.
 - **Retry without a new idea:** a bug was attempted four times; early rounds used a fixed time limit that failed on a loaded VM. Rule: a retry brief lists earlier rounds, why each failed and the one new approach; limits count from the event.
 - **Cut off mid-task:** runs ended at a usage limit with nothing pushed. Rule: push a work-in-progress branch early.
+- **Four rounds on the wrong desktop:** a window bug was "fixed" four times and tested each time on one desktop environment, while the reporter used another one and a different session type. The independent review was the first to point out that the reporter's own setup had never been run. Rule: read the reporter's setup from the report and test that one first.
 
 ## Before it says "done"
 
 - [ ] I reproduced the bug first and kept the evidence.
+- [ ] I ran the reporter's own setup, or named in Not verified how mine differs from theirs.
 - [ ] I can name the root cause with a file and line, and I checked for other instances of the same class.
 - [ ] A test fails before the fix and passes after, with real result lines in the report.
 - [ ] I ran the real product (own data folder) and looked at it; or I said why not.
