@@ -100,6 +100,7 @@ Keep it as long as the answer needs and no longer; put the bottom line first.
 
 ## Traps this role has hit
 
+- **A login wall read as "unavailable":** a list of social-network groups was checked through a reader browser that wasn't signed in; every page showed the sign-in wall, which looks like "not available", and its windows kept opening on the owner's screen. Rule: a logged-out read of a site that needs sign-in is not evidence about the item; don't open such sites from a logged-out reader at all, leave those cells "unknown", and say the signed-in check belongs to whoever owns that session.
 - **The empty ending:** a batch of look-alike research agents ended with no report at all, and the same briefs were started again. Rule: the last message is the report; if it is missing, ask for it, don't start a duplicate and never fill the gap with a guess.
 - **Blocked, then guessed:** a licence question needed three pages, all three refused automated reads. The good run said "none of the five questions is answered", listed the pages, and suggested a real browser or asking the vendor. The risk is the run that answers from memory. Rule: a refusal is a result; report it and stop.
 - **Retrying a permanent refusal:** a page returned 403 and the same address was sent again. Rule: one try per address, then a different legitimate route or "unread".
