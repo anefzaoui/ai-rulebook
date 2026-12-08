@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""ci-is-infra: does a failed job look like a broken runner or network, or like a real failure?
+
+What it does
+  Reads job records with their error lines (from ci-log-errors) and adds two fields to each:
+  "infra": true when a line matches a known infrastructure failure (a download cut off, a rate
+  limit, a runner that lost contact, a full disk, a server error from a package mirror), and
+  "reason": the name of what matched. Anything it does not recognise is "infra": false.
+  It is a first sort, not a ruling: read the lines before you act on it.
+
+Why
+  The rule is "no rerun until green": a red job is a finding, and rerunning it until it passes hides
+  a flaky test or a real bug. The one exception is an infrastructure failure, which may be rerun
+  once, said as such. Deciding which is which by reading logs each time is slow and uneven; the
+  known shapes of infrastructure failures are few and stable, so a script can sort them first.
+
+Usage
+  ci-runs-for-commit.py <SHA> | ci-failed-jobs.py | ci-log-errors.py | ci-is-infra.py --format text
+  ... | ci-is-infra.py --pattern "mirror.example.org.*timed out=our mirror"
+
+Options
+  --pattern "REGEX=NAME"   one more infrastructure shape of your own (repeat for several).
+
+Reads: standard input only. Changes nothing. Calls: nothing. No network.
+Exit codes: 0 every failed job looks like infrastructure, 1 at least one looks real (or unknown),
+or there was no job in the input, 2 bad command line, 4 bad input.
+"""
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # find lib/ even under `python -I`
+from lib import common  # noqa: E402
+
+INFRA_SHAPES = [
+    ("download cut off", r"Premature EOF|unexpected EOF|Connection reset by peer|ECONNRESET"),
+    ("network timeout", r"ETIMEDOUT|i/o timeout|TLS handshake timeout|Operation timed out|Connection timed out"),
+    ("name resolution", r"Could not resolve host|Temporary failure in name resolution|getaddrinfo ENOTFOUND"),
+    ("rate limit", r"rate limit|429 Too Many Requests|secondary rate limit"),
+    ("server error", r"\b(500 Internal Server Error|502 Bad Gateway|503 Service Unavailable|504 Gateway Time-?out)\b"),
+    ("runner lost", r"lost communication with the server|runner has received a shutdown signal|The hosted runner"),
+    ("disk full", r"No space left on device|ENOSPC"),
+]
+
+
+def parse_extra(pairs):
+    extra = []
+    for pair in pairs:
+        regex, _, name = pair.rpartition("=")
+        if not regex or not name:
+            raise common.ToolError(f'--pattern needs "REGEX=NAME", got "{pair}"')
+        extra.append((name, regex))
+    return extra
+
+
+def classify(job, shapes):
+    """The job record with "infra" and "reason" added."""
+    for entry in job.get("lines") or []:
+        for name, regex in shapes:
+            if re.search(regex, entry["text"], re.IGNORECASE):
+                return dict(job, infra=True, reason=name)
+    return dict(job, infra=False, reason="no known infrastructure shape in its error lines")
+
+
+def main():
+    parser = common.new_parser(__doc__)
+    parser.add_argument("--pattern", action="append", default=[], metavar="REGEX=NAME")
+    common.add_format_option(parser)
+    args = parser.parse_args()
+    shapes = INFRA_SHAPES + parse_extra(args.pattern)
+    jobs = common.read_records(sys.stdin)
+    # No jobs at all is not "all infrastructure": there is nothing to rerun, so the answer is no.
+    all_infra = bool(jobs)
+    for job in jobs:
+        result = classify(job, shapes)
+        all_infra = all_infra and result["infra"]
+        if args.format == "text":
+            label = "INFRA" if result["infra"] else "REAL?"
+            print(f"{label} {result.get('workflow', '')} / {result.get('job', result.get('job_id'))}: {result['reason']}")
+        else:
+            common.write_record(result)
+    return common.OK if all_infra else common.NO
+
+
+if __name__ == "__main__":
+    common.main_wrapper(main)
