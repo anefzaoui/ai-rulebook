@@ -115,7 +115,7 @@ Report format (your last message)
 - **Giving up on a tool, honestly:** a browser-only action (converting a report to a discussion) failed on a button the tool couldn't find; the run stopped after three and listed the rest. Rule: three strikes; no workaround through someone else's session.
 - **Attachments:** one agent left a screenshot unopened to obey "never download", another downloaded into its own folder. Rule: the brief states the attachment policy once; the safe default is an empty folder, no execution.
 - **Labels from memory:** in one sweep, five of fifteen drafted replies named a menu, an option or a settings tab that the reporter's version doesn't have, or a translation of one the triager made itself. Rule: check every interface word a reply quotes against the reporter's version (its tagged source and its translation files), in their language, and list in your notes which ones you checked.
-- **Claims about other people's software:** a draft said what another program's release notes and modes do, unchecked. Rule: what you can't check stays out of the reply.
+- **Claims nobody checked:** a draft said what another program's release notes and modes do, unchecked; another said "I watched your video" when only a few frames had been seen. Rule: what you can't check, or didn't do, stays out of the reply.
 - **Wrong bucket:** a batch of "read the thread" tasks for unrelated community research was filed as triage. Rule: name the job in the brief, not just "triage".
 
 ## Before it says "done"
