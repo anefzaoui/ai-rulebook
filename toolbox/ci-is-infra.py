@@ -56,6 +56,10 @@ def parse_extra(pairs):
 
 def classify(job, shapes):
     """The job record with "infra" and "reason" added."""
+    if job.get("job_id") is None and not job.get("lines"):
+        # The whole run failed before any job ran (a broken workflow file, a refused start). There
+        # are no lines to judge, so it is not called infrastructure: a person reads the run page.
+        return dict(job, infra=False, reason="the whole run failed with no job log; read the run page")
     for entry in job.get("lines") or []:
         for name, regex in shapes:
             if re.search(regex, entry["text"], re.IGNORECASE):

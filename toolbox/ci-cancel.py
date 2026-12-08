@@ -4,7 +4,8 @@
 What it does
   Reads run records on standard input (from ci-stale-runs, usually), or run ids given with --run,
   and cancels each one. Without --apply it only prints what it would cancel, with the reason the
-  record carries; nothing changes. A run that already finished is skipped.
+  record carries; nothing changes. A run that already finished is skipped, also one that finishes
+  between the list and the cancel.
 
 Why
   Cancelling is the one step of queue cleaning that changes something, so it is a separate piece
@@ -38,6 +39,20 @@ def runs_given(args):
     return common.read_records(sys.stdin)
 
 
+def cancel_one(run, args):
+    """Cancel one run. Return True if it was cancelled, False if it finished in the meantime."""
+    try:
+        common.gh_api(f"repos/{args.repo}/actions/runs/{run['id']}/cancel", method="POST")
+        return True
+    except common.ToolError:
+        # GitHub refuses to cancel a run that has finished. Between the list and this call a run
+        # may have done just that; look again, and only report a real failure as one.
+        now = common.run_record(common.gh_api(f"repos/{args.repo}/actions/runs/{run['id']}"))
+        if now["status"] == "completed":
+            return False
+        raise
+
+
 def main():
     parser = common.new_parser(__doc__)
     parser.add_argument("--run", action="append", type=int, default=[], metavar="ID")
@@ -53,8 +68,10 @@ def main():
             continue
         planned += 1
         if args.apply:
-            common.gh_api(f"repos/{args.repo}/actions/runs/{run['id']}/cancel", method="POST")
-            print(f"cancelled {label}{reason}")
+            if cancel_one(run, args):
+                print(f"cancelled {label}{reason}")
+            else:
+                print(f"skipped {label}: it finished before it could be cancelled")
         else:
             print(f"would cancel {label}{reason}")
     if planned and not args.apply:

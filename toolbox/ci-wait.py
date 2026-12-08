@@ -95,6 +95,11 @@ def main():
     code, verdict = wait_for(sha, args)
     if args.format == "text":
         print(f"{verdict['verdict'].upper()} on {sha[:12]}")
+        # Say what failed (and what was allowed to), so nobody has to ask a second piece.
+        for entry in verdict["failing"]:
+            print(f"  failed:  {entry['workflow']} / {entry['job']} (run {entry['run']})")
+        for entry in verdict["allowed"]:
+            print(f"  allowed: {entry['workflow']} / {entry['job']}: {entry['reason']}")
     else:
         common.write_record(verdict)
     return code

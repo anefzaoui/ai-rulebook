@@ -21,6 +21,11 @@ class CiIsInfra(unittest.TestCase):
         self.assertEqual(run_main(piece, [], stdin_text=lines_of([job("No space left on device"), job("FAIL x")]))[0], 1)
         self.assertEqual(run_main(piece, [], stdin_text="")[0], 1)
 
+    def test_whole_run_failure_is_not_infra(self):
+        result = piece.classify({"job_id": None, "lines": []}, piece.INFRA_SHAPES)
+        self.assertFalse(result["infra"])
+        self.assertIn("read the run page", result["reason"])
+
     def test_own_pattern(self):
         code, out, _ = run_main(piece, ["--pattern", "mirror.*timed out=our mirror"],
                                 stdin_text=lines_of([job("mirror.example.org: timed out")]))

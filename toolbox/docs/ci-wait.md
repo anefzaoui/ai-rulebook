@@ -18,7 +18,7 @@ again, says green only when nothing is missing or running and that stayed true f
 ```text
 python toolbox/ci-wait.py SHA [--interval SECONDS] [--settle SECONDS] [--timeout SECONDS]
                               [--expect WORKFLOW ...] [--allow-red "NAME=REASON" ...]
-                              [--repo OWNER/NAME] [--format jsonl|text]
+                              [--allow-red-file FILE] [--repo OWNER/NAME] [--format jsonl|text]
 <a record with a "head" field> | python toolbox/ci-wait.py [options]
 ```
 
@@ -28,9 +28,9 @@ python toolbox/ci-wait.py SHA [--interval SECONDS] [--settle SECONDS] [--timeout
 | `--interval SECONDS` | Time between looks while pending (default 120). Each look costs two or more API calls. |
 | `--settle SECONDS` | After a first green, look again this much later; only a second green counts (default 60). |
 | `--timeout SECONDS` | Give up after this long (default 5400, an hour and a half). |
-| `--expect`, `--allow-red` | Passed to [ci-verdict](ci-verdict.md) unchanged. |
+| `--expect`, `--allow-red`, `--allow-red-file FILE` | Passed to [ci-verdict](ci-verdict.md) unchanged. |
 | `--repo OWNER/NAME` | The GitHub repository. |
-| `--format` | `jsonl` (default): the last verdict record. `text`: one line. |
+| `--format` | `jsonl` (default): the last verdict record. `text`: the verdict in one line, then each failed and each allowed job. |
 
 Each look runs [ci-runs-for-commit](ci-runs-for-commit.md) and [ci-verdict](ci-verdict.md), and
 prints one progress line to standard error.
@@ -55,6 +55,7 @@ The same commit without `--allow-red` stops at once:
 $ python toolbox/ci-wait.py d43363f1b4a2b52cfd3e808bf922d883910c8eda --repo owner/repo --settle 5 --interval 5 --timeout 60 --format text
 ci-wait d43363f1b4a2: red
 RED on d43363f1b4a2
+  failed:  PR Triaging / (the whole run: startup_failure) (run 48076696768)
 ```
 
 Runs that wait for a maintainer's approval, with a short timeout:

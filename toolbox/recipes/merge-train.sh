@@ -7,7 +7,7 @@
 #
 # Run it inside a clean checkout of the repository. STAMP_DIR holds one stamp per pull request,
 # named NUMBER.md. The train's record is written to STAMP_DIR/train.jsonl.
-# Environment (optional): REPO=owner/name; BASE=main; ALLOW_RED=file of "NAME=REASON" lines for
+# Environment (optional): REPO=owner/name; BASE=main; METHOD=squash|merge|rebase; ALLOW_RED=file of "NAME=REASON" lines for
 # the train's CI (see ci-verdict); CI_ARGS='--timeout 7200', more ci-wait options (split on spaces).
 # Pieces: train-build, ci-wait, train-holds, merge-at-commit, comment-stamp.
 # Walkthrough: recipes/merge-train.md
@@ -42,7 +42,7 @@ echo "3. Merge each pull request the train really holds, at its own head."
 run_piece train-holds "$RECORD" --format text ${REPO:+--repo "$REPO"} > "$STAMPS/holds.txt" || true
 while read -r NUMBER HEAD TRAIN_HEAD; do
     NOTE="Tested together with the other pull requests of branch $BRANCH at $(echo "$TRAIN_HEAD" | cut -c1-12)."
-    if run_piece merge-at-commit "$NUMBER" --sha "$HEAD" ${REPO:+--repo "$REPO"} --apply; then
+    if run_piece merge-at-commit "$NUMBER" --sha "$HEAD" --method "${METHOD:-squash}" ${REPO:+--repo "$REPO"} --apply; then
         run_piece comment-stamp "$NUMBER" --stamp "$STAMPS/$NUMBER.md" --merged-at "$HEAD" \
             --note "$NOTE" ${REPO:+--repo "$REPO"} --apply
     else

@@ -5,7 +5,9 @@ import contextlib
 import io
 import unittest
 
-from helpers import load_piece
+from unittest import mock
+
+from helpers import load_piece, run_main
 
 piece = load_piece("ci-wait")
 
@@ -62,6 +64,14 @@ class CiWait(unittest.TestCase):
         self.assertEqual((code, verdict), (3, "pending"))
         code, verdict, _ = wait(["pending", "green"], timeout=120)
         self.assertEqual((code, verdict), (3, "pending"))
+
+    def test_text_says_what_failed(self):
+        red = {"verdict": "red", "waiting": [], "allowed": [],
+               "failing": [{"workflow": "CI", "job": "test", "run": 7}]}
+        with mock.patch.object(piece, "verdict_now", return_value=(1, red)):
+            code, out, _ = run_main(piece, ["e" * 40, "--repo", "owner/repo", "--format", "text"])
+        self.assertEqual(code, 1)
+        self.assertEqual(out.splitlines(), ["RED on eeeeeeeeeeee", "  failed:  CI / test (run 7)"])
 
 
 if __name__ == "__main__":

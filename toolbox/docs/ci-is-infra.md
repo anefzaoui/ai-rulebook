@@ -64,3 +64,6 @@ held no job at all; `2` bad command line; `4` the input was not JSON Lines.
   rerun anything.
 - It only sees the lines [ci-log-errors](ci-log-errors.md) kept. If the infrastructure message is
   not among them, add its shape there too with `--pattern`.
+- A run that failed as a whole, with no job and no log (a broken workflow file, a run GitHub refused
+  to start), is never called infrastructure: it says "read the run page", because there is nothing
+  to judge.

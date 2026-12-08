@@ -21,9 +21,10 @@ class CiLogErrors(unittest.TestCase):
     def test_max_and_own_pattern(self):
         self.assertEqual(len(piece.error_lines(LOG, [piece.re.compile("error")], 1)), 1)
 
-    def test_whole_run_records_are_skipped(self):
-        code, out, _ = run_main(piece, ["--repo", "owner/repo"], FakeRun({}), '{"job_id": null}\n')
-        self.assertEqual((code, out), (0, ""))
+    def test_whole_run_records_pass_through_without_a_log(self):
+        fake = FakeRun({})
+        code, out, _ = run_main(piece, ["--repo", "owner/repo"], fake, '{"job_id": null}\n')
+        self.assertEqual((code, records(out), fake.calls), (0, [{"job_id": None, "lines": []}], []))
 
 
 if __name__ == "__main__":

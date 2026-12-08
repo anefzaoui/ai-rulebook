@@ -23,6 +23,22 @@ class CiCancel(unittest.TestCase):
         run_main(piece, ["--repo", "owner/repo", "--apply"], fake, STDIN)
         self.assertEqual(fake.calls, [list(CANCEL)])
 
+    def test_a_run_that_finished_meanwhile_is_skipped(self):
+        finished = fake_run(1, "a" * 40)  # GitHub now says: completed
+        fake = FakeRun({CANCEL: common.ToolError("HTTP 409: cannot cancel a completed run"),
+                        ("gh", "api", "-X", "GET", "repos/owner/repo/actions/runs/1"): finished})
+        code, out, _ = run_main(piece, ["--repo", "owner/repo", "--apply"], fake, STDIN)
+        self.assertEqual(code, 0)
+        self.assertIn("skipped run 1 CI on topic: it finished before it could be cancelled", out)
+
+    def test_other_refusals_still_fail(self):
+        unfinished = fake_run(1, "a" * 40, status="in_progress", conclusion=None)
+        fake = FakeRun({CANCEL: common.ToolError("HTTP 403: no access"),
+                        ("gh", "api", "-X", "GET", "repos/owner/repo/actions/runs/1"): unfinished})
+        code, _, err = run_main(piece, ["--repo", "owner/repo", "--apply"], fake, STDIN)
+        self.assertEqual(code, 4)
+        self.assertIn("403", err)
+
 
 if __name__ == "__main__":
     unittest.main()

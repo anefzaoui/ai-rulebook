@@ -85,7 +85,14 @@ def main():
     patterns = [re.compile(text) for text in ERROR_PATTERNS + args.pattern]
     for job in jobs_to_read(args):
         if job.get("job_id") is None:
-            continue  # a whole-run failure from ci-failed-jobs: there is no job log to read
+            # A whole-run failure from ci-failed-jobs: there is no job log to read. Pass it on with
+            # no lines, so the next piece (and the reader) still sees that this run failed.
+            job["lines"] = []
+            if args.format == "text":
+                print(f"== {job.get('workflow', '')} / {job.get('job', '')}: no job log to read")
+            else:
+                common.write_record(job)
+            continue
         # The logs endpoint answers with the log as plain text (gh follows GitHub's redirect). Logs
         # hold colour codes; newer gh refuses to print those unless allowed, and clean() removes them.
         log_text = common.run(["gh", "api", "--allow-escape-sequences",

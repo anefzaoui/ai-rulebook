@@ -5,6 +5,7 @@
 #   recipes/pr-shape.sh --git origin/main...HEAD a git range
 #   REPO=owner/repo KINDS=kinds.json recipes/pr-shape.sh 123
 #
+# Files marked linguist-generated or linguist-vendored in ./.gitattributes count as such.
 # Pieces: pr-files | files-by-kind. Read-only. Walkthrough: recipes/pr-shape.md
 set -eu
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -14,4 +15,4 @@ PYTHON=${PYTHON:-$(command -v python3 || command -v python)}
 run_piece() { name=$1; shift; "$PYTHON" "$HERE/$name.py" "$@"; }
 
 run_piece pr-files "$@" ${REPO:+--repo "$REPO"} |
-    run_piece files-by-kind --format text ${KINDS:+--config "$KINDS"}
+    run_piece files-by-kind --format text --repo-root . ${KINDS:+--config "$KINDS"}

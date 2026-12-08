@@ -21,7 +21,7 @@ python toolbox/ci-log-errors.py --job ID [--job ID ...] [options]
 
 | Option | What it does |
 |---|---|
-| (standard input) | Job records from [ci-failed-jobs](ci-failed-jobs.md). Whole-run records (`"job_id": null`) are skipped: there is no log to read. |
+| (standard input) | Job records from [ci-failed-jobs](ci-failed-jobs.md). Whole-run records (`"job_id": null`) have no log to read: they are passed on with `"lines": []`, so the next piece still sees them. |
 | `--job ID` | A job id instead (repeat for several). |
 | `--pattern REGEX` | One more pattern of your own, added to the built-in ones (repeat for several). |
 | `--max N` | Keep at most N lines per job (default 20); the first ones are kept. |

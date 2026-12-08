@@ -25,7 +25,10 @@ python toolbox/ci-cancel.py --run ID [--run ID ...] [--apply] [--repo OWNER/NAME
 | `--apply` | Really cancel. Without it, the piece prints what it would cancel and changes nothing. |
 | `--repo OWNER/NAME` | The GitHub repository. |
 
-A run that already finished is skipped and said so.
+A run that already finished is skipped and said so. So is a run that finishes between the list and
+the cancel: GitHub refuses to cancel it, ci-cancel looks at the run again, and reports "it finished
+before it could be cancelled" instead of failing. Any other refusal (no access, say) stops with exit
+code 4.
 
 **Careful:** it cancels whatever it is given. `ci-queue.py | ci-cancel.py --apply` would cancel every
 unfinished run of the repository. Keep a selecting piece in between.
