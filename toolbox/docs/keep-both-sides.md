@@ -36,6 +36,9 @@ releases on purpose. Lines outside the conflicts never change. A diff3 base sect
 Line endings (LF or CRLF) are kept as they were. If one file's markers are unbalanced, nothing at all
 is written. It never runs git: stage the files yourself (`git add`).
 
+A marker is exactly git's: seven `<`, `|`, `=` or `>` alone or followed by a space and a label.
+A heading underlined with `==========` (common in NEWS files) is text, kept with its side.
+
 ## Examples
 
 Real run, on a conflict made for this page in a temporary repository: both branches added a line

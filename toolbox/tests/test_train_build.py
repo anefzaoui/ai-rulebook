@@ -59,6 +59,22 @@ class TrainBuild(unittest.TestCase):
         self.assertIn("- three", changelog)
         self.assertNotIn("<<<<<<<", changelog)
 
+    def test_a_head_git_refuses_without_a_conflict_is_left_out(self):
+        # A branch with no common history: git refuses the merge with exit code 1 and no
+        # conflicted file. It must be reported as left out, never as "merged in".
+        self.repos.git(self.repos.checkout, "checkout", "--quiet", "--orphan", "lonely")
+        self.repos.git(self.repos.checkout, "rm", "-rf", "--quiet", ".")
+        lonely = self.repos.commit({"other.txt": "unrelated\n"}, "lonely", branch="lonely")
+        self.repos.publish_pull(5, lonely)
+        self.repos.git(self.repos.checkout, "checkout", "--quiet", "main")
+        self.answers[gh_get("repos/owner/repo/pulls/5")] = fake_pull(5, lonely)
+        code, out, _ = self.build("1", "5")
+        held = {r["number"]: (r["held"], r["reason"]) for r in out if "number" in r}
+        self.assertEqual(held[1], (True, "merged in"))
+        self.assertFalse(held[5][0])
+        self.assertIn("did not merge", held[5][1])
+        self.assertEqual(out[-1]["held"], [1])
+
     def test_moved_pin_and_protected_branch(self):
         code, out, _ = self.build("1@" + "0" * 40)
         self.assertEqual(code, 1)

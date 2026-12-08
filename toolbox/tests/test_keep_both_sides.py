@@ -34,6 +34,15 @@ class Resolve(unittest.TestCase):
         text = "x\r\n<<<<<<< a\r\n- A\r\n||||||| base\r\n- Base\r\n=======\r\n- B\r\n>>>>>>> b\r\n"
         self.assertEqual(piece.resolve(text)[0], "x\r\n- A\r\n- B\r\n")
 
+    def test_a_heading_underline_is_text_not_a_marker(self):
+        # NEWS files often underline headings with "=" (Markdown's setext style): inside a
+        # conflict, that line belongs to its side, and only git's exact "=======" splits it.
+        text = ("<<<<<<< ours\nRelease 2.0\n==========\n- A\n=======\nRelease 1.9\n"
+                "===========\n- B\n>>>>>>> theirs\n")
+        resolved, summary = piece.resolve(text)
+        self.assertEqual(resolved, "Release 2.0\n==========\n- A\nRelease 1.9\n===========\n- B\n")
+        self.assertEqual(summary["hunks"], 1)
+
     def test_unclosed_conflict_raises(self):
         with self.assertRaises(common.ToolError):
             piece.resolve("<<<<<<< a\n- A\n=======\n- B\n")

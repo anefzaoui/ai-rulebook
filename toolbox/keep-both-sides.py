@@ -52,6 +52,14 @@ def is_allowed(path, extra_patterns):
     return any(fnmatch.fnmatch(name, pattern.lower()) for pattern in DEFAULT_ALLOWED + extra_patterns)
 
 
+def is_marker(line, char):
+    """Whether `line` is one of git's conflict markers made of `char`: exactly seven of them, alone
+    or followed by a space and a label ("<<<<<<< HEAD"). A Markdown heading's underline
+    ("==========") or a longer run of the same character is text, not a marker."""
+    text = line.rstrip("\r\n")
+    return text == char * 7 or text.startswith(char * 7 + " ")
+
+
 def split_hunks(lines):
     """The file as a list of parts: ("text", line) or ("hunk", ours, theirs).
 
@@ -59,15 +67,15 @@ def split_hunks(lines):
     """
     parts, state, ours, theirs = [], None, [], []
     for line in lines:
-        if line.startswith("<<<<<<< ") or line.rstrip("\r\n") == "<<<<<<<":
+        if is_marker(line, "<"):
             if state is not None:
                 raise common.ToolError("a conflict starts inside another one")
             state, ours, theirs = "ours", [], []
-        elif line.startswith("|||||||") and state == "ours":
+        elif is_marker(line, "|") and state == "ours":
             state = "base"                       # diff3 style: the common ancestor, dropped
-        elif line.startswith("=======") and state in ("ours", "base"):
+        elif line.rstrip("\r\n") == "=======" and state in ("ours", "base"):
             state = "theirs"
-        elif line.startswith(">>>>>>>") and state == "theirs":
+        elif is_marker(line, ">") and state == "theirs":
             parts.append(("hunk", ours, theirs))
             state = None
         elif state == "ours":

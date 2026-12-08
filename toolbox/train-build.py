@@ -95,15 +95,27 @@ def merge_one(worktree, number, sha, extra_patterns):
         git(worktree, "cat-file", "-e", f"{sha}^{{commit}}")
     except common.ToolError:
         return f"its head {sha[:12]} could not be fetched (it moved while the train was built)"
-    out = git(worktree, "merge", "--no-ff", "--no-edit", "-m", f"train: #{number}", sha, allowed_codes=(0, 1))
-    if "CONFLICT" not in out and not git(worktree, "diff", "--name-only", "--diff-filter=U").strip():
-        return None
+    git(worktree, "merge", "--no-ff", "--no-edit", "-m", f"train: #{number}", sha,
+        allowed_codes=(0, 1, 128))  # 1: conflicts; 128: git refused (judged below by the history)
     conflicted = git(worktree, "diff", "--name-only", "--diff-filter=U").split()
     if conflicted and resolve_append_only(worktree, conflicted, extra_patterns):
         git(worktree, "commit", "--quiet", "--no-edit")
+    if is_inside_train(worktree, sha):
         return None
-    git(worktree, "merge", "--abort")
-    return "conflict in " + ", ".join(conflicted[:5])
+    # Not in the train: a conflict that needs a person, or git refused the merge for another reason
+    # (exit code 128, e.g. unrelated histories). Undo any half-done merge.
+    if git(worktree, "rev-parse", "-q", "--verify", "MERGE_HEAD", allowed_codes=(0, 1)).strip():
+        git(worktree, "merge", "--abort")
+    if conflicted:
+        return "conflict in " + ", ".join(conflicted[:5])
+    return "git did not merge it (no conflict: see git's message by merging it by hand)"
+
+
+def is_inside_train(worktree, sha):
+    """Whether the commit is now part of the train's history. Exit codes and "CONFLICT" messages
+    can mislead; the history can't: a head that was merged is its own merge base with HEAD."""
+    base = git(worktree, "merge-base", sha, "HEAD", allowed_codes=(0, 1)).strip()
+    return base == sha
 
 
 def build(worktree, requests, args):

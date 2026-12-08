@@ -35,6 +35,7 @@ Exit codes: 0 taken (or would be), 1 held by someone else, 2 bad command line, 3
 import json
 import os
 import secrets
+import shutil
 import socket
 import sys
 import time
@@ -59,16 +60,35 @@ def try_take(path, name, note):
 
 
 def break_stale(path, name, note, stale_after):
-    """Take over a lock older than stale_after seconds. Returns the new owner, or None."""
+    """Take over a lock older than stale_after seconds. Returns the new owner, or None.
+
+    Two processes may find the same stale lock at once. Overwriting its owner file would let both
+    believe they won, so the stale folder is first renamed out of the way: a rename is atomic, only
+    one process can move the folder, and the winner then takes the lock the normal way (mkdir).
+    """
     holder = locks.read_owner(path)
     age = locks.age_seconds(holder) if holder else None
     if age is None or age < stale_after:
         return None
-    owner = {"name": name, "id": secrets.token_hex(8), "note": note, "host": socket.gethostname(),
-             "pid": os.getpid(), "taken": locks.now_text(), "broke": holder}
-    with open(os.path.join(path, locks.OWNER_FILE), "w", encoding="utf-8") as handle:
-        json.dump(owner, handle)
-    print(f"broke a stale lock held for {age} s by {holder.get('host')} pid {holder.get('pid')}", file=sys.stderr)
+    moved = f"{path}.broken-{secrets.token_hex(4)}"
+    try:
+        os.rename(path, moved)
+    except OSError:
+        return None  # another process broke it first (or it was just released)
+    if (locks.read_owner(moved) or {}).get("id") != holder.get("id"):
+        # Between our look and the rename, the old lock was released and someone took a new one:
+        # that one is not stale. Put it back and stay out of its way.
+        try:
+            os.rename(moved, path)
+        except OSError:
+            pass
+        return None
+    shutil.rmtree(moved, ignore_errors=True)
+    owner = try_take(path, name, note)
+    if owner:
+        owner["broke"] = holder
+        print(f"broke a stale lock held for {age} s by {holder.get('host')} pid {holder.get('pid')}",
+              file=sys.stderr)
     return owner
 
 

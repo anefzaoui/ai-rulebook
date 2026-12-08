@@ -49,6 +49,25 @@ class Locks(unittest.TestCase):
         code, out, _ = self.run_piece(status, "build", "--stale-after", "60")
         self.assertFalse(records(out)[0]["stale"])
 
+    def test_two_breakers_of_one_stale_lock_never_both_win(self):
+        # Breaker A looked at the lock while it was stale; before A acts, breaker B broke it and
+        # took a fresh one. A must back off and leave B's lock exactly as it is.
+        path = os.path.join(self.folder, "build.lock")
+        os.mkdir(path)
+        fresh = {"id": "b-fresh", "host": "h", "pid": 2, "taken": take.locks.now_text()}
+        with open(os.path.join(path, "owner.json"), "w", encoding="utf-8") as handle:
+            json.dump(fresh, handle)
+        stale_look = {"id": "old", "host": "h", "pid": 1, "taken": "2000-01-01T00:00:00Z"}
+        real_read = take.locks.read_owner
+        looks = iter([stale_look])
+        take.locks.read_owner = lambda folder: next(looks, None) or real_read(folder)
+        try:
+            self.assertIsNone(take.break_stale(path, "build", "A", 60))
+        finally:
+            take.locks.read_owner = real_read
+        self.assertEqual(take.locks.read_owner(path)["id"], "b-fresh")
+        self.assertEqual(os.listdir(self.folder), ["build.lock"])  # nothing renamed is left over
+
     def test_names_cannot_leave_the_folder(self):
         self.assertEqual(self.run_piece(take, "../escape", "--apply")[0], 4)
 
