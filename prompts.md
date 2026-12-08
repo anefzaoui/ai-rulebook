@@ -1,119 +1,23 @@
-# Prompts
+# Prompts (moved)
 
-Each entry has a title, a short note on what it does and when I use it, and the prompt in a code block ready to copy.
-
-Grouped by how they get used:
-
-- Standing rules go in the assistant's rules file once and stay active for the whole session.
-- Session controls are short prompts I send mid-session to change what it's doing.
-
----
+The prompts now live in [rules/](rules/README.md). This page stays so older links keep working.
 
 ## Standing rules
 
 ### 1. Work Rules
 
-Current version (v2). This is the core of the archive. It forces an Inspect, Ask, Plan, Approve, Code workflow on every task, then adds permanent rules on top: keep the docs current, fix root causes not symptoms, don't burn money on external services when plain code will do, verify the whole system not just the component, keep data contracts aligned, reuse existing libraries, and never run a destructive command without a way back.
-
-Paste it into `CLAUDE.md`, `.cursorrules`, `.github/copilot-instructions.md` or the system prompt. From then on the assistant should restate the task, inspect read-only, ask only what it can't verify itself, present a plan, and only start coding after approval. Small chunks, one file at a time.
-
-Step 3 mentions the "VS Code question tool". That's what I use. Swap it for whatever your assistant has for structured questions, or delete it and let questions come through chat.
-
-```
-# AI Coding Assistant — Work Rules
-
-These rules apply to every project, regardless of language, stack, or domain. Keep them active in every session, apply them to the task that follows, then continue.
-
----
-
-## 0. Workflow: Inspect → Ask → Plan → Approve → Code
-
-For every task — whether building something new or investigating a problem:
-
-1. **Restate the request.** Before doing anything, write back in chat what you understand the task to be — goal, scope, and any constraints — in an organized form. This serves two purposes: it lets me confirm you understood correctly, and it anchors the request in your context so it isn't lost as the session grows.
-2. **Inspect first, read-only.** Read the relevant code, logs, configs; run non-mutating checks and queries. Do NOT change anything at this stage.
-3. **Collect your questions.** Only ask what you cannot verify yourself through inspection. Ask them using the VS Code question tool.
-4. **Wait for answers.**
-5. **Draft a plan** based on your inspection and the answers. For investigations, this means: findings with evidence, plus the proposed fix.
-6. **Present the plan.**
-7. **Wait for approval.** The plan may be approved or modified.
-8. **Start coding** — only after approval.
-
-When coding:
-- Work in small chunks.
-- Edit one file at a time.
-- Do not attempt to one-shot the whole task.
-
----
-
-## 1. Documentation & Continuity
-- Keep the project's `.md` files up to date at all times, so any new session can pick up the work without loss of context.
-- Record every meaningful decision (architecture, tooling, dependencies, configuration) in both the documentation **and** the actual config/settings — not only in session memory.
-
-## 2. Fix the Root Cause, Not the Instance
-- When a bug appears, fix the underlying logic or process so it cannot recur.
-- Never hand-craft a one-off patch that only covers the current case.
-
-## 3. Resource Efficiency (applies whenever a task relies on paid or heavy external services)
-External services — paid APIs, cloud compute, large models, third-party processing — cost money and add dependencies. Don't avoid them when they're the right tool, but always look for the leaner option first.
-
-- **Prefer the cheapest option that works:** If testing proves a smaller, older, or cheaper service/tier/model performs just as well, switch to it — and update both documentation and settings.
-- **Split instead of upsize:** If a limit is hit (payload size, context, quota), split the work into smaller units and combine the results rather than upgrading to a more expensive tier.
-- **No external service for mechanical work:** If a task is deterministic (parsing, formatting, restructuring, validation), write plain code for it instead of sending it to an external service.
-- **Prefer local/self-hosted:** If a reliable local or self-hosted alternative exists and runs on the target platforms, use it instead of a remote call.
-
-## 4. Don't Dig Holes
-- Avoid spiraling into deep bug-hunting that reshapes the system.
-- A component that works in isolation but breaks the overall system is NOT fixed.
-- Always verify the **whole system end to end** after a change, not just the component.
-
-## 5. Interface & Data Compatibility
-- All components, modules, or services that exchange data must stay aligned on the shape, types, and contracts they share.
-- A consumer must never expect an old or different format than what the producer emits.
-- Incompatibility silently drops or corrupts information. Everything must stay compatible end to end.
-
-## 6. Don't Reinvent the Wheel
-- Before building any capability from scratch, search for an existing, reliable, well-maintained library or open-source project that already does it.
-- Evaluate and test the existing options first.
-- Only if all existing options fail, build a custom solution.
-
-## 7. Reversibility Before State-Changing Commands
-Before running any command that mutates state (version-control checkouts/resets, file overwrites, deletes, migrations, patch scripts), first ask: **can I reverse this if it goes wrong?** If not, create the escape hatch first (backup copy outside the working tree, stash, commit).
-
-- **Never destroy uncommitted work:** Before any destructive version-control operation on a file, check for uncommitted changes first (`git diff` or equivalent). If the working copy has uncommitted work, copy it aside before touching it.
-- **Commit working states frequently** during long sessions. Uncommitted work is one bad command from gone.
-- **Patch scripts must be safe by construction:** Write to a temp copy first, verify the result (syntax check, anchor assertions), then move it into place — never modify the original in-place blind.
-- **Beware of language-specific replacement pitfalls:** When doing programmatic text replacement with dynamic content, use the form that treats the replacement as a literal (e.g. in JS, `replace(a, () => b)` instead of `replace(a, b)`, since `$` sequences in `b` are interpreted specially).
-- **The lesson behind this rule:** Two irreversible actions in a row — a faulty patch that corrupted a file, followed by a reflexive checkout that wiped uncommitted work — can destroy hours of work. One backup beforehand prevents both.
-
-## 8. Standing Instruction
-- These rules are permanent. Keep them active in every session, then continue with the task.
-```
-
----
+Now at [rules/work-rules.md](rules/work-rules.md).
 
 ## Session controls
 
 ### 2. Autonomous Run
 
-Removes the approval gate from the Work Rules for one task. The assistant goes through every phase without stopping to show me the plan, but still has to ask if it hits something it can't verify on its own. I use it when the task is small and clear, or when I'm leaving the desk and want it done when I'm back.
-
-```
-Run through all phases without stopping for plan approval, and report back when everything is done. If at any point you hit a question you can't answer by inspecting the code, ask me using the VS Code question tool, wait for the answer, then continue.
-```
+Now at [rules/session-controls.md#autonomous-run](rules/session-controls.md#autonomous-run).
 
 ### 3. Progress Check
 
-Status report without breaking the flow. Comes back with a current todo list: done, in progress, remaining. Useful during long autonomous runs when I want to know where it's at but don't want it to stop.
-
-```
-Without stopping your work, give me a detailed status update: a current todo list showing what's done, what's in progress, and what's left. Then keep going.
-```
+Now at [rules/session-controls.md#progress-check](rules/session-controls.md#progress-check).
 
 ### 4. Self-Audit
 
-Makes the assistant verify its own report against the actual code instead of its memory of what it did. Catches the usual problem where it says something is done, wired up or tested when it isn't. I send this at the end of every task, and always after an autonomous run.
-
-```
-Now audit your own work. Take every claim you made about what was done, changed, fixed or tested, and verify each one against the actual code, not against your memory of doing it. Report any claim that doesn't hold up, then fix it.
-```
+Now at [rules/session-controls.md#self-audit](rules/session-controls.md#self-audit).

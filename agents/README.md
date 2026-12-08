@@ -1,4 +1,6 @@
-# Agent Prompt Book
+<sub>[AI Rulebook](../README.md) › Agents</sub>
+
+# Agents: one prompt per subagent
 
 **One tested prompt per kind of AI subagent, learned from about 1,070 real runs and their mistakes.**
 
@@ -7,7 +9,7 @@ Briefs written fresh each time drift: one reviewer is told to check the base bra
 isn't, and one coder is told to verify in the real app while the next one stops at unit tests. Every miss
 gets fixed in a single brief and forgotten in the next one.
 
-This book fixes that. It has one file per role (coder, bug fixer, reviewer, security reviewer, verifier,
+This half of the rulebook fixes that. It has one file per role (coder, bug fixer, reviewer, security reviewer, verifier,
 researcher, designer, VM tester, and so on). Each file is a generic prompt that already carries every lesson
 that role has paid for. A coordinator picks the row, fills in a few slots, adds the project's own rules
 below it, and starts the agent.
@@ -16,7 +18,7 @@ below it, and starts the agent.
 
 These prompts were distilled from about 1,070 subagent runs over six weeks (October to December 2026),
 made while building [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager), an
-open-source download manager for Windows, Linux, macOS and Android written in Rust. The book draws on:
+open-source download manager for Windows, Linux, macOS and Android written in Rust. They draw on:
 - every brief those agents were given and every report they returned;
 - the incidents that turned into rules: a wildcard delete in the wrong folder, a keystroke sent to the
   wrong window, a "Verified" line for a test that never ran, a password's length printed "just to check";
@@ -41,7 +43,7 @@ overlay, the way yours will.
 <!-- rows:start -->
 | Group | Row | For |
 |---|---|---|
-| Coordinating | [Coordinator](roles/coordinator.md) | The session that plans the work, writes the briefs, starts the agents, checks what comes back and decides what merges. This row is also the front page of the book: every other row assumes a coordinator who follows it. |
+| Coordinating | [Coordinator](roles/coordinator.md) | The session that plans the work, writes the briefs, starts the agents, checks what comes back and decides what merges. This row is also the front page of the agents half: every other row assumes a coordinator who follows it. |
 | Building and fixing | [Feature builder](roles/feature-builder.md) | Builds one new feature or planned change in its own checkout, follows the project's rules end to end, and hands back a PR that proves it works. |
 | Building and fixing | [Bug fixer](roles/bug-fixer.md) | Reproduces a reported bug, finds its root cause, fixes the cause (and its whole family), proves it in the real product and opens one PR. |
 | Building and fixing | [Flaky-test hunter](roles/flake-hunter.md) | Finds out why a test fails only sometimes (timing, load, order, shared state, the machine) and fixes the cause, so the test means something again. |
@@ -102,7 +104,8 @@ These are in every prompt. Nothing below is optional.
 A lesson belongs here when it's general and it came from a real run: say what happened (in general terms),
 what rule fixed it, and which rows it applies to. Open an issue or a pull request.
 
+For working with a single assistant in one session, see [Rules](../rules/README.md).
+
 ## Licence
 
-[CC BY 4.0](LICENSE): use it, adapt it, ship it in your own tools; credit "Agent Prompt Book by
-Ahmed Nefzaoui" with a link.
+[CC BY 4.0](../LICENSE), like the rest of the [AI Rulebook](../README.md).

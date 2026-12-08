@@ -1,4 +1,6 @@
-# Prompt Archive
+<sub>[AI Rulebook](../README.md) › Rules</sub>
+
+# Rules: you and one assistant
 
 I've spent the last few years working with AI coding assistants on real projects, and most of what I learned about prompting them came from things going wrong. A patch script corrupts a file, the agent runs a checkout to "fix" it and wipes an hour of uncommitted work. Or it ships a whole feature in one go and three other things quietly break. Or I look at an API bill and realize half of it was for parsing that a small script could have done.
 
@@ -8,17 +10,15 @@ Nothing here depends on a language or framework. I use these with Claude Code, C
 
 ## What's in here
 
-All the prompts are in [prompts.md](./prompts.md). Each one has a title, a note on what it's for and when I use it, and the prompt itself in a code block.
-
 Standing rules (paste once, stays active all session):
 
-- [Work Rules](./prompts.md#1-work-rules). The main one. Makes the assistant inspect, ask, plan and get approval before writing any code, and adds permanent rules about fixing root causes, keeping costs down, not running destructive commands without a backup, and keeping docs current.
+- [Work Rules](work-rules.md). The main one. Makes the assistant inspect, ask, plan and get approval before writing any code, and adds permanent rules about fixing root causes, keeping costs down, not running destructive commands without a backup, and keeping docs current.
 
-Session controls (short prompts I type mid-session):
+[Session controls](session-controls.md) (short prompts I type mid-session):
 
-- [Autonomous Run](./prompts.md#2-autonomous-run). Skip the approval step for one task and let it run to the end.
-- [Progress Check](./prompts.md#3-progress-check). Get a status update and todo list without it stopping.
-- [Self-Audit](./prompts.md#4-self-audit). Make it check everything it claims against the actual code.
+- [Autonomous Run](session-controls.md#autonomous-run). Skip the approval step for one task and let it run to the end.
+- [Progress Check](session-controls.md#progress-check). Get a status update and todo list without it stopping.
+- [Self-Audit](session-controls.md#self-audit). Make it check everything it claims against the actual code.
 
 I add prompts when they've held up across a few projects, not before.
 
@@ -52,10 +52,4 @@ Use the cheapest thing that works. Don't send a large model something a regex ca
 
 Don't trust the summary, check the code. What the assistant says it did and what it actually did are not the same thing.
 
-## Contributing
-
-If a prompt saved you from something, or caused something, open an issue. I care more about cases where a rule breaks than about new rules.
-
-## License
-
-MIT. Take them, fork them, rewrite them.
+When one assistant turns into several working side by side, the same lessons apply, plus a few that only show up at that scale. Those are in [Agents](../agents/README.md).

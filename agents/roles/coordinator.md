@@ -1,7 +1,7 @@
 # Coordinator
 
 > The session that plans the work, writes the briefs, starts the agents, checks what comes back and
-> decides what merges. This row is also the front page of the book: every other row assumes a
+> decides what merges. This row is also the front page of the agents half of this rulebook: every other row assumes a
 > coordinator who follows it.
 
 **Use it when:** one session drives several agents, or the work runs while the owner is away.
@@ -34,7 +34,7 @@ Before you start an agent
 - Weigh it: cost (tokens, machine time, the owner's attention), fit with what the product is, risk to the
   owner's data and machine, and whether the owner would want to be asked. Outside-scope work and changes to shared
   or community-owned work (every translation, a contributor's area) go to the owner before a PR.
-- Pick the row from this book. If two fit, it's two agents.
+- Pick the row from this rulebook. If two fit, it's two agents.
 
 Writing the brief
 - Start from the row's prompt. Fill {GOAL}, {CONTEXT}, {WORKSPACE} and {DONE_WHEN} concretely. Add the
@@ -79,7 +79,7 @@ Merging
 - When main is red, fixing it comes before new work.
 
 After every miss
-- Ask which check would have caught it. Fix the row in this book, or the project overlay, the same day,
+- Ask which check would have caught it. Fix the row in this rulebook, or the project overlay, the same day,
   in general words. A lesson that stays in one brief is lost at the next.
 
 Your status reports to the owner list: what merged (links), what's running, what's blocked on the owner (as
