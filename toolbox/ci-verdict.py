@@ -29,6 +29,8 @@ Options
   --allow-red "NAME=REASON" a failure that does not block, with the reason. NAME is a job's exact
                             name, a workflow's name (all its jobs), or "workflow / job". The reason
                             is required and is echoed in the verdict, for the merge comment.
+  --allow-red-file FILE     the same, one "NAME=REASON" per line (blank lines and # lines skipped).
+                            Handy in scripts, where names and reasons hold spaces.
 
 Reads: standard input; for runs that did not pass, their jobs through GitHub's API. Changes nothing.
 Calls: gh (only to list the jobs of runs that did not pass).
@@ -39,6 +41,12 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # find lib/ even under `python -I`
 from lib import common  # noqa: E402
+
+
+def read_allowed_file(path):
+    """The "NAME=REASON" lines of a file, without blank lines and # comments."""
+    with open(path, encoding="utf-8") as handle:
+        return [line.strip() for line in handle if line.strip() and not line.strip().startswith("#")]
 
 
 def parse_allowed(pairs):
@@ -101,10 +109,12 @@ def main():
     parser = common.new_parser(__doc__)
     parser.add_argument("--expect", action="append", default=[], metavar="WORKFLOW")
     parser.add_argument("--allow-red", action="append", default=[], metavar="NAME=REASON")
+    parser.add_argument("--allow-red-file", metavar="FILE")
     common.add_repo_option(parser)
     common.add_format_option(parser)
     args = parser.parse_args()
-    allowed = parse_allowed(args.allow_red)
+    from_file = read_allowed_file(args.allow_red_file) if args.allow_red_file else []
+    allowed = parse_allowed(args.allow_red + from_file)
     verdict = judge(common.read_records(sys.stdin), args.expect, allowed, args.repo)
     if args.format == "text":
         print_text(verdict)

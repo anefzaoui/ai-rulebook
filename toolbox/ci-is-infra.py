@@ -6,6 +6,7 @@ What it does
   "infra": true when a line matches a known infrastructure failure (a download cut off, a rate
   limit, a runner that lost contact, a full disk, a server error from a package mirror), and
   "reason": the name of what matched. Anything it does not recognise is "infra": false.
+  --format text prints the verdict per job with the error lines it judged, so a person can check.
   It is a first sort, not a ruling: read the lines before you act on it.
 
 Why
@@ -77,6 +78,8 @@ def main():
         if args.format == "text":
             label = "INFRA" if result["infra"] else "REAL?"
             print(f"{label} {result.get('workflow', '')} / {result.get('job', result.get('job_id'))}: {result['reason']}")
+            for entry in result.get("lines") or []:  # the error lines it judged, for the reader
+                print(f"    {entry['line']}: {entry['text']}")
         else:
             common.write_record(result)
     return common.OK if all_infra else common.NO

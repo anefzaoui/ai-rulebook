@@ -1,6 +1,8 @@
 """Tests for ci-wait. The two pieces it runs are replaced by a scripted list of verdicts, and time
 is a fake clock, so the tests run instantly and without network."""
 import argparse
+import contextlib
+import io
 import unittest
 
 from helpers import load_piece
@@ -35,7 +37,8 @@ def wait(verdicts, timeout=1000):
     original = piece.verdict_now
     piece.verdict_now = script.verdict_now
     try:
-        code, verdict = piece.wait_for("e" * 40, args, sleep=script.sleep, clock=script.clock)
+        with contextlib.redirect_stderr(io.StringIO()):  # the progress lines are not under test
+            code, verdict = piece.wait_for("e" * 40, args, sleep=script.sleep, clock=script.clock)
     finally:
         piece.verdict_now = original
     return code, verdict["verdict"], script

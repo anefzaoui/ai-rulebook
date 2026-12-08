@@ -23,7 +23,7 @@ Options
   --interval SECONDS   time between looks (default 120). Each look costs two or more API calls.
   --settle SECONDS     green must be seen again after this long before it counts (default 60).
   --timeout SECONDS    give up after this long (default 5400, an hour and a half).
-  --expect, --allow-red  passed to ci-verdict unchanged (see its help).
+  --expect, --allow-red, --allow-red-file  passed to ci-verdict unchanged (see its help).
 
 Reads: the commit's runs and failed jobs through GitHub's API, again at every look. Changes nothing.
 Calls: gh (through ci-runs-for-commit and ci-verdict).
@@ -45,6 +45,8 @@ def verdict_now(sha, args):
         verdict_args += ["--expect", name]
     for pair in args.allow_red:
         verdict_args += ["--allow-red", pair]
+    if args.allow_red_file:
+        verdict_args += ["--allow-red-file", args.allow_red_file]
     code, out = common.run_piece("ci-verdict", verdict_args, stdin_text=runs)
     return code, common.read_records(out.splitlines())[0]
 
@@ -83,6 +85,7 @@ def main():
     parser.add_argument("--timeout", type=int, default=5400)
     parser.add_argument("--expect", action="append", default=[], metavar="WORKFLOW")
     parser.add_argument("--allow-red", action="append", default=[], metavar="NAME=REASON")
+    parser.add_argument("--allow-red-file", metavar="FILE")
     common.add_repo_option(parser)
     common.add_format_option(parser)
     args = parser.parse_args()

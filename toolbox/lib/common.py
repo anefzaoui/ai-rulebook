@@ -34,10 +34,11 @@ class ToolError(Exception):
     """A failure we can explain in one line (a command failed, input was not JSON, ...)."""
 
 
-def run(argv, stdin_text=None):
+def run(argv, stdin_text=None, allowed_codes=(0,)):
     """Run a command given as a list (no shell), return its standard output as text.
 
-    Raises ToolError with the command's own error message when it exits with a non-zero code.
+    Raises ToolError with the command's own error message when its exit code is not one of
+    `allowed_codes` (some git commands answer "no" with exit code 1, which is not a failure).
     Tests replace this function with a fake, so no piece ever needs the network in a test.
     """
     try:
@@ -45,7 +46,7 @@ def run(argv, stdin_text=None):
                               encoding="utf-8", errors="replace", check=False)
     except FileNotFoundError:
         raise ToolError(f"'{argv[0]}' was not found: is it installed and on PATH?")
-    if done.returncode != 0:
+    if done.returncode not in allowed_codes:
         message = (done.stderr or done.stdout).strip().splitlines()
         first = message[0] if message else f"exit code {done.returncode}"
         raise ToolError(f"{argv[0]} {argv[1] if len(argv) > 1 else ''} failed: {first}")
