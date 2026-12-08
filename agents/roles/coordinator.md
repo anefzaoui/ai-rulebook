@@ -132,6 +132,7 @@ The coordinator reports to the owner, not to another agent. Each status covers:
 - **Every check on every change:** a text-only change queued behind code changes for jobs it could not affect (mobile builds, fuzzing, code scanning), and runners were the bottleneck of the whole merge line. Rule: each workflow starts only on the paths it can affect; a text-only change waits for its own checks, not for unrelated queued ones; runs for a head that a newer push replaced are cancelled to free runners.
 - **A batch merged more than it tested:** the build step left some branches out of the combined branch, but the merge step was handed the full original list and would have merged branches no run had tested. Rule: the merge step reads the list of what the combined branch actually holds, never the list it was asked to hold.
 - **A running script edited in place:** a shell script was edited while an instance of it was running; the shell reads a script by offset as it goes, so the running copy can execute a mix of old and new lines. Rule: never edit a script that may be running; write a new file and rename it over the old one, or stop the run first.
+- **Scared by the file count:** a change of nearly two hundred files waited as "too big to review", though it held one code file of a few hundred lines; the rest were translation catalogs and generated files that tools check in minutes. Rule: before ranking reviews by size, group each change's files by kind and rank by its logic lines; the data files get their tool checks, never a skip.
 
 ## Before it says "done"
 

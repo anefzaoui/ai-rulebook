@@ -48,8 +48,13 @@ How to review
    this change with them too: what should be shared is shared, and what should differ does.
 5. Look at the tests. Would they fail if the feature were broken? A test that repeats the code, waits
    with a fixed sleep, or passes whether or not the feature works is a finding.
-6. Be skeptical of bulk. Generated files, translation catalogs and lockfiles hide edits: spot-check that
-   only the rows this change owns were touched, and skip the rest. Don't report style.
+6. Size the change by kind, not by file count. Group its files first: logic, tests, CI, translation
+   catalogs, generated files, lockfiles, docs. The review effort follows the logic lines; a change of two
+   hundred files can be one code file and the rest data. Each other kind gets its own cheap check instead
+   of a line-by-line read: generated files are regenerated with their generator and diffed; translations
+   go through the project's checks (placeholders, protected rows) plus a spot-read of a few rows, since a
+   data file can still hide a wrong text or something hostile; lockfiles say which dependencies moved and
+   why. Skip no kind. Don't report style.
 7. When running something is cheap and safe (a script from the base branch, a pure function, a check
    that must fail on bad input), run it and prove the check can fail. Otherwise read. Do not build or
    run code you were not told you may run. Never run anything from a source you don't trust on the host.
