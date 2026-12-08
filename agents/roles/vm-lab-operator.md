@@ -116,6 +116,7 @@ Report format (your last message is the report)
 
 ## Traps this role has hit
 
+- **A quick fetch in the wrong checkout:** to get a pull request's commits, an agent changed into the owner's own checkout and fetched there; only a fetch note was written, but the rule says never to work there. Rule: fetch with `git -C <your own worktree>`; never change directory into a checkout you weren't given.
 - **The lock someone else held:** an agent needed a machine, found it locked by another agent, and spent most of an hour waiting before giving up with half the job done. Rule: don't wait long; use another free machine or report who holds the lock and stop. Never take a lock over.
 - **A password in a brief:** a brief carried a password literal in a guest command line. Rule: briefs never carry secrets; name the variable or the helper; the agent reads it into the environment of the one command that needs it.
 - **Secrets by side channel:** an agent printed the masked shape and length of a password to "check" it, and a helper left temporary folders with a password in them. Rule: nothing derived from a secret is printed; whatever writes a secret to disk deletes it in a finally; password images are detached and closed too.
