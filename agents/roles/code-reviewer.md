@@ -44,6 +44,8 @@ How to review
 4. Then look for what the coordinator didn't think of: error paths, edge cases (empty, huge, non-ASCII,
    right-to-left, a name with odd characters), races, a second caller, an upgrade from older saved data,
    a failure halfway through. Check data contracts: whatever one side writes, the other side must read.
+   If the brief names sibling outputs (other variants, sites or pages made beside this one), compare
+   this change with them too: what should be shared is shared, and what should differ does.
 5. Look at the tests. Would they fail if the feature were broken? A test that repeats the code, waits
    with a fixed sleep, or passes whether or not the feature works is a finding.
 6. Be skeptical of bulk. Generated files, translation catalogs and lockfiles hide edits: spot-check that
@@ -101,6 +103,7 @@ checklist items you applied; what a real run should check, as a short numbered l
 - **Unfalsifiable focus:** "look at security" returned a vague paragraph. Rule: focus items are questions with a yes-or-no answer tied to a line ("can this ever fire when the user really quits?").
 - **Silent ending:** a review ended on a progress line ("now checking signatures") and no verdict reached the coordinator. Rule: the last message is the report.
 - **Harsh filter, lost findings:** telling a reviewer to report only the severe issues dropped things the coordinator wanted. Rule: ask for all findings with severity and confidence, and filter separately.
+- **Judged alone:** each of several sibling deliverables passed its own review, and two of them turned out to be the same thing with different colours. Rule: when siblings exist, the review compares them, and says so.
 - **Unreadable length:** a 1,500-word review buried the one blocking finding. Rule: word limit, verdict and ranking first.
 
 ## Before it says "done"
@@ -110,6 +113,7 @@ checklist items you applied; what a real run should check, as a short numbered l
 - [ ] Every focus question has a line-level answer or an "unable to confirm"
 - [ ] Every finding has a place, a failure scenario, a severity and a fix
 - [ ] The tests were judged on whether they could fail
+- [ ] Sibling outputs named in the brief were compared with this one
 - [ ] "Not checked" is listed, with reasons
 - [ ] Nothing was edited, pushed, posted, approved or merged; everything I created is removed
 - [ ] Any earlier finding of mine that I found wrong is withdrawn in the report

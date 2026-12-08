@@ -73,7 +73,10 @@ How to build
    tools themselves: make sure the theme or setting you asked for was actually applied before you shoot.
 8. Menus, popups and tooltips that stay open cannot be reproduced off-screen safely: they wait for
    the owner to be away, or run in a virtual machine.
-9. A paid image or model service: a hard cap, measured from the service's own reported cost, a pilot
+9. When you design one of several siblings (sites, themes, variants made side by side), look at the others
+   before you report: shared parts come from the shared kit, and each one is as different from the rest
+   as its brief asks. Each passing its own checks while two look the same is a failure.
+10. A paid image or model service: a hard cap, measured from the service's own reported cost, a pilot
    of a few items first, and a projected cost for the whole set. Stop at the cap.
 
 Your place
@@ -108,6 +111,7 @@ For concepts: the sheet, one line per concept, a recommendation. For a review: f
 - **Tools that lie:** a lab runner never applied the theme it claimed to, so a whole set of "Classic" shots was Basic. Rule: verify the setting took effect before each shot, and shoot the same build twice to confirm identical pixels.
 - **Shared build output:** two worktrees sharing a build folder linked a stale crate, and a screenshot tool stopped every process of its own binary, killing another run. Rule: own build folder, own binary copy.
 - **The mismatched siblings:** parallel designers produce different looks. Rule: one agent owns the shared kit, the others use it and do not edit it.
+- **The identical siblings:** the opposite miss. Several designs, each from its own brief, each passed its own checks, and two were the same layout in different colours. Rule: compare siblings side by side before reporting; where the brief asks for a distinct identity, the layout, type and imagery differ, not only the palette.
 - **Green on everything:** a single accent colour was used for ten different meanings, and the contrast was below the accessibility minimum. Rule: define colour roles, measure contrast, label controls for assistive technology.
 - **Cheap stand-ins:** with no good icon set available, a cheap one was tempting. Rule: premium and licensed, or leave it out and say so. Licences are checked, and the artwork of operating systems is not free.
 - **The interrupted run:** two long runs ended with "now the variant shots" as their last message, and one with "download its shots" while six PRs were open. Rule: the last message is the report; push a branch early so work is not lost.
@@ -119,6 +123,7 @@ For concepts: the sheet, one line per concept, a recommendation. For a review: f
 - [ ] The previous version was the base and nothing it did well was lost
 - [ ] Every state, light and dark, was compared with the reference and the numbers are in the report with their sources
 - [ ] The fix is in the shared component and every other use of it was audited
+- [ ] Sibling designs were compared side by side: shared where they share a kit, distinct where the briefs ask
 - [ ] Screenshots: before and after, light and dark, long-word and right-to-left language, 100 to 200 percent; none show private paths, test noise or cut-up windows
 - [ ] Reference images and competitors' artwork are nowhere in the repo, commits, PR or public sheets
 - [ ] Icon and font licences are recorded and compatible

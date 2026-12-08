@@ -72,33 +72,13 @@ overlay, the way yours will.
 
 ## Principles every row shares
 
-These are in every prompt. Nothing below is optional.
-<!-- principles:start -->
-1. **The brief carries everything.** A subagent inherits none of your conversation. Restate the goal, the
-   context, what's already ruled out, the limits and the safety rules, every time, word for word. A rule
-   that lives only in your notes doesn't reach the agent.
-2. **Done means evidence.** A command and its real output, a screenshot looked at, a run in the real
-   product the way a user runs it. Unit tests alone aren't proof that a feature works. "Not verified" is
-   an allowed answer. A hidden one isn't.
-3. **The builder isn't the judge.** Reviews and verifications come from a fresh agent. The rules that
-   judge a change are read from the base branch, never from the change, and a review applies to one
-   commit.
-4. **Three strikes, then a human.** The same check failing three rounds in a row means stop and report
-   what was tried. Never rerun until green.
-5. **Your own space, absolute paths.** Each agent gets its own checkout, run folder, data folder and test
-   folder. Every write and every delete names an absolute path inside it. Delete only what you created,
-   and release only a lock whose owner record names you.
-6. **Secrets never travel in text.** Not in briefs, logs, reports, or anything derived from them
-   (length, prefix, mask). They go through the environment of the one command that needs them.
-7. **The owner's machine is not a test bench.** Their files, settings, screen, clipboard and installed
-   apps stay untouched unless they agreed for one check. Untrusted code runs only in CI or a VM.
-8. **Agents draft, the coordinator acts.** Posting publicly, merging, approving CI runs, closing issues
-   and contacting people are the coordinator's or the owner's acts, unless the brief grants them.
-9. **One final report, in the row's format.** It's written after everything is stopped and cleaned up.
-   "No checks reported" or an expired watcher is not green.
-10. **Every miss improves a row.** When something slips through, ask which check would have caught it,
-    and add it to the row or your overlay the same day, in general words.
-<!-- principles:end -->
+Every row carries the rulebook's [Principles](../principles.md), in its own words and tied to its traps.
+They live on that one page so an edit is made once. Nothing in them is optional. Four matter most when you
+hand work out: the brief carries everything, the builder isn't the judge, agents draft and the coordinator
+acts, and when agents make sibling outputs, judge them against each other, not only each against its brief.
+
+Not writing code? The rows were made on a software project, but most fit any work: [Beyond code](../beyond-code.md)
+says what replaces the pull request and what "verified" means for a site, a design or a translation.
 
 ## Contributing
 

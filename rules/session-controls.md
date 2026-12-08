@@ -12,6 +12,16 @@ Removes the approval gate from the Work Rules for one task. The assistant goes t
 Run through all phases without stopping for plan approval, and report back when everything is done. If at any point you hit a question you can't answer by inspecting the code, ask me using the VS Code question tool, wait for the answer, then continue.
 ```
 
+## Standing autonomy
+
+The same as Autonomous Run, but standing: for work that repeats at volume (many sites, pages or
+translations a day), where a stop for approval on every task would stall everything. Approval stays for
+what deserves it. Paste it below the Work Rules, or send it once at the start of the session.
+
+```
+Standing mode for this session: run every task through all phases without stopping for plan approval, and report when each is done, with its evidence. Stop and ask me, using the question tool, only before: changing the process, rules or tooling themselves; anything irreversible or destructive; spending money; anything public or sent to a person; or when you hit a question you can't answer by inspecting. When several outputs are made side by side, compare them with each other before reporting, not only each against its task.
+```
+
 ## Progress Check
 
 Status report without breaking the flow. Comes back with a current todo list: done, in progress, remaining. Useful during long autonomous runs when I want to know where it's at but don't want it to stop.

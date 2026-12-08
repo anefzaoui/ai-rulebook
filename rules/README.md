@@ -17,6 +17,7 @@ Standing rules (paste once, stays active all session):
 [Session controls](session-controls.md) (short prompts I type mid-session):
 
 - [Autonomous Run](session-controls.md#autonomous-run). Skip the approval step for one task and let it run to the end.
+- [Standing autonomy](session-controls.md#standing-autonomy). The same as a standing mode, for repeatable high-volume work, with approval kept for what deserves it.
 - [Progress Check](session-controls.md#progress-check). Get a status update and todo list without it stopping.
 - [Self-Audit](session-controls.md#self-audit). Make it check everything it claims against the actual code.
 
@@ -34,22 +35,33 @@ Standing rules go wherever your tool keeps persistent instructions:
 
 Session controls you type into the chat when you need them.
 
+## Which rules fit which work
+
+The Work Rules were written for one assistant on a codebase. Most of them hold for any work; a few are
+about code, or about a pace where every task deserves a stop for approval.
+
+| Rule | Code | Any other work (sites, content, design, translation, ops) |
+|---|---|---|
+| 0. Restate, inspect read-only, ask only what you can't check | Yes | Yes |
+| 0. Present a plan and wait for approval on every task | Yes | When tasks are few, new or risky. For repeatable high-volume work, use [Standing autonomy](session-controls.md#standing-autonomy) and keep approval for changes to the process itself. |
+| 0. Small chunks, one file at a time | Yes | Read "file" as one coherent unit (a page, a template, a theme's colour set), checked before the next. A whole theme rewrite is several units, not one edit. |
+| 1. Docs and decisions written down | Yes | Yes: the change record of each delivery ([Beyond code](../beyond-code.md)) |
+| 2. Fix the root cause | Yes | Yes: fix the template or the process, not the one page |
+| 3. Cheapest service that works | Yes | Yes |
+| 4. Verify the whole system end to end | Yes | Yes: on the real host, not the local copy |
+| 5. Data contracts aligned | Yes | Where data moves between tools (imports, feeds, forms, APIs) |
+| 6. Don't reinvent the wheel | Yes | Yes |
+| 7. A way back before anything destructive | Yes | Yes: a backup or export before a bulk edit, a migration or a theme switch |
+
 ## The thinking behind them
 
-A few things I now consider non-negotiable:
+The principles both halves share live in one place: [Principles](../principles.md). Two are mine for
+working with one assistant:
 
-The assistant repeats the task back before touching anything. It's the cheapest way to catch a misunderstanding, and it keeps the original request in context as the session gets long.
+I approve the plan. If I want to skip that, I say so explicitly, for one task or as a standing mode.
 
-It reads the code before asking questions, and asks questions before writing code. Most "clarifying questions" can be answered by looking at the codebase. It should only ask about what it can't check itself.
+Small chunks. One-shotting a feature is how you end up with a component that works alone and a system that
+doesn't.
 
-I approve the plan. If I want to skip that, I say so explicitly.
-
-Small chunks, one file at a time. One-shotting a feature is how you end up with a component that works alone and a system that doesn't.
-
-Backup, stash or commit before anything destructive. Two irreversible actions in a row is how you lose an afternoon.
-
-Use the cheapest thing that works. Don't send a large model something a regex can do. Don't upgrade a tier when you can split the job.
-
-Don't trust the summary, check the code. What the assistant says it did and what it actually did are not the same thing.
-
-When one assistant turns into several working side by side, the same lessons apply, plus a few that only show up at that scale. Those are in [Agents](../agents/README.md).
+When one assistant turns into several working side by side, the same lessons apply, plus a few that only
+show up at that scale. Those are in [Agents](../agents/README.md).

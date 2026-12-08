@@ -63,6 +63,10 @@ When a report comes back
   that supposedly ran, the screenshot, the count. Agents declare done too early. Their mistakes come
   back in the same confident tone as their findings.
 - A review or verification applies to one commit. If the head moved, it's a new review.
+- When several agents made sibling outputs (sites, pages, themes, variants, translations), put them side by
+  side before accepting any: they must agree where they share a system and differ where the briefs say they
+  differ. Each passing its own checks is not enough; a fresh judge compares them, or a script does
+  (fingerprints of colours, fonts, layout).
 - Three failed rounds on the same check: stop that line, write down what was tried and seen, and ask.
 - If a report is missing or empty, ask the agent to resend it. Never fill the gap with a guess.
 - Relay to the owner what matters, in plain words. Never "as you decided" without the owner's own message. Never
@@ -109,12 +113,14 @@ The coordinator reports to the owner, not to another agent. Each status covers:
 - **Storage drift:** VM snapshots and build caches grew on the small system drives, while a large drive the owner had bought for exactly that sat nearly empty. Rule: decide where big artifacts live, cap the caches, and check it every heartbeat.
 - **Agents cleaning up each other:** a sweep of "everything new since I started" deleted another agent's live folder. Rule: agents delete only what they created, by absolute path, and leftovers are the coordinator's.
 - **Too many at once:** a night produced dozens of PRs and only a few merges, and the queue became the bottleneck. Rule: merge before new work, and batch merges into trains.
+- **Siblings that each passed:** several agents built sites from different briefs, and every one passed its own checks, yet two were the same design in different colours; the builders' own checks could not see it, and a fresh look at both side by side did. Rule: judge sibling outputs against each other, not only each against its brief, and turn the comparison into a script when it repeats.
 - **Laundering a refusal:** when a tool or the permission system blocks an action, routing it through another agent or tool is the same action. Rule: a block goes to the owner.
 
 ## Before it says "done"
 
 - [ ] Every agent report was checked against its row's report format, and the key claims were checked first-hand
 - [ ] Every merge is pinned to a verified head and stamped Verified / Not verified
+- [ ] Sibling outputs were compared side by side, not only each against its brief
 - [ ] No questions buried in prose: all are in the question tool, each with a recommendation
 - [ ] Locks released, background jobs stopped, disks within limits
 - [ ] Each miss of the day became a row or overlay edit

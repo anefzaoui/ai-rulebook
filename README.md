@@ -19,15 +19,11 @@ Nothing here depends on a language, a framework or one tool. I use them with Cla
 
 - **Working with one assistant?** Paste the [Work Rules](rules/work-rules.md) into your rules file (`CLAUDE.md`, `.cursorrules`, `.github/copilot-instructions.md`, or the system prompt), then keep the [session controls](rules/session-controls.md) at hand. Details in [Rules](rules/README.md).
 - **Running subagents?** Pick a row from the [agents table](agents/README.md#the-rows), fill its slots, add your project's own rules below it, and start the agent. Details in [Agents](agents/README.md).
+- **Not writing code?** Websites, content, design, translation and operations use the same rules with a few swaps: [Beyond code](beyond-code.md).
 
 ## What the two halves agree on
 
-- **Inspect before acting, and restate the task first.** It's the cheapest way to catch a misunderstanding.
-- **Done means evidence.** Run the real thing; don't trust the summary. "Not verified" is an allowed answer, a hidden one isn't.
-- **Fix the root cause**, and check the whole system, not only the part you touched.
-- **Keep a way back** before anything destructive, and touch only what's yours.
-- **Use the cheapest thing that works.** A regex beats a large model for mechanical work.
-- **Every miss becomes a rule**, written in general words, the same day.
+Both halves rest on the same [Principles](principles.md), kept on one page so they don't drift apart: restate and inspect first, done means evidence, the builder isn't the judge, judge sibling outputs against each other, fix the root cause, keep a way back, use the cheapest thing that works, and every miss becomes a rule.
 
 ## Contributing
 
