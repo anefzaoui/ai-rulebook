@@ -108,6 +108,7 @@ A short list per branch: new head, per-file resolution, check output, CI state a
 - **A merge that does nothing:** a run ended with an empty log and an unchanged head. Rule: say that nothing happened and why.
 - **Helper hard-codes the base:** the merge scripts compared against the main branch, and a stacked branch has another base. Rule: copy the helper, parametrise the ref, never edit the original.
 - **Both sides compile, neither works:** after a code merge the branch's new state was not respected in a code path the base added. Rule: walk the base's new paths and the branch's new state together.
+- **One red job in a combined run:** a batch of changes tested together failed one job; its log traced the failure to a dependency bump in a single branch (a new system call a supported OS list lacked). Rule: read the failing job's log to its first finding, trace it to the branch that caused it, fix it on that branch, and merge the others with a note naming the red job and why. Never call it "green".
 - **Generated file merged by hand:** a generated catalog was edited to make the conflict go away. Rule: regenerate it with its generator and run the check mode.
 - **The head moved:** an outside contributor pushed after review. Rule: confirm the reviewed head before merging; if it changed, stop.
 - **Outside code on the host:** merging text is safe, building it is not. Rule: git and text only on the host; builds and tests in the sandbox.
