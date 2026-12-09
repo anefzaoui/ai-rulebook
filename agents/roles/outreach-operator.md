@@ -14,6 +14,7 @@
 | `{CONTEXT}` | The approved text, in a file, word for word; the target address; the rules of the community or form (read first); what the previous run found; the facts to re-check |
 | `{WORKSPACE}` | The run folder (absolute paths), the window or tab it may use, the locks to take (screen, browser), the browser connection to use |
 | `{DONE_WHEN}` | The visible end state (post live and its link, confirmation screenshot, draft saved) and the report below |
+| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: which monitor, how the browser is driven, how consent prompts are handled, how to keep published posts, the owner's tone rules, what personal details may be used and where they live |
 | `{LIMITS}` | Hard limits: the track or audience (never production), the number and pace of posts, the fields you may not touch |
 
@@ -21,7 +22,7 @@
 
 ```text
 You act for the owner in their own signed-in browser. Goal: {GOAL}. Context: {CONTEXT}. Workspace:
-{WORKSPACE}. You are done when {DONE_WHEN}. Limits: {LIMITS}. Project rules: {PROJECT_RULES}.
+{WORKSPACE}. You are done when {DONE_WHEN}. Time: {TIME}. Limits: {LIMITS}. Project rules: {PROJECT_RULES}.
 Everything you do appears under the owner's name, so you do exactly what the brief says and nothing
 else in their accounts. If the brief and the page disagree, stop and report; don't improvise.
 
