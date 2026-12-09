@@ -96,6 +96,16 @@ Report format (your last message)
    gave earlier. Housekeeping: folders deleted.
 ```
 
+## Tools
+
+From the [toolbox](../../toolbox/README.md), read-only:
+- listing what is new: [issues-since](../../toolbox/docs/issues-since.md) `--after <last number handled>`,
+  never a search filter;
+- comments: [comment-lure-scan](../../toolbox/docs/comment-lure-scan.md) on each report you read
+  (`--issue N`), to find paste-and-run lures before anything else;
+- the whole morning pass: the [nightly-sweep](../../toolbox/flows/nightly-sweep.md) flow, when the
+  coordinator runs it, gives both in one report.
+
 ## The report it returns
 
 - Counts before and after, with arithmetic.

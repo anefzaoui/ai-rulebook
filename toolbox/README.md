@@ -2,59 +2,135 @@
 
 Small, plain scripts for the mechanical parts of agent work: sizing a change, waiting for CI,
 merging at a pinned commit, scanning for secrets. A script does these the same way every time, in a
-second, and costs no model reading. Each one is short enough to read before you run it.
+second, and costs no model reading. Each one is short enough to read before you run it. Read this
+page once and you know everything the toolbox holds.
+
+## Three kinds of pieces
+
+They fit together like bricks: small ones make bigger ones.
+
+- **Components** ([components/](components/)) do one job each, in one Python file: look up a pull
+  request's head, wait for CI on one commit, merge at one commit. They are the bricks.
+- **Recipes** ([recipes/](recipes/)) are short `sh` scripts that chain components for one job that
+  takes seconds or minutes: "merge this pull request at the reviewed commit, once CI is green".
+- **Flows** ([flows/](flows/)) are whole processes that wait, keep state in files and can run for
+  hours: a merge queue, a merge train, a nightly sweep. They are built from recipes and components,
+  log one JSON line per event, and can be paused or stopped without losing their place.
+
+Two rules hold for all of them:
+
+- **Dry run unless `--apply`.** Anything that changes state (merges, comments, cancels, approves,
+  pushes, writes files, takes locks) prints exactly what it would do, and acts only with `--apply`.
+- **JSON Lines between pieces.** One JSON object per line on standard output, read by the next piece
+  on standard input. Add `--format text` to the last piece for a human summary.
+
+```text
+python toolbox/components/ci-runs-for-commit.py <sha> | python toolbox/components/ci-verdict.py --format text
+python toolbox/components/pr-files.py 123 | python toolbox/components/files-by-kind.py --format text
+```
 
 ## The promise
 
 Every piece here keeps these rules. If one doesn't, that is a bug.
 
-1. **Plain code.** One file per piece, plus a small shared [lib/](lib/) of helpers. Python 3.9 or
-   newer, standard library only. No pip, no downloads, no minified or generated code, no `eval` or
-   `exec`, no `shell=True`, no encoded blobs. Recipes are short POSIX `sh` files.
-2. **Read-only by default.** Anything that changes state (merges, comments, cancels, approves,
-   pushes, writes files, takes locks) prints exactly what it would do, and acts only with `--apply`.
-   Its `--help` and its doc say so.
+1. **Plain code.** One file per piece, plus a small shared [components/lib/](components/lib/) of
+   helpers. Python 3.9 or newer, standard library only. No pip, no downloads, no minified or
+   generated code, no `eval` or `exec`, no `shell=True`, no encoded blobs. Recipes are short POSIX
+   `sh` files.
+2. **Read-only by default.** See above. Each piece's `--help` and its doc say what `--apply` does.
 3. **Network only through `git` and `gh`.** Never raw HTTP, never telemetry. Each doc says what the
    piece calls.
 4. **No secrets out.** No piece reads, prints or logs secrets or environment variables. The secret
    scanner reports file, line and the kind of match, never the value.
 5. **Readable.** Each piece has a docstring (what, why, usage, examples, what it touches), comments
-   on every step that isn't obvious, short functions, clear names and a working `--help`.
+   on every step that isn't obvious, short functions, clear names and a working `--help`. The
+   `--help` text is the canonical doc; the pages in [docs/](docs/) add real output.
 6. **Tested.** Each piece has tests in [tests/](tests/): `unittest`, no network, `gh` faked, `git`
    only on temporary local repositories.
 
-## Start here: three recipes
-
-A recipe chains pieces into one job. Each has a walkthrough with real output.
+## Start here
 
 - **[pr-shape](recipes/pr-shape.md)**: before reviewing, see how much of a change is code to read
-  line by line, and how much is tests, docs, lock files or generated output.
-  `recipes/pr-shape.sh 123`
-- **[merge-pinned](recipes/merge-pinned.md)**: merge one pull request at the commit that was
-  reviewed, after CI is green on that commit, with its "Verified:" stamp. Dry run by default.
-  `recipes/merge-pinned.sh 123 <full sha> stamp-123.md`
+  line by line. `toolbox/recipes/pr-shape.sh 123`
+- **[merge-pinned](recipes/merge-pinned.md)**: merge one pull request at the reviewed commit, after
+  CI is green on that commit, with its "Verified:" stamp. Dry run by default.
 - **[pre-push](recipes/pre-push.md)**: before pushing, scan what the branch adds for secrets,
-  private words and invisible characters. `recipes/pre-push.sh`
-
-The other recipes: [merge-train](recipes/merge-train.md) (test several pull requests in one CI run,
-merge each at its head), [merge-line](recipes/merge-line.md) (a merge queue, one at a time, with a
-lock), [cancel-stale](recipes/cancel-stale.md) (cancel CI runs nobody needs) and
-[ci-triage](recipes/ci-triage.md) (why is CI red, with the error lines sorted).
-
-## How pieces fit together
-
-Pieces talk JSON Lines: one JSON object per line on standard output, read by the next piece on
-standard input. Add `--format text` to the last piece for a human summary.
-
-```text
-python toolbox/ci-runs-for-commit.py <sha> | python toolbox/ci-verdict.py --format text
-python toolbox/pr-files.py 123 | python toolbox/files-by-kind.py --format text
-```
+  private words and invisible characters. `toolbox/recipes/pre-push.sh`
 
 `--repo OWNER/NAME` picks the GitHub repository; without it, `gh` uses the one the current folder
 belongs to. Every piece has `--help`.
 
-Exit codes are the same everywhere:
+## Components
+
+In [components/](components/); each links to its page in [docs/](docs/). "Changes" is what a piece
+does with `--apply`; "read-only" pieces change nothing at all.
+
+| Component | What it does | Inputs | Outputs | Changes |
+|---|---|---|---|---|
+| [pr-files](docs/pr-files.md) | The files a pull request (or a git range) changes, with lines added and deleted. | a PR number, or `--git RANGE` | one record per file | read-only |
+| [files-by-kind](docs/files-by-kind.md) | Sorts changed files by kind (code, tests, CI, translations, generated, ...) and the check each needs. | file records (stdin) | records with a kind; text: a summary | read-only |
+| [pr-head](docs/pr-head.md) | The facts a merge depends on: state, draft, head, base, mergeable. | PR numbers, or records | one record per PR | read-only |
+| [heads-moved](docs/heads-moved.md) | Which pull requests are no longer at the commit that was reviewed? | pins: `NUMBER SHA` lines | one record per pin, `moved` | read-only |
+| [pr-wait-state](docs/pr-wait-state.md) | Waits until a pull request is merged, closed, or no longer open. | a PR number, `--until` | its final state | read-only |
+| [issues-since](docs/issues-since.md) | Every issue and pull request opened after a number, oldest first, never a search. | `--after N` | one record per item | read-only |
+| [ci-runs-for-commit](docs/ci-runs-for-commit.md) | The GitHub Actions runs of one commit, the latest of each workflow. | a commit SHA | run records | read-only |
+| [ci-verdict](docs/ci-verdict.md) | Green, red, pending or none, with allowed failures and their reasons. | run records (stdin) | one verdict record | read-only |
+| [ci-wait](docs/ci-wait.md) | Waits until a commit's CI is decided; green only when seen twice. | a commit SHA | the verdict | read-only |
+| [ci-failed-jobs](docs/ci-failed-jobs.md) | The jobs that failed, and the steps they failed in. | run records, or `--run ID` | job records | read-only |
+| [ci-log-errors](docs/ci-log-errors.md) | The error lines of a job's log, without the rest. | job records, or `--job ID` | jobs with their error lines | read-only |
+| [ci-is-infra](docs/ci-is-infra.md) | Does a failure look like a broken runner or network, or like a real failure? | jobs with error lines (stdin) | jobs with a verdict | read-only |
+| [ci-rerun-once](docs/ci-rerun-once.md) | Reruns a run's failed jobs, only if it was never rerun before. | `--run ID`, or records | one record per run | `--apply`: reruns |
+| [ci-job-times](docs/ci-job-times.md) | Where a run's time goes, job by job and step by step. | `--run ID` or `--workflow NAME` | job and step times | read-only |
+| [ci-queue](docs/ci-queue.md) | Every run of a repository that has not finished. | the repository | run records | read-only |
+| [ci-stale-runs](docs/ci-stale-runs.md) | Picks the unfinished pull request runs nobody needs any more. | run records (stdin) | the stale ones | read-only |
+| [ci-cancel](docs/ci-cancel.md) | Cancels the runs it is given. | run records, or `--run ID` | one record per run | `--apply`: cancels |
+| [ci-approve-for-commit](docs/ci-approve-for-commit.md) | Approves the runs waiting for approval on exactly one commit. | a commit SHA | one record per run | `--apply`: approves |
+| [merge-at-commit](docs/merge-at-commit.md) | Merges a pull request only at the exact commit that was reviewed. | a PR number, `--sha` | one record | `--apply`: merges |
+| [comment-stamp](docs/comment-stamp.md) | Posts a "Verified: / Not verified:" stamp, after scanning it. | a PR number, `--stamp FILE` | the comment it posts | `--apply`: comments |
+| [stamp-from-pr-body](docs/stamp-from-pr-body.md) | Drafts a stamp from a pull request's own "Verified:" lines. | a PR number | stamp text | read-only |
+| [train-build](docs/train-build.md) | Builds one branch from several pull requests' heads; leaves out conflicts. | `NUMBER[@SHA]...`, `--branch` | one record per PR, then the train | `--apply`: pushes the train branch |
+| [train-holds](docs/train-holds.md) | From a train's record, the pull requests that may be merged on its strength. | the train record | one record per mergeable PR | read-only |
+| [queue-next](docs/queue-next.md) | The next entry of a merge queue file not yet marked done (or all of them). | queue and done files | `{number, head}` | read-only |
+| [close-superseded](docs/close-superseded.md) | Closes a pull request once the one that replaced it is merged. | `NEW:OLD` pairs | one record per pair | `--apply`: closes, comments |
+| [merge-commit-is-clean](docs/merge-commit-is-clean.md) | Is a merge commit exactly git's own merge of its parents? | a commit | one record | read-only |
+| [pr-sync](docs/pr-sync.md) | Merges the main branch into a pull request's branch in a worktree; keeps both sides only in append-only files, refuses other conflicts. | `--worktree DIR`, `--base` | one record | `--apply`: a merge commit in the worktree |
+| [regenerate-after-merge](docs/regenerate-after-merge.md) | Runs a project's own generators after a merge, only when they are the base branch's copy, and stages what they wrote. | `--worktree DIR`, a config | one record per generator | `--apply`: runs them, stages files |
+| [keep-both-sides](docs/keep-both-sides.md) | Resolves conflicts in append-only files (changelogs, roadmaps) by keeping both sides. | files with conflict markers | a line per file | `--apply`: writes the files |
+| [scan-for-secrets](docs/scan-for-secrets.md) | Finds likely secrets and private words; never prints them. | files, `--git-files` or `--diff RANGE` | one record per finding | read-only |
+| [scan-control-chars](docs/scan-control-chars.md) | Finds invisible characters that change what text means or how it shows. | files, `--git-files` or `--diff RANGE` | one record per finding | read-only |
+| [comment-lure-scan](docs/comment-lure-scan.md) | Flags comments that ask readers to paste and run a download-and-run command; reports only. | `--issue N`, `--since TIME` or `--file` | one record per flagged comment | read-only |
+| [lock-take](docs/lock-take.md) | Takes a named lock that agents and scripts on one machine share. | a lock name | the lock's id | `--apply`: the lock folder |
+| [lock-release](docs/lock-take.md#lock-release) | Gives a lock back; needs the holder's id. | a lock name, `--id` | one record | `--apply`: the lock folder |
+| [lock-status](docs/lock-take.md#lock-status) | Who holds which lock, since when, and why. | a lock name (optional) | one record per lock | read-only |
+
+## Recipes
+
+In [recipes/](recipes/), each with a walkthrough. Run them with `sh`; they take their options as
+arguments and `REPO=owner/name`-style settings.
+
+| Recipe | What it does | Inputs | Outputs | Changes |
+|---|---|---|---|---|
+| [pr-shape](recipes/pr-shape.md) | Sizes a change by kind of file, before anyone reads it. | a PR number or `--git RANGE` | a text summary | read-only |
+| [pr-intake-check](recipes/pr-intake-check.md) | For one pull request: its shape, whether its head moved, CI runs waiting for approval (dry run), the CI verdict. | a PR number and the reviewed SHA | text, step by step | read-only |
+| [merge-pinned](recipes/merge-pinned.md) | Merges one pull request at the reviewed commit, after CI is green on it, and posts its stamp. | a PR number, a SHA, a stamp file | text, step by step | `--apply`: merges, comments |
+| [cancel-stale](recipes/cancel-stale.md) | Cancels the unfinished CI runs nobody needs any more. | the repository | the runs, then what was cancelled | `--apply`: cancels |
+| [ci-triage](recipes/ci-triage.md) | Why is CI red: the verdict, each failed job's error lines, infrastructure or real. | a commit SHA | text | read-only |
+| [pre-push](recipes/pre-push.md) | Scans what a branch adds for secrets, private words and invisible characters. | a git range (default `origin/main...HEAD`) | findings, or nothing | read-only |
+
+## Flows
+
+In [flows/](flows/), each a Python driver with its page beside it. They log one JSON line per event
+(`--log FILE` keeps a copy) and keep their state in files you can read and edit.
+
+| Flow | What it does | Inputs | Outputs | Changes |
+|---|---|---|---|---|
+| [merge-line](flows/merge-line.md) | A merge queue: one merge at a time through merge-pinned, a hold file that pauses it, an exit when idle. | queue, done and stamp files | one event per line | `--apply`: merges, comments, the lock, the done file |
+| [merge-train](flows/merge-train.md) | Holds the merge line, builds a train, runs an optional pre-check in the train's tree, one CI run, merges each car at its head; keeps the hold for a person when a step fails. | PR numbers or the line's queue, stamps | one event per line, the train record | `--apply`: the hold and lock, the train branch, merges, comments |
+| [nightly-sweep](flows/nightly-sweep.md) | Everything new since the last handled number, lure comments, reviewed pull requests whose heads moved, in a dated report. | a state file, pins (optional) | events; a Markdown report | `--apply`: writes the report and the state |
+
+## Exit codes
+
+The same everywhere:
 
 | Code | Meaning |
 |---|---|
@@ -64,85 +140,23 @@ Exit codes are the same everywhere:
 | `3` | Not yet: still pending, or the time ran out. |
 | `4` | Failed: `gh` or `git` returned an error, or the input was bad. |
 
-## The pieces
-
-"Changes" lists what a piece does with `--apply`. Without `--apply`, every piece changes nothing.
-
-### Pull requests
-
-| Piece | What it does | Reads / changes | Calls |
-|---|---|---|---|
-| [pr-files](docs/pr-files.md) | The files a pull request (or a git range) changes, with lines added and deleted. | reads | `gh` or `git` |
-| [files-by-kind](docs/files-by-kind.md) | Sorts changed files by kind (code, tests, CI, translations, generated, ...) and the check each needs. | reads | none |
-| [pr-head](docs/pr-head.md) | The facts a merge depends on: state, draft, head, base, mergeable. | reads | `gh` |
-| [heads-moved](docs/heads-moved.md) | Which pull requests are no longer at the commit that was reviewed? | reads | `gh` |
-| [pr-wait-state](docs/pr-wait-state.md) | Waits until a pull request is merged, closed, or no longer open. | reads | `gh` |
-
-### CI
-
-| Piece | What it does | Reads / changes | Calls |
-|---|---|---|---|
-| [ci-runs-for-commit](docs/ci-runs-for-commit.md) | The GitHub Actions runs of one commit, the latest of each workflow. | reads | `gh` |
-| [ci-verdict](docs/ci-verdict.md) | Green, red, pending or none, with allowed failures and their reasons. | reads | `gh` |
-| [ci-wait](docs/ci-wait.md) | Waits until a commit's CI is decided; green only when seen twice. | reads | `gh` |
-| [ci-failed-jobs](docs/ci-failed-jobs.md) | The jobs that failed, and the steps they failed in. | reads | `gh` |
-| [ci-log-errors](docs/ci-log-errors.md) | The error lines of a job's log, without the rest. | reads | `gh` |
-| [ci-is-infra](docs/ci-is-infra.md) | Does a failure look like a broken runner or network, or like a real failure? | reads | none |
-| [ci-rerun-once](docs/ci-rerun-once.md) | Reruns a run's failed jobs, only if it was never rerun before. | changes: reruns | `gh` |
-| [ci-job-times](docs/ci-job-times.md) | Where a run's time goes, job by job and step by step. | reads | `gh` |
-| [ci-queue](docs/ci-queue.md) | Every run of a repository that has not finished. | reads | `gh` |
-| [ci-stale-runs](docs/ci-stale-runs.md) | Picks the unfinished pull request runs nobody needs any more. | reads | `gh` |
-| [ci-cancel](docs/ci-cancel.md) | Cancels the runs it is given. | changes: cancels | `gh` |
-| [ci-approve-for-commit](docs/ci-approve-for-commit.md) | Approves the runs waiting for approval on exactly one commit. | changes: approves | `gh` |
-
-### Merging
-
-| Piece | What it does | Reads / changes | Calls |
-|---|---|---|---|
-| [merge-at-commit](docs/merge-at-commit.md) | Merges a pull request only at the exact commit that was reviewed. | changes: merges | `gh` |
-| [comment-stamp](docs/comment-stamp.md) | Posts a "Verified: / Not verified:" stamp, after scanning it. | changes: comments | `gh` |
-| [stamp-from-pr-body](docs/stamp-from-pr-body.md) | Drafts a stamp from a pull request's own "Verified:" lines. | reads | `gh` |
-| [train-build](docs/train-build.md) | Builds one branch from several pull requests' heads; leaves out conflicts. | changes: pushes the train branch | `git`, `gh` |
-| [train-holds](docs/train-holds.md) | From a train's record, the pull requests that may be merged on its strength. | reads | `gh` |
-| [queue-next](docs/queue-next.md) | The next entry of a merge queue file not yet marked done. | reads | none |
-| [close-superseded](docs/close-superseded.md) | Closes a pull request once the one that replaced it is merged. | changes: closes, comments | `gh` |
-| [merge-commit-is-clean](docs/merge-commit-is-clean.md) | Is a merge commit exactly git's own merge of its parents? | reads | `git` |
-
-### Git
-
-| Piece | What it does | Reads / changes | Calls |
-|---|---|---|---|
-| [keep-both-sides](docs/keep-both-sides.md) | Resolves conflicts in append-only files (changelogs, roadmaps) by keeping both sides. | changes: writes the files | none |
-
-### Safety
-
-| Piece | What it does | Reads / changes | Calls |
-|---|---|---|---|
-| [scan-for-secrets](docs/scan-for-secrets.md) | Finds likely secrets and private words; never prints them. | reads | `git` (optional) |
-| [scan-control-chars](docs/scan-control-chars.md) | Finds invisible characters that change what text means or how it shows. | reads | `git` (optional) |
-
-### Agents and briefs
-
-| Piece | What it does | Reads / changes | Calls |
-|---|---|---|---|
-| [lock-take](docs/lock-take.md) | Takes a named lock that agents and scripts on one machine share. | changes: the lock folder | none |
-| [lock-release](docs/lock-take.md#lock-release) | Gives a lock back; needs the holder's id. | changes: the lock folder | none |
-| [lock-status](docs/lock-take.md#lock-status) | Who holds which lock, since when, and why. | reads | none |
-
 ## Running the tests
 
 From the repository's root, with any Python 3.9 or newer:
 
 ```text
-python -m unittest discover -s toolbox/tests -v
+python -I -m unittest discover -s toolbox/tests -v
 ```
 
 The tests need no network and no GitHub account: `gh` is replaced by recorded answers, and `git`
-runs only on temporary repositories the tests create and delete.
+runs only on temporary repositories the tests create and delete. `test_index.py` checks that the
+three tables above list exactly what is in the three folders, and that every link here works.
 
 ## Adding a piece
 
-Copy the shape of a small one ([pr-head](pr-head.py) is a good start): a docstring with what, why,
-usage, reads, changes, calls and exit codes; `lib/common.py` for `gh` calls and records; a doc in
-[docs/](docs/) with real output; tests in [tests/](tests/). Keep it to one job. If two jobs share a
-pipe, they are two pieces and a recipe.
+Copy the shape of a small component ([pr-head](components/pr-head.py) is a good start): a docstring
+with what, why, usage, reads, changes, calls and exit codes; `lib/common.py` for `gh` calls and
+records; a doc in [docs/](docs/) with real output; tests in [tests/](tests/); and a row in the table
+above. Keep it to one job. If two jobs share a pipe, they are two components and a recipe; if the
+job waits for hours and keeps state, it is a flow (see `lib/flow.py` for the event log, the hold
+file and the clock the flows share).

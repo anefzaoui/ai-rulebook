@@ -106,15 +106,18 @@ From the [toolbox](../../toolbox/README.md). The coordinator is the one who adds
 - writing the brief: name the pieces the agent may run, from its row;
 - while agents run: [lock-take, lock-release, lock-status](../../toolbox/docs/lock-take.md) for shared
   machines;
-- when a report comes back: [heads-moved](../../toolbox/docs/heads-moved.md), and
-  [pr-shape](../../toolbox/recipes/pr-shape.md) to size what was handed back;
-- merging: the [merge-pinned](../../toolbox/recipes/merge-pinned.md),
-  [merge-train](../../toolbox/recipes/merge-train.md) and [merge-line](../../toolbox/recipes/merge-line.md)
-  recipes (built on [ci-wait](../../toolbox/docs/ci-wait.md) and
-  [merge-at-commit](../../toolbox/docs/merge-at-commit.md)),
-  [ci-approve-for-commit](../../toolbox/docs/ci-approve-for-commit.md), the
+- when a report comes back: [heads-moved](../../toolbox/docs/heads-moved.md), and the
+  [pr-intake-check](../../toolbox/recipes/pr-intake-check.md) recipe (shape, moved head, runs waiting
+  for approval, CI verdict) to size and check what was handed back;
+- merging: the [merge-pinned](../../toolbox/recipes/merge-pinned.md) recipe and the
+  [merge-line](../../toolbox/flows/merge-line.md) and [merge-train](../../toolbox/flows/merge-train.md)
+  flows (built on [ci-wait](../../toolbox/docs/ci-wait.md) and
+  [merge-at-commit](../../toolbox/docs/merge-at-commit.md)), [pr-sync](../../toolbox/docs/pr-sync.md) for
+  a stale branch, [ci-approve-for-commit](../../toolbox/docs/ci-approve-for-commit.md), the
   [cancel-stale](../../toolbox/recipes/cancel-stale.md) and [ci-triage](../../toolbox/recipes/ci-triage.md)
-  recipes, [ci-rerun-once](../../toolbox/docs/ci-rerun-once.md).
+  recipes, [ci-rerun-once](../../toolbox/docs/ci-rerun-once.md);
+- every day: the [nightly-sweep](../../toolbox/flows/nightly-sweep.md) flow (new issues and pull
+  requests by number, lure comments, moved heads).
 
 ## The report it returns
 

@@ -1,111 +1,137 @@
-<sub>[Toolbox](../README.md) › Recipes</sub>
+<sub>[Toolbox](../README.md) › Flows</sub>
 
 # merge-train
 
-**Test several reviewed pull requests together in one CI run, then merge each one on its own, at its
-pinned head, with its stamp. A dry run unless `--apply` comes first.**
+**Test several reviewed pull requests together in one CI run, then merge each one on its own at its
+tested head, with its stamp. It holds the [merge line](merge-line.md) and waits for it to be free;
+when all went well it gives the line back, and when a step failed it keeps the line held for a
+person. A dry run unless you add `--apply`.**
 
 ## Why it exists
 
-Ten small pull requests were ready. Merged one by one, each waited for its own CI run on the new
-base: most of a day of runner time, and the base kept moving under the ones still waiting. Merged
-as one big pull request, they would lose their own history and their own stamps. A train does both:
-one CI run on all of them together, then ten separate merges. The danger is in the details. A merge
-step once used the list of candidates instead of the list the train really held, and would have
-merged pull requests no run had tested. This recipe hands the train's own record from step to step,
-and checks each pull request again right before merging it.
+Merging many reviewed pull requests one at a time costs a CI round each, and every merge moves the
+base under the next. A train tests them together once. Its rules come from real trains:
+
+- The merge step was once handed the list of candidates instead of the list the train held, and
+  would have merged pull requests no run had tested. So it merges only what
+  [train-holds](../docs/train-holds.md) confirms, each at its own head.
+- A train and a merge line once merged at the same time onto a base neither had tested. So the train
+  first holds the line (its hold file), then takes the line's lock.
+- A project's pre-check (a lint script) was copied out of the main branch into another folder and run
+  against the train from there; one of its rules looks for a sibling tool next to itself, found
+  nothing, and stopped a good train. So the pre-check runs inside the train's own tree.
+- When that step failed, the held pull requests went straight back into the line, which nearly
+  started a parallel merge. So a failure keeps the hold, with its reason, until a person decides.
 
 ## What it runs
 
-| Step | Piece | What happens |
-|---|---|---|
-| 1 | [train-build](../docs/train-build.md) | Merges each pull request's head onto the base in a temporary worktree, in order. Conflicts only in changelog-like files are resolved by keeping both sides; any other conflict leaves that pull request out. With `--apply`, pushes the result to the train branch. The record goes to `STAMP_DIR/train.jsonl`. |
-| 2 | [ci-wait](../docs/ci-wait.md) | Waits for CI on the train's head (the last line of the record). Red or out of time stops the recipe. |
-| 3 | [train-holds](../docs/train-holds.md) | For each pull request the train holds: still open, still at the head the train used, and the train branch not moved since. |
-| 4 | [merge-at-commit](../docs/merge-at-commit.md), then [comment-stamp](../docs/comment-stamp.md) | Each one merged at its own head, and its stamp posted with a note naming the train. A pull request GitHub refuses stays open for a person; the others go on. |
+The cars: the pull requests you name (`NUMBER` or `NUMBER@SHA`), or every entry of the line's queue
+not done yet ([queue-next](../docs/queue-next.md) `--all`). A car without a stamp is left out.
 
-Without `--apply` the recipe stops after step 1: the train is built and thrown away, nothing is
-pushed, and the record shows what it would hold.
+1. Hold: creates the hold file, so a running merge line takes no new entry. (A hold file that was
+   already there is left alone and kept.)
+2. Wait for the line: [lock-take](../docs/lock-take.md) `merge-line --wait`, the lock the line holds
+   while it runs. A held line exits when idle and frees it.
+3. Build: [train-build](../docs/train-build.md) `--apply`, one branch from the cars' heads, pushed;
+   conflicting cars are left out. The record goes to `STAMPS/train.jsonl`.
+4. Pre-check (with `--pre-check`): your command, run in a temporary worktree of the train's head with
+   that tree as its working folder. If the train changed the check's own files (`--pre-check-file`),
+   the base branch's copy is put into the tree for the run, then the train's is restored: a pull
+   request cannot change the check that judges it.
+5. CI: [ci-wait](../docs/ci-wait.md) on the train's head.
+6. Merge: for each car [train-holds](../docs/train-holds.md) confirms,
+   [merge-at-commit](../docs/merge-at-commit.md) at its own head, then
+   [comment-stamp](../docs/comment-stamp.md) with "Tested together with the other pull requests of
+   branch BRANCH at HEAD." Merged cars are added to the done file.
+7. Always: [lock-release](../docs/lock-take.md). Then, if every step went well, the cars not merged
+   (left out for conflicts) are put back (they stay in the queue, not done) and the hold file the
+   train created is removed. If a step failed (pre-check, CI, a refused merge, an error), the hold
+   file stays, with the reason and the cars not merged written in it, and nothing goes back into
+   the line by itself.
+
+Without `--apply`: builds the train and throws it away, runs the pre-check on that head (it only
+checks), and reports which cars it would hold. No hold, no lock, nothing pushed, nothing written.
 
 ## Usage
 
-Run it inside a clean checkout of the repository whose `origin` is the GitHub repository.
-
 ```text
-recipes/merge-train.sh BRANCH STAMP_DIR NUMBER[@SHA] ...            dry run: build only
-recipes/merge-train.sh --apply BRANCH STAMP_DIR NUMBER[@SHA] ...    the whole train
+python toolbox/flows/merge-train.py NUMBER[@SHA] ... --branch NAME --stamps DIR [options] [--apply]
+python toolbox/flows/merge-train.py --queue FILE --done FILE --hold FILE --branch NAME --stamps DIR [options] [--apply]
 ```
 
-| Setting | What it does |
+Run it inside a clean checkout of the repository (train-build needs one).
+
+| Option | What it does |
 |---|---|
-| `BRANCH` | The train branch, rebuilt from scratch each time. Never the base or a common long-lived branch name (train-build refuses those). |
-| `STAMP_DIR` | A folder with one stamp per pull request, `NUMBER.md`. The recipe writes `train.jsonl` and `holds.txt` there. |
-| `NUMBER[@SHA]` | The pull requests, in merge order. Give `@SHA` (the head you reviewed) for each: a pull request whose head moved is then left out instead of merged. |
-| `REPO` | `owner/name` (default: the current folder's repository). |
-| `BASE` | The base branch (default `main`). |
-| `METHOD` | `squash` (default), `merge` or `rebase`, for each merge. |
-| `ALLOW_RED` | A file of `NAME=REASON` lines: failures on the train's CI that may stay red, with their reasons (see [ci-verdict](../docs/ci-verdict.md)). |
-| `CI_ARGS` | More [ci-wait](../docs/ci-wait.md) options, split on spaces, such as `--timeout 7200`. |
+| `NUMBER[@SHA]` | The cars, in merge order. Give `@SHA` (the reviewed head) so a late push leaves the car out. |
+| `--queue FILE --done FILE` | Or take the cars from the merge line's queue. |
+| `--hold FILE` | The merge line's hold file. Required with `--queue`: the line must stay held if a step fails. |
+| `--branch NAME` | The train branch, rebuilt each time (train-build refuses main, master and trunk). |
+| `--stamps DIR` | One stamp per car, `NUMBER.md`; the train record is written here too. |
+| `--log FILE` | Also append every event to this file. |
+| `--pre-check COMMAND` | A check to run in the train's tree before CI, split like a shell would but run without one. `{python}` is the Python running the flow. |
+| `--pre-check-file PATH` | The files the check is made of (repeat; a folder ends in `/`). Required with `--pre-check`. |
+| `--lock-wait SECONDS`, `--lock-dir DIR` | Waiting for the line (default 3600 s), and the locks folder. |
+| `--base NAME` | The base branch (default `main`). |
+| `--keep-both PATTERN` | One more append-only file pattern for train-build (repeat). |
+| `--method` | `squash` (default), `merge` or `rebase`. |
+| `--allow-red-file FILE`, `--ci-args TEXT` | Passed to ci-wait (see [ci-verdict](../docs/ci-verdict.md)). |
+| `--repo OWNER/NAME` | The GitHub repository (default: the current folder's). |
+
+Events, one JSON line each: `started`, `held`, `lock-taken`, `train-built`, `pre-check`, `ci`,
+`merged`, `not-merged`, `lock-released`, `put-back`, `released-hold`, `kept-hold`, `lock-busy`,
+`skipped`, `dry-run`.
 
 ## Walkthrough
 
-A real dry run, in a fresh partial clone of a public repository whose base branch is `trunk`, with
-three open pull requests (names replaced by `owner/repo`):
+A real dry run, in a throwaway clone of this repository, with its one pull request (already merged)
+as the only car:
 
 ```text
-$ REPO=owner/repo BASE=trunk recipes/merge-train.sh try-train stamps 15294 15288 15296
-1. Build the train from the pull requests' heads (conflicting ones are left out).
-#15294: in
-#15288: in
-#15296: in
-train e65e5e44b6a8 holds [15294, 15288, 15296]; would push to try-train
-Dry run: the train was built and thrown away; nothing was pushed. See stamps/train.jsonl.
-With --apply: push it, wait for CI on its head, then merge each pull request it holds.
+$ python toolbox/flows/merge-train.py 1 --branch demo-train --stamps stamps --repo owner/repo
+{"time": "2026-12-09T01:52:15Z", "flow": "merge-train", "event": "dry-run", "cars": [1], "would_hold": [], "left_out": [{"number": 1, "reason": "not open"}], "note": "the train was built and thrown away; nothing was pushed, held or merged"}
 ```
 
-The record it left, one line per pull request and one for the train:
+A train whose CI is red, from the tests (the pieces that reach GitHub are faked, the files are
+real; the `time` fields are left out and the temporary folder is shortened to `tmp/`). Car 3
+conflicted and was left out; the line stays held, and the hold file says why:
 
 ```text
-$ cat stamps/train.jsonl
-{"number": 15294, "head": "d43363f1b4a2b52cfd3e808bf922d883910c8eda", "held": true, "reason": "merged in"}
-{"number": 15288, "head": "2501ebef7da982c91056544cc5264193fc7913e0", "held": true, "reason": "merged in"}
-{"number": 15296, "head": "b3d052e0b190981459043914c02e6a135f9876e8", "held": true, "reason": "merged in"}
-{"train": "try-train", "base": "trunk", "base_sha": "73e7b01ed3b25f7d21842031e42cee8583410bf3", "head": "e65e5e44b6a85a982fca50a9b57f975981aaf63b", "held": [15294, 15288, 15296], "pushed": false}
+{"flow": "merge-train", "event": "started", "cars": [1, 2, 3]}
+{"flow": "merge-train", "event": "held", "hold": "tmp/line.hold"}
+{"flow": "merge-train", "event": "lock-taken"}
+{"flow": "merge-train", "event": "train-built", "head": "dddddddddddddddddddddddddddddddddddddddd", "held": [1, 2], "record": "tmp/stamps/train.jsonl", "left_out": [3]}
+{"flow": "merge-train", "event": "ci", "head": "dddddddddddddddddddddddddddddddddddddddd", "green": false, "exit_code": 1}
+{"flow": "merge-train", "event": "lock-released"}
+{"flow": "merge-train", "event": "kept-hold", "hold": "tmp/line.hold", "reason": "CI is not green on the train head dddddddddddd", "numbers": [1, 2, 3]}
+$ cat tmp/line.hold
+held by merge-train merge-train: CI is not green on the train head dddddddddddd.
+Not merged: #1, #2, #3.
+Delete this file to let the merge line go on.
 ```
 
-For a real train, pin each head you reviewed, so a late push is caught at step 1:
-
-```text
-$ recipes/merge-train.sh --apply merge-train stamps 15294@d43363f1b4a2 15288@2501ebef7da9 15296@b3d052e0b190
-```
-
-Then step 2 waits for CI on the train head it pushed, step 3 writes
-`stamps/holds.txt` (one `NUMBER HEAD TRAIN_HEAD` line per pull request still good to merge), and
-step 4 merges each one and posts its stamp with a line such as "Tested together with the other pull
-requests of branch merge-train at e65e5e44b6a8."
-
-The `--apply` run was not made for this page: it merges other people's pull requests. Its pieces
-are covered by tests on local repositories, and train-holds' own doc shows its checks.
+The `--apply` run was not made against a real repository for this page: it merges other people's
+pull requests. The pre-check runs for real in the tests, on a temporary repository: inside the
+train's tree, with the base branch's copy when the train changed the check.
 
 ## What it touches
 
-- Reads: each pull request, its head commit (fetched by `refs/pull/N/head`, no local branch made),
-  the train's CI runs, the stamp files.
-- Changes: a temporary worktree, removed at the end. Only with `--apply`: force-pushes the train
-  branch, merges the pull requests the train holds, posts one comment on each.
-- Calls: `git` and `gh`, through the pieces.
+- Reads: the queue, done and stamp files; the pull requests, the train branch and its CI.
+- Changes, only with `--apply`: the hold file (removed at the end, or kept with the reason); the
+  lock (taken, then given back); the train branch (force-pushed by train-build); a temporary
+  worktree for the pre-check (removed); merges and stamp comments; the done file, the log and
+  `STAMPS/train.jsonl`.
+- Calls: lock-take, lock-release, queue-next, train-build, ci-wait, train-holds, merge-at-commit,
+  comment-stamp (`git` and `gh` through them); `git worktree` and your pre-check command.
 
 ## Exit codes
 
-`0` done (in a dry run: the train was built), `1` a check said no (CI red on the train), `2` bad
-command line, `3` CI still pending when `--timeout` ran out, `4` `gh` or `git` failed. A pull request
-left out, or refused at merge time, does not stop the others; it is listed and stays open.
+`0` every car the train held was merged (or the dry run passed), `1` the pre-check or CI failed, a
+car was not merged, or the train held nothing, `2` bad command line, `3` the line's lock stayed taken
+for `--lock-wait` seconds (the hold the train made is removed: nothing was started), `4` a piece
+failed (the hold stays).
 
 ## Limits
 
-- The train tests the pull requests together on the base as it was when the train was built. If
-  something else is merged into the base while the train's CI runs, the merges land on a base the
-  train never tested. Run trains when nothing else merges, or build a new train.
-- Only changelog-like files are resolved automatically. Any other conflict leaves the pull request
-  out; it needs a person, or a rebase by its author.
-- One train at a time per branch name. Two trains pushing the same branch overwrite each other.
+- One train at a time per locks folder, the same lock as the merge line.
+- A kept hold waits for a person. The merge line, if it runs, stays paused and then exits when idle.
