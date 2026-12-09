@@ -59,7 +59,7 @@ The whole branch of this toolbox, before its push:
 
 ```text
 $ python toolbox/components/scan-control-chars.py --git-files --format text
-nothing found
+nothing found (12 file(s), 2140 line(s) of text scanned)
 ```
 
 ## What it touches

@@ -64,7 +64,6 @@ Calls: git (merge-tree needs git 2.38 or newer), and keep-both-sides. Network on
 Exit codes: 0 up to date, merged, or would merge; 1 refused (a conflict that is not append-only, a
 dirty worktree, no branch checked out); 2 bad command line; 4 git failed.
 """
-import fnmatch
 import json
 import os
 import subprocess
@@ -72,7 +71,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # find lib/ even under `python -I`
 from lib import common  # noqa: E402
-from lib.appendonly import is_allowed  # noqa: E402  (the same rule keep-both-sides applies)
+from lib.appendonly import is_allowed, sort_conflicts  # noqa: E402,F401  (the same rules everywhere)
 
 CONFIG_KEYS = {"keep_both": [], "migration_markers": [], "take_theirs": [], "resolvers": []}
 
@@ -93,25 +92,6 @@ def load_config(path):
         if not resolver.get("files") or not resolver.get("command"):
             raise common.ToolError(f"{path}: each resolver needs \"files\" and \"command\"")
     return config
-
-
-def matches(name, patterns):
-    """A git path against patterns: a pattern ending in "/" is a folder, others match with * and ?."""
-    return any(name.startswith(pattern) if pattern.endswith("/") else fnmatch.fnmatch(name, pattern)
-               for pattern in patterns)
-
-
-def resolver_for(worktree, name, resolvers, base_sha):
-    """The first resolver that claims a conflicted file (its "files" match, and its "if_exists" path,
-    if any, exists in the base being merged in), or None."""
-    for resolver in resolvers:
-        if not matches(name, resolver["files"]):
-            continue
-        needed = resolver.get("if_exists")
-        if needed and not exists_in(worktree, base_sha, needed):
-            continue
-        return resolver
-    return None
 
 
 def exists_in(worktree, commit, path):
@@ -253,20 +233,12 @@ def sync(args):
         return record
     conflicts = preview_conflicts(worktree, record["base_sha"])
     record["conflicts"] = conflicts
-    plan = {"resolve": {}, "take_theirs": []}
-    for name in conflicts:
-        resolver = resolver_for(worktree, name, config["resolvers"], record["base_sha"])
-        if resolver:
-            key = resolver.get("name") or " ".join(resolver["command"])
-            plan["resolve"].setdefault(key, {"resolver": resolver, "files": []})["files"].append(name)
-        elif matches(name, config["take_theirs"]):
-            plan["take_theirs"].append(name)
-    claimed = set(plan["take_theirs"]) | {path for entry in plan["resolve"].values() for path in entry["files"]}
+    plan = sort_conflicts(conflicts, config, lambda path: exists_in(worktree, record["base_sha"], path), args.allow)
     allow = args.allow + config["keep_both"]
     record["resolvers"] = {key: entry["files"] for key, entry in plan["resolve"].items()}
     record["take_theirs"] = plan["take_theirs"]
-    record["keep_both"] = [name for name in conflicts if name not in claimed and is_allowed(name, allow)]
-    record["refused"] = [name for name in conflicts if name not in claimed and not is_allowed(name, allow)]
+    record["keep_both"] = plan["keep_both"]
+    record["refused"] = plan["refused"]
     if record["refused"]:
         record.update(action="refused", reason="code conflict, left for a human: a conflict that is not in "
                                                "an append-only, generated or resolver-claimed file")

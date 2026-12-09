@@ -65,6 +65,19 @@ $ head -6 CHANGELOG.md
 
 `app.py` stays conflicted, for a person.
 
+A file whose format changed on one side is refused (a real run: the main branch had moved its
+changelog to one file per entry; the pull request, older, still had the old file):
+
+```text
+$ keep-both-sides.py CHANGELOG.md
+CHANGELOG.md: refused, their side removed 874 of the merge base's lines (more than 10): it was
+rewritten, not appended to (a format change?); keeping both sides would bring the old lines back;
+use append-only-format-migration (or a flow that runs it) to move the pull request's own entries
+into the new format
+```
+
+Without that check, the same merge kept 894 lines of the old file.
+
 ## What it touches
 
 - Reads: the files you name. Changes, only with `--apply`: those files, in place.

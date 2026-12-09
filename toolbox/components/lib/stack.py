@@ -63,14 +63,34 @@ def merge_tree(ours, theirs, merge_base=None, folder=None):
     return (None, conflicts) if conflicts else (lines[0].strip(), [])
 
 
-def own_change_onto(main_sha, pin, below_pin, folder=None):
+def squash_commit_of(number, main_sha, folder=None, depth=400):
+    """The commit on the main branch that merged pull request `number` (GitHub's squash or merge
+    commit names it: "... (#N)" at the end of its subject), or None."""
+    out = git("log", f"-{depth}", "--format=%H %s", main_sha, folder=folder)
+    for line in out.splitlines():
+        sha, _, subject = line.partition(" ")
+        if subject.rstrip().endswith(f"(#{number})"):
+            return sha
+    return None
+
+
+def stacked_merge_base(main_sha, pin, below_number, below_pin, folder=None):
+    """The merge base that brings a stacked pull request onto main after the one below was merged:
+    that one's squash commit on main when it can be found (its changes then count as already there,
+    whichever of its heads this branch was built on), else where this branch left the one below."""
+    return (squash_commit_of(below_number, main_sha, folder=folder)
+            or git("merge-base", below_pin, pin, folder=folder))
+
+
+def own_change_onto(main_sha, pin, below_pin, folder=None, merge_base=None):
     """The tree of the main branch plus this pull request's own change, or (None, conflicts).
 
     The merge base is where this branch left the one below (git merge-base of the two pins), not
     where it left the main branch: the lower pull request's commits then count as already merged,
     which they are, as the squash commit in the main branch.
     """
-    return merge_tree(main_sha, pin, merge_base=git("merge-base", below_pin, pin, folder=folder), folder=folder)
+    base = merge_base or git("merge-base", below_pin, pin, folder=folder)
+    return merge_tree(main_sha, pin, merge_base=base, folder=folder)
 
 
 def sync_commit(tree, pin, main_sha, branch, below_number, folder=None):

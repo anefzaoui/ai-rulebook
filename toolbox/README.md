@@ -51,6 +51,10 @@ Every piece here keeps these rules. If one doesn't, that is a bug.
 
 ## Start here
 
+- **`python -I toolbox/tb.py list`**: every component, recipe and flow with one line on what it
+  does (`list merge --usage` adds their commands); `tb.py help NAME` shows a piece's whole help;
+  `tb.py NAME ...` runs it.
+
 - **[pr-shape](recipes/pr-shape.md)**: before reviewing, see how much of a change is code to read
   line by line. `toolbox/recipes/pr-shape.sh 123`
 - **[merge-pinned](recipes/merge-pinned.md)**: merge one pull request at the reviewed commit, after
@@ -141,7 +145,7 @@ In [flows/](flows/), each a Python driver with its page beside it. They log one 
 
 | Flow | What it does | Inputs | Outputs | Changes |
 |---|---|---|---|---|
-| [merge-line](flows/merge-line.md) | A merge queue: one merge at a time through merge-pinned, a hold file that pauses it, an exit when idle; with `--sync`, brings each pull request up to date with main first (sync, regenerate, push, CI on the new head). | queue, done and stamp files; a sync config | one event per line | `--apply`: merges, comments, the lock, the done file; with `--sync`, sync commits pushed |
+| [merge-line](flows/merge-line.md) | A merge queue: one merge at a time through merge-pinned, a hold file that pauses it, an exit when idle; with `--sync`, brings each pull request up to date with main first. With `--config`, a whole project's line from one config: stacks wait for the one below, sync hooks, a merged-tree check before any push, code conflicts left for a human, and commands (`plan`, `run`, `rehearse`, `list`, `add`, `remove`, `top`, `move`, `status`, `pause`, `resume`, `stop`). | queue, done and stamp files and a sync config, or one line config | one event per line; with `--config`, also a log of words (`MERGED`, `CONFLICT`, `RED`, ...) | `--apply` / `run --apply`: merges, comments, the lock, the queue or done file; sync commits pushed |
 | [merge-train](flows/merge-train.md) | Holds the merge line, builds a train, runs an optional pre-check in the train's tree, one CI run, merges each car at its head; keeps the hold for a person when a step fails. | PR numbers or the line's queue, stamps | one event per line, the train record | `--apply`: the hold and lock, the train branch, merges, comments |
 | [nightly-sweep](flows/nightly-sweep.md) | Everything new since the last handled number, lure comments, reviewed pull requests whose heads moved, in a dated report. | a state file, pins (optional) | events; a Markdown report | `--apply`: writes the report and the state |
 | [outside-pr-intake](flows/outside-pr-intake.md) | A contributor's pull request: its shape, the review checks it triggers (from the default branch), the pinned head; after the review, CI approved for that commit only, the verdict, a stamp draft. Never merges. | a PR number, a checks map; later `--approve-reviewed SHA` | events; a checklist, the pinned head, a stamp draft | `--apply`: those files; approves CI runs of the reviewed commit |

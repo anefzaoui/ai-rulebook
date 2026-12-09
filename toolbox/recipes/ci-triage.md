@@ -79,6 +79,25 @@ the command refused a relative path the test expected to be accepted. That is a 
 the change, not the runner; a rerun would fail the same way. The other red run is a bot workflow
 that never started; whether it matters is a question for its run page, not for the log.
 
+A real run on a pull request's head that two merges broke together (the job and file names are
+the project's own; trimmed). Each error keeps the lines under it, so the file and line are there
+without pulling the whole log:
+
+```text
+$ REPO=owner/repo recipes/ci-triage.sh 05de3c1f90f6...
+== verdict
+RED: 7 run(s) on 05de3c1f90f6
+  failed:  CI / ubuntu-latest (run 48227729394)
+  ...
+== each failed job: infrastructure or real?, with its error lines
+REAL? CI / ubuntu-latest: no known infrastructure shape in its error lines
+    2675: error[E0308]: mismatched types
+            --> crates/app/src/videodlg.rs:4902:24
+             |
+        4902 |         d.tools = Some((None, None, None));
+             |                   ---- ^^^^^^^^^^^^^^^^^^ expected a tuple with 4 elements, found one with 3 elements
+```
+
 ## What it touches
 
 - Reads: the commit's runs, the failed runs' jobs, and each failed job's log (only its error lines

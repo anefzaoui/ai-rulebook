@@ -186,7 +186,9 @@ def sync_and_push(args, log, number, pin, branch, below):
     """Step 4 a to c for one pull request. Returns the new head, or None (logged)."""
     below_number, below_pin, below_branch = below
     main_sha = fetch(args, [])   # the main branch now holds the squash commit of the one below
-    tree, conflicts = own_change_onto(main_sha, pin, below_pin)
+    # The merge base: the squash commit of the one below on main (lib/stack.py), else its pin.
+    tree, conflicts = own_change_onto(main_sha, pin, below_pin,
+                                      merge_base=stack.stacked_merge_base(main_sha, pin, below_number, below_pin))
     if tree is None:
         log.event("not-merged", number=number, head=pin, reason="its own change conflicts with the main branch",
                   conflicts=conflicts)

@@ -69,6 +69,11 @@ $ python toolbox/components/pr-sync.py --worktree . --format text
 demo-clean: already contains origin/main (124a2d9c65a9)
 ```
 
+With `--config` (resolvers, take-theirs files) and `--no-commit`, a caller such as the merge-line
+flow can run its own steps between the merge and the commit. The record then says
+`"action": "merged-not-committed"`, with `"resolvers": {"name": [files]}` and `"take_theirs": [...]`.
+A code conflict reads `"reason": "code conflict, left for a human: ..."`.
+
 ## What it touches
 
 - Reads: the worktree's history.

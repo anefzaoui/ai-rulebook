@@ -83,6 +83,64 @@ The config, a JSON file kept outside any branch:
 
 With `--sync`, run the line inside a clean checkout of the repository: the worktrees are made from it.
 
+## The config mode (`--config LINE.json COMMAND`)
+
+A whole project's line from one config file, kept outside any branch, so nothing project-specific
+lives in the toolbox: the queue file, the stamps, the log, the sync hooks and the merged-tree check
+are all named there. The full list of keys is in `merge-line.py --help`.
+
+| Command | What it does |
+|---|---|
+| `plan` | The dry run: for each queued pull request, what the line would do now (stack wait, sync and why, how each conflict would be resolved, the hooks, the check, CI at its head, the merge). |
+| `run --apply` | The line itself: one pull request at a time, the queue read top-down at every step. |
+| `rehearse N` | The sync, the hooks and the merged-tree check for real in this checkout, kept on a local branch `merge-line-try-N`; nothing is pushed. |
+| `list`, `add N [--top \| --after M]`, `remove N`, `top N`, `move N POSITION` | Read or edit the queue while the line runs (each edit replaces the file in one step). |
+| `status` | The lock, paused or stopping, the entry in progress, the queue, the log's last lines. |
+| `pause`, `resume`, `stop` | The hold file (pause after the entry in progress), and the stop file (exit after it). |
+
+What it fixes, each from a real night of merges:
+
+- **Stacks in any order.** A pull request whose base branch is another pull request's branch, or
+  whose description says "builds on #N" / "stacked on #N", waits while that one is open; the next
+  entry goes first. Once the one below is merged, it is synced the way
+  [stacked-merge](stacked-merge.md) does it (one shared `lib/stack.py`): the merge base is the
+  lower one's squash commit on main, so its commits are not merged a second time; then it is
+  retargeted and merged.
+- **Semantic conflicts before CI.** Two pull requests can merge cleanly in git and still break each
+  other (a type changed in one, a test of the other still uses the old shape). With `sync.check`,
+  the merged tree (main plus the pull request) is checked locally before any push or CI round; red
+  stops that entry with the first error's `file:line`. With `"sync_in": "checkout"`, the sync and
+  the check run in the checkout the line runs in, so its warm build cache is used.
+- **Hooks between the merge and the commit.** Conflict resolvers (a changelog that moved to one
+  file per entry), and generated files that take the main branch's side and are then regenerated
+  with the main branch's own tool (`from_base` hooks: the pull request's copy never runs).
+- **Code conflicts never stop the line:** "CODE CONFLICT (files), left for a human", then the next.
+- **A log of words** a monitor can grep: `start`, `exit`, `MERGED`, `FAIL`, `CONFLICT`, `stopped`,
+  `refused`, `RED`, `not merged`, `idle`.
+
+A real `plan` on a project's queue (trimmed; paths shortened):
+
+```text
+{"event": "plan", "number": 2906, "stacked_on": 2885, "stack": "#2885 is merged: main plus this
+ pull request's own change (stacked-merge's merge)", "conflicts": {"code": []}, "sync": ["stacked:
+ the one below is merged"], "would": "sync, push, wait for CI, squash-merge at the synced head (main
+ merged in); merged-tree check first; stamp from stamps/2906.md"}
+{"event": "plan", "number": 2937, "stamp": true, "conflicts": {"resolvers": {"changelog-entries":
+ ["CHANGELOG.md"]}, "keep_both": ["ROADMAP.md"], "code": []}, "sync": ["it conflicts with main",
+ "main changed translation catalogs"], "hooks": ["adopt-changelog", "po-export"], "check": "cargo
+ check --workspace --tests --quiet", "ci_at_head": "red", "would": "sync, push, wait for CI,
+ squash-merge at the synced head (main merged in); merged-tree check first; stamp from stamps/2937.md"}
+```
+
+And `rehearse 2937` on the same queue, in the project's warm checkout (nothing pushed):
+
+```text
+{"event": "hook", "number": 2937, "hook": "adopt-changelog", "result": "ran"}
+{"event": "hook", "number": 2937, "hook": "po-export", "result": "ran"}
+{"event": "check-green", "number": 2937, "merged_tree": "6adf4704b73d..."}
+{"event": "rehearsed", "number": 2937, "branch": "merge-line-try-2937", ...}
+```
+
 ## Usage
 
 ```text

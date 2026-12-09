@@ -55,6 +55,9 @@ Usage
   merge-line.py ... --apply --idle-exit 1800 --hold line.hold      stay up 30 minutes for new entries
   merge-line.py ... --sync sync.json --apply        sync each pull request with main before merging
   touch line.hold     pause the line after the merge in progress; delete the file to resume
+  merge-line.py --config line.json plan            the config mode's dry run (see below)
+  merge-line.py --config line.json run --apply
+  merge-line.py --config line.json add 123 --top
 
 Options
   --queue FILE          "NUMBER FULL_SHA" per line, in merge order (# comments allowed). Append freely.
@@ -82,6 +85,55 @@ Options
        "head_wait": 120}                   seconds to wait for GitHub to show the new head
       Run the line inside a clean checkout of the repository: the worktrees are made from it.
 
+The config mode: merge-line.py --config LINE.json COMMAND
+  A whole project's line from one config file (JSON, kept outside any branch), with commands:
+    plan                 the dry run: for each queued pull request, what the line would do now:
+                         stack wait, sync needed and why, how each conflict would be resolved
+                         (resolver, generated, append-only, or CODE CONFLICT), the hooks, the
+                         merged-tree check, CI at its head, the merge. Changes nothing but fetches.
+    run --apply          the line: takes the lock; reads the queue top-down at every step; per
+                         pull request: refused when closed or without a stamp; waits while it is
+                         stacked on an open one (the next entry goes first); merges main in (pr-sync
+                         with the config's resolvers, take-theirs and keep-both files; any other
+                         conflict: "CODE CONFLICT, left for a human", the line goes on); runs the
+                         sync hooks; commits; runs the merged-tree check (red: nothing is pushed,
+                         "RED" with the first error's file:line); pushes (pr-push-fixes); approves
+                         CI for that head (approve_runs); merge-pinned (CI green on that commit,
+                         merge at it, stamp); main moved under it: another round (up to "rounds").
+                         An entry leaves the queue when handled. A stacked one, once the one below
+                         is merged, is synced the way stacked-merge does (lib/stack.py).
+    rehearse N           the sync, hooks and check for real in this checkout, the result kept on a
+                         local branch merge-line-try-N; nothing pushed or merged.
+    list, add N [--top | --after M], remove N, top N, move N POSITION
+                         read or edit the queue (atomically; the running line sees it next step).
+    status               the lock, paused or stopping, the entry in progress, the queue, the log's tail.
+    pause, resume, stop  the hold file (pause after the entry in progress) and the stop file (exit
+                         after it, "stopped").
+  The config (every key but queue and stamps optional):
+    {"repo": "owner/name", "base": "origin/main", "queue": "queue.txt",
+     "stamps": "stamps/{number}.md", "log": "line.log", "hold": "line.hold", "stop": "line.stop",
+     "state": "line.state.json", "idle_exit": 1800, "poll": 60, "method": "squash",
+     "approve_runs": false, "rounds": 3, "ci_args": null, "allow_red_file": null,
+     "after_merge": [["sh", "/path/after.sh", "{number}"]],
+     "sync": {"when": "behind" | "needed",      behind: sync whenever main is not in it; needed:
+                                               only on a conflict or a "sync_if" rule
+              "sync_if": [{"base_changed": ["po/*.tsv"], "pr_changed": [...], "why": "..."}],
+              "sync_in": "worktree" | "checkout",   checkout: in the clean checkout the line runs
+                                               in (its warm build cache), restored afterwards
+              "keep_both": [...], "migration_markers": [...], "take_theirs": [...],
+              "resolvers": [...],              as pr-sync's --config
+              "hooks": [{"name", "command": [...], "stage": [...], "if_exists": "path"},
+                        {"name", "from_base": [paths], "inputs": [...], "commands": [[...]],
+                         "outputs": [...], "if_exists": "path"}],
+              "commit_message": "...", "push_url": null, "head_wait": 120,
+              "check": {"command": [...], "check_files": [...], "env": {...}, "tail": 15}}}
+    A "command" hook runs in the tree after main is merged in, before the commit ({tree},
+    {number}, {owner}, {branch}, {base}, {python} are filled in). A "from_base" hook runs the base
+    branch's copy of a tool in a temporary folder holding only that tool and the tree's "inputs",
+    then copies its "outputs" back and stages them: a pull request's own copy never runs.
+  The log file gets one "HH:MM sentence" per event, with fixed words a monitor can grep: start,
+  exit, MERGED, FAIL, CONFLICT, stopped, refused, RED, not merged, idle; LOG.jsonl keeps the JSON.
+
 Reads: the queue, done and stamp files; through merge-pinned, the pull requests and their CI.
 Changes (only with --apply): the lock; the done file and the log (appended); through merge-pinned,
 merges and stamp comments. With --sync: temporary worktrees and branches (removed), the fetched
@@ -92,12 +144,16 @@ Exit codes: 0 finished (or the dry run passed), 2 bad command line, 3 the lock s
 --lock-wait seconds (nothing was done), 4 a piece failed. In a dry run, merge-pinned's exit code.
 A refusal of one entry does not change the exit code: read the events.
 """
+import argparse
 import json
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "components"))
-from lib import common, flow, worktree  # noqa: E402
+from lib import appendonly, common, errorlines, flow, linequeue, stack, worktree  # noqa: E402
 
 LOCK_NAME = "merge-line"
 
@@ -335,7 +391,576 @@ def dry_run(args, log):
     return code
 
 
+# The config mode (--config FILE COMMAND): a whole merge line from one per-project config, with
+# commands to drive it. Everything project-specific (paths, hooks, the check) lives in the config.
+
+COMMANDS = ("run", "plan", "rehearse", "list", "add", "remove", "top", "move", "status", "pause", "resume", "stop")
+
+LINE_DEFAULTS = {"repo": None, "base": "origin/main", "queue": None, "stamps": None, "log": None, "hold": None,
+                 "stop": None, "state": None, "lock_dir": None, "lock_wait": 3600, "idle_exit": 1800, "poll": 60,
+                 "method": "squash", "ci_args": None, "allow_red_file": None, "approve_runs": False,
+                 "rounds": 3, "after_merge": [], "shell": "sh", "sync": {}}
+LINE_SYNC_DEFAULTS = {"when": "behind", "sync_if": [], "sync_in": "worktree", "keep_both": [],
+                      "migration_markers": [], "take_theirs": [], "resolvers": [], "hooks": [],
+                      "commit_message": None, "push_url": None, "head_wait": 120, "check": None}
+
+
+def load_line_config(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            raw = json.load(handle)
+    except (OSError, ValueError) as error:
+        raise common.ToolError(f"the config {path} could not be read: {error}")
+    config = dict(LINE_DEFAULTS, **{key: value for key, value in raw.items() if not key.startswith("_")})
+    config["sync"] = dict(LINE_SYNC_DEFAULTS, **(raw.get("sync") or {}))
+    config["path"] = os.path.abspath(path)
+    for key in ("queue", "stamps"):
+        if not config[key]:
+            raise common.ToolError(f"the config {path} needs \"{key}\"")
+    if "/" not in config["base"]:
+        raise common.ToolError(f"the config's base must be REMOTE/BRANCH, not '{config['base']}'")
+    if config["sync"]["sync_in"] not in ("worktree", "checkout"):
+        raise common.ToolError("sync.sync_in is \"worktree\" or \"checkout\"")
+    return config
+
+
+def cfg_repo(config):
+    return ["--repo", config["repo"]] if config["repo"] else []
+
+
+def cfg_stamp(config, number):
+    template = config["stamps"]
+    return template.format(number=number) if "{number}" in template else os.path.join(template, f"{number}.md")
+
+
+def pull_record(config, number):
+    _, out = common.run_piece("pr-head", [str(number)] + cfg_repo(config))
+    return common.read_records(out.splitlines())[0]
+
+
+def branch_owner_lookup(config, records):
+    """branch name -> open pull request number. `records` is this pass's {number: pr-head record}
+    cache of the queue (looked up as needed, so a pull request queued below the one built on it is
+    still found), then GitHub's list of pull requests with that branch."""
+
+    def lookup(branch):
+        for number in [n for n, _ in linequeue.entries(config["queue"])] + list(records):
+            record = records.get(number) or records.setdefault(number, pull_record(config, number))
+            if record["branch"] == branch and record["state"] == "open":
+                return number
+        if not config["repo"]:
+            return None
+        owner = config["repo"].split("/")[0]
+        found = common.gh_api(f"repos/{config['repo']}/pulls?state=open&head={owner}:{branch}")
+        return found[0]["number"] if found else None
+    return lookup
+
+
+def fetch_for(config, numbers):
+    remote, branch = config["base"].split("/", 1)
+    git_here("fetch", "--quiet", remote, branch)
+    for number in numbers:
+        git_here("fetch", "--quiet", remote, f"+refs/pull/{number}/head:refs/remotes/{remote}/pr/{number}")
+    return git_here("rev-parse", "--verify", config["base"] + "^{commit}").strip()
+
+
+def changed_between(older, newer, patterns):
+    if not patterns:
+        return False
+    names = git_here("diff", "--name-only", older, newer).split()
+    return any(appendonly.matches(name, patterns) for name in names)
+
+
+def sync_reasons(config, head, base_sha, conflicts):
+    """Why this pull request needs main merged in before its merge (empty: it does not)."""
+    if contains(base_sha, head):
+        return []
+    reasons = []
+    if conflicts:
+        reasons.append("it conflicts with main")
+    if config["sync"]["when"] == "behind":
+        reasons.append("it is behind main")
+    fork = git_here("merge-base", head, base_sha).strip()
+    for rule in config["sync"]["sync_if"]:
+        main_moved = changed_between(fork, base_sha, rule.get("base_changed"))
+        pr_touched = not rule.get("pr_changed") or changed_between(fork, head, rule.get("pr_changed"))
+        if main_moved and pr_touched:
+            reasons.append(rule.get("why") or f"main changed {', '.join(rule['base_changed'])}")
+    return reasons
+
+
+def exists_at(commit, path):
+    return contains_object(f"{commit}:{path}")
+
+
+def contains_object(spec):
+    try:
+        git_here("cat-file", "-e", spec)
+        return True
+    except common.ToolError:
+        return False
+
+
+def hooks_that_run(config, base_sha):
+    return [hook.get("name", "hook") for hook in config["sync"]["hooks"]
+            if not hook.get("if_exists") or exists_at(base_sha, hook["if_exists"])]
+
+
+def first_error(output):
+    """(location, text) of the first error in a check's output (lib/errorlines.py), for one line."""
+    found = errorlines.first_location(errorlines.error_lines(output, errorlines.compile_patterns(), 20))
+    if found:
+        return found
+    lines = [line for line in output.splitlines() if line.strip()]
+    return None, (lines[-1] if lines else "no output")
+
+
+# Building the merged tree: main merged into the pull request, the hooks, the commit, the check.
+
+def fill(part, values):
+    return sys.executable if part == "{python}" else part.format(**values) if "{" in part else part
+
+
+def run_hook(hook, tree, values, base_sha):
+    """One sync hook in the tree. A "command" hook runs there; a "from_base" hook runs the base
+    branch's copy of a tool in a temporary folder that holds only that tool and the tree's "inputs"
+    (data), then copies its "outputs" back: the pull request's own copy of the tool never runs."""
+    if hook.get("if_exists") and not os.path.exists(os.path.join(tree, hook["if_exists"])):
+        return "skipped"
+    commands = hook.get("commands") or [hook["command"]]
+    if not hook.get("from_base"):
+        for command in commands:
+            code, output = worktree.run_command([fill(part, values) for part in command], tree)
+            if code != 0:
+                raise common.ToolError(f"hook {hook.get('name')} failed: {(output.strip().splitlines() or ['?'])[-1]}")
+        if hook.get("stage"):
+            common.run(["git", "-C", tree, "add", "-A", "--"] + hook["stage"])
+        return "ran"
+    scratch = tempfile.mkdtemp(prefix="merge-line-hook-")
+    try:
+        for name in common.run(["git", "-C", tree, "ls-tree", "-r", "--name-only", base_sha, "--"]
+                               + hook["from_base"]).splitlines():
+            target = os.path.join(scratch, name)
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            blob = subprocess.run(["git", "-C", tree, "show", f"{base_sha}:{name}"], capture_output=True, check=True)
+            with open(target, "wb") as handle:
+                handle.write(blob.stdout)
+        for name in hook.get("inputs", []):
+            source = os.path.join(tree, name)
+            if os.path.isdir(source):
+                shutil.copytree(source, os.path.join(scratch, name), dirs_exist_ok=True)
+            elif os.path.isfile(source):
+                os.makedirs(os.path.dirname(os.path.join(scratch, name)) or scratch, exist_ok=True)
+                shutil.copy2(source, os.path.join(scratch, name))
+        for command in commands:
+            code, output = worktree.run_command([fill(part, values) for part in command], scratch)
+            if code != 0:
+                raise common.ToolError(f"hook {hook.get('name')} failed: {(output.strip().splitlines() or ['?'])[-1]}")
+        for name in hook.get("outputs", []):
+            produced, target = os.path.join(scratch, name), os.path.join(tree, name)
+            if os.path.isdir(produced):
+                shutil.rmtree(target, ignore_errors=True)
+                shutil.copytree(produced, target)
+            elif os.path.isfile(produced):
+                shutil.copy2(produced, target)
+        if hook.get("outputs"):
+            common.run(["git", "-C", tree, "add", "-A", "--"] + hook["outputs"])
+        return "ran"
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def build_merged_tree(config, log, pull, tree, base_sha, below_pin=None, below_number=None):
+    """In `tree` (on a branch at the pull request's head): main merged in, conflicts resolved,
+    hooks run, committed. Returns ("ok", new head), or ("conflict" | "refused", detail)."""
+    number, head = pull["number"], pull["head"]
+    if below_pin:
+        # Stacked: the one below is merged; the same merge stacked-merge computes (lib/stack.py).
+        base = stack.stacked_merge_base(base_sha, head, below_number, below_pin)
+        tree_id, conflicts = stack.own_change_onto(base_sha, head, below_pin, merge_base=base)
+        if tree_id is None:
+            return "conflict", conflicts
+        commit = stack.sync_commit(tree_id, head, base_sha, pull["branch"], below_number)
+        common.run(["git", "-C", tree, "reset", "--quiet", "--hard", commit])
+        return "ok", commit
+    sync_argv = ["--worktree", tree, "--base", base_sha, "--config", config["path"], "--no-commit", "--apply"]
+    for marker in config["sync"]["migration_markers"]:
+        sync_argv += ["--migration-marker", marker]
+    code, out = common.run_piece("pr-sync", sync_argv)
+    synced = common.read_records(out.splitlines())[0]
+    if synced["action"] == "refused":
+        if synced.get("refused"):
+            return "conflict", synced["refused"]
+        return "refused", synced.get("reason")
+    if synced["action"] == "up-to-date":
+        return "ok", head
+    values = {"tree": tree, "number": number, "owner": (pull.get("head_repo") or "/").split("/")[0],
+              "branch": pull["branch"], "base": base_sha}
+    try:
+        for hook in config["sync"]["hooks"]:
+            log.event("hook", number=number, hook=hook.get("name"), result=run_hook(hook, tree, values, base_sha))
+    except (common.ToolError, OSError, subprocess.CalledProcessError) as error:
+        common.run(["git", "-C", tree, "merge", "--abort"], allowed_codes=(0, 128))
+        return "refused", str(error)
+    message = config["sync"]["commit_message"] or f"Merge {config['base']} ({base_sha[:12]}) into {pull['branch']}"
+    common.run(["git", "-C", tree, "commit", "--quiet", "--no-verify", "-m", message])
+    return "ok", common.run(["git", "-C", tree, "rev-parse", "HEAD"]).strip()
+
+
+def merged_tree_check(config, tree, new_head, base_sha):
+    """The configured check in the merged tree. Returns (passed, location, error text, tail)."""
+    check = config["sync"]["check"]
+    result = worktree.run_check_in_folder(tree, new_head, base_sha, list(check["command"]),
+                                          list(check.get("check_files") or []), check.get("env"))
+    if result["passed"]:
+        return True, None, None, []
+    location, text = first_error(result["output"])
+    return False, location or "?", text, result["output"].splitlines()[-int(check.get("tail", 15)):]
+
+
+class SyncTree:
+    """Where the merged tree is built: a temporary worktree, or the checkout itself (its warm build
+    cache), on a local branch merge-line-sync-N at the pull request's head. The checkout's own
+    branch (or commit) is checked out again afterwards and the sync branch deleted."""
+
+    def __init__(self, config, number, head, keep_branch=None):
+        self.config, self.number, self.head = config, number, head
+        self.branch = f"merge-line-sync-{number}"
+
+    def __enter__(self):
+        if self.config["sync"]["sync_in"] == "worktree":
+            self.context = worktree.temporary_worktree(self.head, branch=self.branch, prefix="merge-line-sync-")
+            return self.context.__enter__()
+        self.context = None
+        self.tree = git_here("rev-parse", "--show-toplevel").strip()
+        if git_here("status", "--porcelain", "--untracked-files=no").strip():
+            raise common.ToolError(f"the checkout {self.tree} has uncommitted changes: the line syncs in it")
+        self.previous = (git_here("symbolic-ref", "-q", "--short", "HEAD", allowed_codes=(0, 1)).strip()
+                         or git_here("rev-parse", "HEAD").strip())
+        git_here("checkout", "--quiet", "-B", self.branch, self.head)
+        return self.tree
+
+    def __exit__(self, *exc):
+        if self.context is not None:
+            return self.context.__exit__(*exc)
+        git_here("merge", "--abort", allowed_codes=(0, 128))
+        git_here("checkout", "--quiet", "--force", self.previous)
+        git_here("branch", "-D", self.branch, allowed_codes=(0, 1))
+        return False
+
+
+def prepare(config, log, pull, base_sha, below_pin, apply, keep_branch=None, below_number=None):
+    """Merge main in, run the hooks and the check; with `apply`, push the result. Returns the head
+    to merge (the pin when nothing had to change), or None (the event says why)."""
+    number, head = pull["number"], pull["head"]
+    with SyncTree(config, number, head) as tree:
+        state, detail = build_merged_tree(config, log, pull, tree, base_sha, below_pin, below_number)
+        if state == "conflict":
+            log.event("conflict", number=number, head=head, files=", ".join(detail))
+            return None
+        if state == "refused":
+            log.event("refused", number=number, head=head, reason=f"sync: {detail}")
+            return None
+        new_head = detail
+        if config["sync"]["check"]:
+            passed, location, error, tail = merged_tree_check(config, tree, new_head, base_sha)
+            if not passed:
+                log.event("red", number=number, head=head, merged_tree=new_head, location=location, error=error,
+                          tail=tail)
+                return None
+            log.event("check-green", number=number, merged_tree=new_head)
+        if keep_branch:
+            git_here("branch", "--force", keep_branch, new_head)   # kept for a look; nothing is pushed
+            log.event("rehearsed", number=number, head=head, merged_tree=new_head, branch=keep_branch,
+                      diff=common.run(["git", "-C", tree, "diff", "--stat", head, new_head]).splitlines()[-1:])
+            return new_head
+        if not apply or new_head == head:
+            return new_head
+        argv = [str(number), "--worktree", tree, "--apply"] + cfg_repo(config)
+        if config["sync"]["push_url"]:
+            argv += ["--push-url", config["sync"]["push_url"]]
+        try:
+            code, out = common.run_piece("pr-push-fixes", argv)
+            pushed = common.read_records(out.splitlines())[0]
+        except common.ToolError as error:
+            pushed = {"action": "refused", "reason": str(error)}
+        if pushed["action"] != "pushed":
+            log.event("refused", number=number, head=head, reason=f"push: {pushed.get('reason')}")
+            return None
+    if not flow.wait_for_pull_head(number, new_head, cfg_repo(config), config["sync"]["head_wait"]):
+        log.event("not-merged", number=number, head=head, reason=f"GitHub did not show {new_head[:12]} in time")
+        return None
+    log.event("synced", number=number, head=head, new_head=new_head, base_sha=base_sha)
+    return new_head
+
+
+def stack_state(config, pull, records):
+    """(below number, below record) when the pull request is stacked on another, else (None, None)."""
+    below_number = stack.below(pull, config["base"].split("/", 1)[1], branch_owner_lookup(config, records))
+    if below_number is None:
+        return None, None
+    return below_number, pull_record(config, below_number)
+
+
+def ci_verdict(config, sha):
+    """green, red, pending or none: the CI verdict on one commit (ci-runs-for-commit | ci-verdict)."""
+    _, runs = common.run_piece("ci-runs-for-commit", [sha] + cfg_repo(config))
+    _, verdict = common.run_piece("ci-verdict", cfg_repo(config), stdin_text=runs)
+    return (common.read_records(verdict.splitlines()) or [{}])[0].get("verdict")
+
+
+def merge_one(config, log, pull, below_pin, base_sha, below_number=None):
+    """Sync if needed, check, approve, wait for CI, merge at the head, stamp. True when merged."""
+    number = pull["number"]
+    for round_number in range(1, int(config["rounds"]) + 1):
+        _, conflicts = stack.merge_tree(pull["head"], base_sha)
+        reasons = ["stacked: the one below is merged"] if below_pin else sync_reasons(config, pull["head"], base_sha, conflicts)
+        head = pull["head"]
+        main_branch = config["base"].split("/", 1)[1]
+        if below_pin and pull["base"] != main_branch:
+            # Point it at main first (stacked-merge's step c): the branch below is merged.
+            common.run_piece("pr-retarget", [str(number), "--base", main_branch, "--from", pull["base"], "--apply"]
+                             + cfg_repo(config))
+        if reasons or config["sync"]["check"]:
+            head = prepare(config, log, pull, base_sha, below_pin, apply=bool(reasons), below_number=below_number)
+            if head is None:
+                return False
+            if not reasons:
+                head = pull["head"]   # checked only: nothing to push, merge the pin itself
+        if config["approve_runs"]:
+            common.run_piece("ci-approve-for-commit", [head, "--apply"] + cfg_repo(config))
+        settings = {"REPO": config["repo"], "METHOD": config["method"], "ALLOW_RED": config["allow_red_file"],
+                    "CI_ARGS": config["ci_args"]}
+        code = flow.recipe("merge-pinned", ["--apply", number, head, cfg_stamp(config, number)], settings,
+                           shell=config["shell"])
+        if code == common.OK:
+            log.event("merged", number=number, head=head)
+            for command in config["after_merge"]:
+                worktree.run_command([fill(part, {"number": number, "head": head}) for part in command], os.getcwd())
+            return True
+        pull = pull_record(config, number)
+        base_sha = fetch_for(config, [number])
+        verdict = ci_verdict(config, head) if pull["state"] == "open" else None
+        if verdict == "red":
+            log.event("ci-fail", number=number, head=head)
+            return False
+        if pull["state"] != "open" or contains(base_sha, pull["head"]) or below_pin:
+            log.event("not-merged", number=number, head=head,
+                      reason=f"merge-pinned exit code {code} (CI {verdict or 'unknown'}, {pull['state']})")
+            return False
+        log.event("round", number=number, round=round_number + 1)
+    log.event("not-merged", number=number, head=pull["head"], reason=f"main kept moving for {config['rounds']} rounds")
+    return False
+
+
+def handle_queued(config, log, number, records):
+    """One queue entry. Returns "done" (taken off the queue) or "wait" (left, stacked)."""
+    pull = records[number] = pull_record(config, number)
+    if pull["state"] != "open":
+        log.event("refused", number=number, reason=f"it is {pull['state']}")
+        return "done"
+    if not os.path.exists(cfg_stamp(config, number)):
+        log.event("refused", number=number, reason=f"no stamp {cfg_stamp(config, number)}")
+        return "done"
+    below_number, below = stack_state(config, pull, records)
+    if below is not None and below["state"] == "open":
+        log.event("stack-wait", number=number, below=below_number)
+        return "wait"
+    log.event("taken", number=number, head=pull["head"])
+    base_sha = fetch_for(config, [number] + ([below_number] if below else []))
+    below_pin = below["head"] if below is not None and below["state"] == "merged" else None
+    # The merge base for the sync is merge-base(below's head, this head) (lib/stack.py): the commit
+    # of the one below that this branch was built on, even when the one below moved on afterwards.
+    # A pull request named in the text only shares no such commit: then it is an ordinary sync.
+    merge_one(config, log, pull, below_pin, base_sha, below_number)
+    return "done"
+
+
+def write_state(config, **fields):
+    if config["state"]:
+        with open(config["state"], "w", encoding="utf-8") as handle:
+            json.dump(dict(fields, pid=os.getpid(), time=flow.iso(flow.utc_now())), handle)
+
+
+def run_config_line(config, log):
+    """The loop: the first queue entry not waiting on a stack, one at a time, until idle or stopped."""
+    idle_since, paused = None, False
+    while True:
+        if config["stop"] and os.path.exists(config["stop"]):
+            log.event("stopped")
+            os.remove(config["stop"])
+            return
+        if flow.is_held(config["hold"]):
+            if not paused:
+                log.event("paused", hold=config["hold"])
+                paused = True
+        else:
+            if paused:
+                log.event("resumed")
+                paused = False
+            worked, records = False, {}
+            for number, _ in linequeue.entries(config["queue"]):
+                write_state(config, current=number)
+                if handle_queued(config, log, number, records) == "done":
+                    linequeue.remove(config["queue"], number)
+                    worked = True
+                    break   # the queue is read again from the top after every merge
+            write_state(config, current=None)
+            if worked:
+                idle_since = None
+                continue
+        idle_since = flow.clock() if idle_since is None else idle_since
+        idle = flow.clock() - idle_since
+        if idle >= config["idle_exit"]:
+            log.event("idle-exit", minutes=round(idle / 60), held=paused)
+            return
+        flow.sleep(min(config["poll"], max(config["idle_exit"] - idle, 0)))
+
+
+def plan_entry(config, number, records, base_sha):
+    """What the line would do with one entry, from what GitHub and git say now. Changes nothing."""
+    pull = records[number] = pull_record(config, number)
+    plan = {"number": number, "state": pull["state"], "head": pull["head"], "title": pull["title"]}
+    if pull["state"] != "open":
+        return dict(plan, would=f"take it off the queue: it is {pull['state']}")
+    plan["stamp"] = os.path.exists(cfg_stamp(config, number))
+    if not plan["stamp"]:
+        return dict(plan, would="refuse it: no stamp")
+    below_number, below = stack_state(config, pull, records)
+    if below is not None:
+        plan["stacked_on"] = below_number
+        if below["state"] == "open":
+            return dict(plan, would=f"wait until #{below_number} is merged, then sync onto main and merge")
+    below_pin = below["head"] if below is not None and below["state"] == "merged" else None
+    fetch_for(config, [number] + ([below_number] if below_pin else []))
+    if below_pin:
+        base = stack.stacked_merge_base(base_sha, pull["head"], below_number, below_pin)
+        _, conflicts = stack.own_change_onto(base_sha, pull["head"], below_pin, merge_base=base)
+        plan["stack"] = f"#{below_number} is merged: main plus this pull request's own change (stacked-merge's merge)"
+    else:
+        _, conflicts = stack.merge_tree(pull["head"], base_sha)
+    sort = appendonly.sort_conflicts(conflicts, config["sync"], lambda path: exists_at(base_sha, path))
+    plan["conflicts"] = {"resolvers": {key: entry["files"] for key, entry in sort["resolve"].items()},
+                         "take_theirs": sort["take_theirs"], "keep_both": sort["keep_both"],
+                         "code": sort["refused"]}
+    if sort["refused"]:
+        return dict(plan, would=f"stop it: CODE CONFLICT in {', '.join(sort['refused'])}, left for a human")
+    reasons = (["stacked: the one below is merged"] if below_pin else []) + sync_reasons(config, pull["head"], base_sha, conflicts)
+    plan["sync"] = reasons or "not needed"
+    if reasons:
+        plan["hooks"] = hooks_that_run(config, base_sha)
+    plan["check"] = " ".join(config["sync"]["check"]["command"]) if config["sync"]["check"] else None
+    plan["ci_at_head"] = ci_verdict(config, pull["head"])
+    target = "the synced head (main merged in)" if reasons else f"{pull['head'][:12]}"
+    check = "; merged-tree check first" if plan["check"] else ""
+    return dict(plan, would=f"{'sync, push, ' if reasons else ''}wait for CI, {config['method']}-merge at "
+                            f"{target}{check}; stamp from {cfg_stamp(config, number)}")
+
+
+def config_command(args, rest):
+    config = load_line_config(args.config)
+    events = flow.EventLog("merge-line", None)
+    queue = config["queue"]
+    command = rest[0] if rest else "plan"
+    if command not in COMMANDS:
+        raise common.ToolError(f"unknown command '{command}': one of {', '.join(COMMANDS)}")
+    numbers = [int(word.lstrip("#")) for word in rest[1:] if word.lstrip("#").isdigit()]
+    if command == "list":
+        for position, (number, sha) in enumerate(linequeue.entries(queue), start=1):
+            print(f"{position}. #{number}" + (f" @ {sha[:12]}" if sha else "")
+                  + ("" if os.path.exists(cfg_stamp(config, number)) else "   (no stamp yet)"))
+        return common.OK
+    if command == "add":
+        top = "--top" in rest
+        after = rest[rest.index("--after") + 1] if "--after" in rest else None
+        for number in [n for n in numbers if after is None or n != int(after.lstrip("#"))]:
+            print(linequeue.add(queue, number, top=top, after=int(after.lstrip("#")) if after else None))
+        return common.OK
+    if command == "remove":
+        for number in numbers:
+            print(f"#{number} removed" if linequeue.remove(queue, number) else f"#{number} was not queued")
+        return common.OK
+    if command in ("top", "move"):
+        if not numbers or (command == "move" and len(numbers) != 2):
+            raise common.ToolError("usage: top N, or move N POSITION")
+        print(linequeue.move(queue, numbers[0], 1 if command == "top" else numbers[1]))
+        return common.OK
+    if command in ("pause", "resume", "stop"):
+        target = config["stop"] if command == "stop" else config["hold"]
+        if not target:
+            raise common.ToolError(f"the config names no {'stop' if command == 'stop' else 'hold'} file")
+        if command == "resume":
+            if os.path.exists(target):
+                os.remove(target)
+            print("resumed: the line takes entries again")
+        else:
+            with open(target, "w", encoding="utf-8") as handle:
+                handle.write(flow.iso(flow.utc_now()) + "\n")
+            print("paused after the entry in progress" if command == "pause"
+                  else "the line stops after the entry in progress")
+        return common.OK
+    if command == "status":
+        _, held = common.run_piece("lock-status", [LOCK_NAME] + (["--dir", config["lock_dir"]] if config["lock_dir"] else []))
+        state = {}
+        if config["state"] and os.path.exists(config["state"]):
+            with open(config["state"], encoding="utf-8") as handle:
+                state = json.load(handle)
+        status = {"lock": (common.read_records(held.splitlines()) or [None])[0],
+                  "paused": flow.is_held(config["hold"]), "stopping": bool(config["stop"]) and os.path.exists(config["stop"]),
+                  "current": state.get("current"), "queue": [number for number, _ in linequeue.entries(queue)]}
+        if config["log"] and os.path.exists(config["log"]):
+            status["log_tail"] = linequeue.read_lines(config["log"])[-5:]
+        print(json.dumps(status, indent=1))
+        return common.OK
+    if command == "plan":
+        base_sha = fetch_for(config, [])
+        records = {}
+        for number, _ in linequeue.entries(queue):
+            events.event("plan", **plan_entry(config, number, records, base_sha))
+        return common.OK
+    if command == "rehearse":
+        # The sync, the hooks and the check for real, in this checkout, kept on a local branch for a
+        # look; nothing is pushed or merged.
+        if len(numbers) != 1:
+            raise common.ToolError("usage: rehearse N")
+        pull = pull_record(config, numbers[0])
+        below_number, below = stack_state(config, pull, {pull["number"]: pull})
+        base_sha = fetch_for(config, [numbers[0]] + ([below_number] if below else []))
+        below_pin = below["head"] if below is not None and below["state"] == "merged" else None
+        head = prepare(config, events, pull, base_sha, below_pin, apply=False,
+                       keep_branch=f"merge-line-try-{numbers[0]}", below_number=below_number)
+        return common.OK if head else common.NO
+    # run
+    log = linequeue.WordsLog(flow.EventLog("merge-line", config["log"] + ".jsonl" if config["log"] else None),
+                             config["log"])
+    if "--apply" not in rest:
+        print("run needs --apply (the plan command is its dry run)", file=sys.stderr)
+        return common.USAGE
+    log.event("started", queue=queue)
+    lock_args = argparse.Namespace(queue=queue, lock_wait=config["lock_wait"], lock_dir=config["lock_dir"])
+    lock_id = take_lock(lock_args)
+    if lock_id is None:
+        log.event("lock-busy", waited_seconds=config["lock_wait"])
+        return common.NOT_YET
+    try:
+        run_config_line(config, log)
+    finally:
+        release_lock(lock_args, lock_id)
+        log.event("exit")
+    return common.OK
+
+
 def main():
+    if "--config" in sys.argv[1:]:
+        # The config mode: merge-line.py --config FILE COMMAND [ARGS]. Its own small parser, so the
+        # commands' arguments (add 12 --top, move 12 3) pass through as they are.
+        argv = sys.argv[1:]
+        at = argv.index("--config")
+        if at + 1 >= len(argv):
+            print("usage: merge-line.py --config FILE COMMAND [ARGS]", file=sys.stderr)
+            return common.USAGE
+        args = argparse.Namespace(config=argv[at + 1])
+        return config_command(args, argv[:at] + argv[at + 2:])
     parser = common.new_parser(__doc__)
     parser.add_argument("--queue", required=True, metavar="FILE")
     parser.add_argument("--done", required=True, metavar="FILE")
