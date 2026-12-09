@@ -98,7 +98,7 @@ RULES = {
 COMPILED = {name: [re.compile(pattern, FLAGS) for pattern in patterns] for name, patterns in RULES.items()}
 
 # Characters that render as nothing; a lure can put them inside a word to slip past a rule.
-INVISIBLE = dict.fromkeys(map(ord, "­​‌‍⁠﻿"), None)
+INVISIBLE = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufeff"), None)
 
 
 def rules_matched(text):
