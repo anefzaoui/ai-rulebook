@@ -37,6 +37,10 @@ Options
   --fetch           fetch the base first. The base must then be REMOTE/BRANCH. This updates the
                     remote-tracking branch even in a dry run; it is the only change a dry run makes.
   --allow PATTERN   one more file-name pattern that counts as append-only (repeat).
+  --migration-marker TEXT  passed to keep-both-sides: a line that says a file's format was migrated.
+                    keep-both-sides also refuses a side that removed many of the base's lines; then
+                    the merge is undone and the record is "refused", naming the file and the
+                    append-only-format-migration piece to use instead.
 
 Reads: the worktree's git history. Changes (only with --apply): the worktree (a merge commit on its
 branch). With --fetch: the remote-tracking branch of the base.
@@ -85,7 +89,11 @@ def preview_conflicts(worktree, base_sha):
     return sorted(set(names))
 
 
-def merge_and_resolve(worktree, base, base_sha, branch, conflicts, allow):
+class Refused(Exception):
+    """keep-both-sides refused a file (its format changed on one side): the merge is undone."""
+
+
+def merge_and_resolve(worktree, base, base_sha, branch, conflicts, allow, markers=()):
     """Merge, keep both sides in the append-only files, commit. Returns the new head."""
     message = f"Merge {base} ({base_sha[:12]}) into {branch}"
     git(worktree, "merge", "--no-ff", "--no-edit", "-m", message, base_sha, allowed_codes=(0, 1))
@@ -99,10 +107,13 @@ def merge_and_resolve(worktree, base, base_sha, branch, conflicts, allow):
         args = [os.path.join(worktree, name) for name in conflicts] + ["--apply"]
         for pattern in allow:
             args += ["--allow", pattern]
-        code, _ = common.run_piece("keep-both-sides", args)
+        for marker in markers:
+            args += ["--migration-marker", marker]
+        code, out = common.run_piece("keep-both-sides", args)
         if code != common.OK:
             git(worktree, "merge", "--abort")
-            raise common.ToolError("keep-both-sides could not resolve every file; nothing was changed")
+            reasons = [line for line in out.splitlines() if ": refused, " in line]
+            raise Refused("; ".join(reasons) or "keep-both-sides could not resolve every file")
         git(worktree, "add", "--", *conflicts)
         git(worktree, "commit", "--quiet", "--no-edit")
     return git(worktree, "rev-parse", "HEAD").strip()
@@ -137,8 +148,12 @@ def sync(args):
     if not args.apply:
         record["action"] = "would-merge"
         return record
-    record["new_head"] = merge_and_resolve(worktree, args.base, record["base_sha"], record["branch"],
-                                           conflicts, args.allow)
+    try:
+        record["new_head"] = merge_and_resolve(worktree, args.base, record["base_sha"], record["branch"],
+                                               conflicts, args.allow, args.migration_marker)
+    except Refused as refusal:
+        record.update(action="refused", reason=f"keep-both-sides refused (the merge was undone): {refusal}")
+        return record
     record["action"] = "merged"
     return record
 
@@ -164,6 +179,7 @@ def main():
     parser.add_argument("--base", default="origin/main", metavar="REF")
     parser.add_argument("--fetch", action="store_true", help="fetch the base (REMOTE/BRANCH) first")
     parser.add_argument("--allow", action="append", default=[], metavar="PATTERN")
+    parser.add_argument("--migration-marker", action="append", default=[], metavar="TEXT")
     common.add_format_option(parser)
     common.add_apply_option(parser, "merge and commit in the worktree")
     args = parser.parse_args()

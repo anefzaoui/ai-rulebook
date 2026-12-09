@@ -33,6 +33,17 @@ class PrSync(unittest.TestCase):
     def head(self):
         return self.repos.git(self.repos.checkout, "rev-parse", "HEAD")
 
+    def test_a_migrated_changelog_is_refused_and_the_merge_undone(self):
+        before = self.topic({"CHANGELOG.md": "# Changes\n- topic\n- base\n"})
+        self.main_moves({"CHANGELOG.md": "# Changes\nEntries now live in changes/.\n"})
+        code, record, _ = self.sync("--apply", "--migration-marker", "Entries now live in changes/")
+        self.assertEqual(code, 1, record)
+        self.assertEqual(record["action"], "refused")
+        self.assertIn("migration marker", record["reason"])
+        self.assertIn("append-only-format-migration", record["reason"])
+        self.assertEqual(self.head(), before)
+        self.assertEqual(self.repos.git(self.repos.checkout, "status", "--porcelain", "--untracked-files=no"), "")
+
     def test_up_to_date(self):
         self.topic({"app.py": "x = 2\n"})
         code, record, _ = self.sync()
