@@ -64,6 +64,7 @@ wait timed out); 4 a piece failed.
 """
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "components"))
@@ -120,7 +121,7 @@ def checklist_text(args, pull, summary, checks):
             f"Review this commit, and only this one: `{head}`\n"
             f"(`git fetch origin pull/{args.number}/head` gives it; a later push needs a new intake.)\n\n"
             f"## Shape\n\n```text\n{summary}\n```\n\n"
-            f"## Checks this change triggers\n\n{checks}\n\n"
+            f"## Checks this change triggers\n\n{re.sub(r'(?m)^## ', '### ', checks)}\n\n"
             f"## When the review is done\n\n```text\n"
             f"outside-pr-intake.py {args.number} --out {args.out} ... --approve-reviewed {head} --apply\n```\n")
 
@@ -186,14 +187,17 @@ def after_review(args, log):
         log.event("head-moved", reviewed=sha, now=moved.get("head"), state=moved.get("state"),
                   note="nothing approved: take the pull request in again and review the new head")
         return common.NO
+    # ci-approve-for-commit answers in sentences (one per run it approves, would approve, or leaves).
     _, out = common.run_piece("ci-approve-for-commit", [sha] + repo_options(args) + (["--apply"] if args.apply else []))
-    log.event("ci-approval", sha=sha, dry_run=not args.apply, runs=common.read_records(out.splitlines()))
+    log.event("ci-approval", sha=sha, dry_run=not args.apply, lines=out.strip().splitlines())
     code, verdict = ci_verdict(args)
     log.event("ci-verdict", sha=sha, verdict=verdict.get("verdict"), exit_code=code)
     add = f"Reviewed at {sha[:12]} against the triggered review checks; CI {verdict.get('verdict', 'unknown')} on that commit."
     _, stamp = common.run_piece("stamp-from-pr-body", [str(args.number), "--add", add] + repo_options(args))
     if args.apply:
         write_file(out_path(args, "stamp.md"), stamp)
+    else:
+        sys.stderr.write(stamp)  # the dry run shows the draft, like the checklist in stage 1
     log.event("stamp-draft", path=out_path(args, "stamp.md") if args.apply else None, dry_run=not args.apply)
     log.event("handed-over", number=args.number, sha=sha,
               next=f"edit the stamp, then recipes/merge-pinned.sh {args.number} {sha} {out_path(args, 'stamp.md')}")

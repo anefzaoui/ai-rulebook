@@ -29,7 +29,8 @@ class FakePieces:
                                             "items": ["Screenshots in light and dark."], "found": True}])),
             "heads-moved": (1 if moved else 0, lines_of([{"number": 7, "pinned": HEAD, "head": LATER if moved else HEAD,
                                                           "state": "open", "moved": moved}])),
-            "ci-approve-for-commit": (0, lines_of([{"id": 11, "sha": HEAD, "action": "would-approve"}])),
+            # The real piece answers in sentences, not records.
+            "ci-approve-for-commit": (0, "would approve run 11 CI on aaaaaaaaaaaa. Add --apply to do it.\n"),
             "ci-runs-for-commit": (0, lines_of([{"id": 11}])),
             "ci-verdict": (0 if verdict == "green" else 1, lines_of([{"verdict": verdict, "sha": HEAD}])),
             "ci-wait": (0 if verdict == "green" else 1, lines_of([{"verdict": verdict, "sha": HEAD}])),
@@ -98,6 +99,7 @@ class OutsidePrIntake(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(self.events(out), ["ci-approval", "ci-verdict", "stamp-draft", "handed-over"])
         self.assertEqual(pieces.args_of("ci-approve-for-commit"), [[HEAD, "--repo", "owner/repo", "--apply"]])
+        self.assertEqual(out[0]["lines"], ["would approve run 11 CI on aaaaaaaaaaaa. Add --apply to do it."])
         self.assertIn("ci-wait", pieces.names())
         self.assertIn("--expect", pieces.args_of("ci-wait")[0])
         with open(self.path("stamp.md"), encoding="utf-8") as handle:

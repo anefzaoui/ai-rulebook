@@ -51,7 +51,31 @@ merges once CI is green on the new head.
 
 ## Walkthrough
 
-WALKTHROUGH
+A real dry run on an open pull request of this repository (its name replaced by `owner/repo`), with a
+clone of its head and one fix commit on top (never pushed):
+
+```text
+$ cat changes-4.md
+Thanks for this. I added one blank line at the end of the claims-list page so it ends like the others; nothing else changed.
+$ REPO=owner/repo sh toolbox/recipes/fix-and-merge.sh 4 ../demo-fix changes-4.md queue.txt
+1. Is the comment ready to post? (checked before pushing, so a bad comment stops everything)
+2. Push the fixes onto the contributor's branch (only if they allow edits; never forced).
+#4: would push 1 commit(s) onto owner/repo:toolbox-b3-pr-intake (f1b5750bb561..9ae9856ea21d)
+  9ae9856ea21d Docs: one more blank line (a demonstration fix, never pushed)
+Add --apply to push.
+3. Post the comment.
+#4: would post this comment (add --apply to post it):
+---
+Thanks for this. I added one blank line at the end of the claims-list page so it ends like the others; nothing else changed.
+
+Pushed onto this branch by a maintainer; the head is now 9ae9856ea21d7a0ac641227454291218eb4f8038.
+---
+4. Queue it for the merge line at the new head.
+would append to queue.txt: 4 9ae9856ea21d7a0ac641227454291218eb4f8038 (add --apply)
+The merge line merges it once CI is green on 9ae9856ea21d7a0ac641227454291218eb4f8038, with its stamp (STAMPS/4.md).
+$ echo $?
+0
+```
 
 ## What it touches
 
