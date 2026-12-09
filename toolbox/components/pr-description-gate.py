@@ -17,6 +17,8 @@ What it does
     does not want. Comparison ignores case.
   - require_issue_reference: true when the description must reference an issue with one of the
     allowed keywords.
+  HTML comments (a template's hints) and code, inline or fenced, are left out before any rule:
+  they are not what the description says, and GitHub acts on no keyword inside them.
   One record: {"number", "ok", "problems": [...]}; --format text prints one line per problem, each
   saying what to add or change.
 
@@ -58,6 +60,9 @@ REFERENCE = r"(?:[\w.-]+/[\w.-]+)?#\d+|https?://\S+/(?:issues|pull)/\d+"
 KEYWORD_REFERENCE = re.compile(r"\b([A-Za-z][A-Za-z ]{0,20}?)\s*:?\s+(" + REFERENCE + r")")
 IMAGE = re.compile(r"!\[[^\]]*\]\([^)]+\)|<img\s", re.IGNORECASE)
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+# Code is quoted, not said: GitHub acts on no keyword and shows no image inside it.
+FENCED_CODE = re.compile(r"^\s*(```|~~~).*?^\s*\1[^\n]*$", re.DOTALL | re.MULTILINE)
+INLINE_CODE = re.compile(r"`[^`\n]+`")
 
 
 def line_pattern(start):
@@ -69,8 +74,9 @@ def line_pattern(start):
 
 def problems_of(body, paths, config):
     """Every problem of the description, as sentences that say what to do."""
-    # A template's hidden hints ("<!-- write Verified: here -->") are not the author's text.
-    body = HTML_COMMENT.sub("", body or "")
+    # A template's hidden hints ("<!-- write Verified: here -->") are not the author's text, and
+    # quoted code ("`Closes #12`" in an example) is not what the description says.
+    body = INLINE_CODE.sub("", FENCED_CODE.sub("", HTML_COMMENT.sub("", body or "")))
     problems = []
     for start in config.get("required_lines", []):
         if not line_pattern(start).search(body):

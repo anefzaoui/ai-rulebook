@@ -39,7 +39,7 @@ The config:
 
 | Key | Rule |
 |---|---|
-| `required_lines` | Each must start a line; a list dash and Markdown bold around it are fine (`- **Verified:** ...`). Text inside HTML comments (a template's hints) does not count. |
+| `required_lines` | Each must start a line; a list dash and Markdown bold around it are fine (`- **Verified:** ...`). Text inside HTML comments (a template's hints) or code (inline or fenced) does not count, for any rule. |
 | `images_when_changed` | When a changed file matches one of these patterns, the description must show an image: Markdown `![...](...)` or an HTML `<img>`. |
 | `issue_keywords` | The words allowed before an issue reference. Any of GitHub's closing keywords (close, closes, closed, fix, fixes, fixed, resolve, resolves, resolved) that is not listed is refused, because GitHub would close the issue at merge. Case is ignored; other words ("see #12") are fine. |
 | `require_issue_reference` | `true`: the description must reference an issue with an allowed keyword. |

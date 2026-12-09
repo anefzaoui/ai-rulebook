@@ -67,6 +67,12 @@ class DescriptionGate(unittest.TestCase):
     def test_other_words_before_a_reference_are_fine(self):
         self.assertEqual(self.gate(GOOD + "\nSee #13; this is part of #20.\n")[0], 0)
 
+    def test_quoted_code_is_not_what_the_description_says(self):
+        # GitHub closes nothing for a keyword in code, so an example of a refusal is fine.
+        self.assertEqual(self.gate(GOOD + "\nIt refuses `Closes #13`.\n\n```text\nresolves #14\n```\n")[0], 0)
+        code, record = self.gate("Adds a button.\n```text\nVerified: x\nNot verified: y\n```\n")
+        self.assertEqual(len(record["problems"]), 2)
+
     def test_a_reference_can_be_required(self):
         config = self.write("strict.json", json.dumps(dict(CONFIG, require_issue_reference=True)))
         self.assertEqual(self.gate(GOOD, config=config)[0], 0)
