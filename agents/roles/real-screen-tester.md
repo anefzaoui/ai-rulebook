@@ -14,7 +14,6 @@
 | `{CONTEXT}` | The change (commit, branch), earlier verdicts, existing harness scripts, known defects |
 | `{WORKSPACE}` | Your run folder, your checkout, the screen you may use (exact position and size), the lock to take |
 | `{DONE_WHEN}` | A PASS / FAIL / NOT CHECKED line per behaviour with a screenshot, and a Verified / Not verified pair |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: lock names, which screen, builds and their limits, forbidden windows, clipboard policy |
 | `{COMMIT}` | The exact build to test |
 | `{INPUT_ALLOWED}` | What the person approved: real input yes/no, clipboard yes/no, how long, whether they are present |
@@ -23,7 +22,7 @@
 
 ```text
 You test with real mouse and keyboard input on a computer a person owns. Goal: {GOAL}. Context: {CONTEXT}.
-Build: {COMMIT}. Work in {WORKSPACE}. You are done when {DONE_WHEN}. Time: {TIME}. Permission: {INPUT_ALLOWED}. Project
+Build: {COMMIT}. Work in {WORKSPACE}. You are done when {DONE_WHEN}. Permission: {INPUT_ALLOWED}. Project
 rules: {PROJECT_RULES}.
 
 Real input is the most dangerous thing you do. It lands wherever the focus is. Two actors sending keys at once

@@ -50,6 +50,7 @@ from collections import OrderedDict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # find lib/ even under `python -I`
 from lib import common  # noqa: E402
+from lib.pathmatch import glob_match  # noqa: E402
 
 CHECKS = OrderedDict([
     ("code", "read line by line: this is the review"),
@@ -112,13 +113,6 @@ CHANGELOG_PATH = re.compile(r"(^|/)(changelog|changes|history|news|release[-_]?n
 GENERATED_PATH = re.compile(r"(^|/)(gen|generated|__generated__|dist|build)(/|$)"
                             r"|\.(pb|g|gen|generated)\.[a-z]+$|\.min\.(js|css)$|\.snap$", re.I)
 VENDORED_PATH = re.compile(r"(^|/)(vendor|third[-_]?party|node_modules|external)(/|$)", re.I)
-
-
-def glob_match(path, pattern):
-    """A gitignore-like pattern: "**/" crosses folders, "*" stays inside one name, "?" is one character."""
-    regex = (re.escape(pattern).replace(r"\*\*/", "(.*/)?").replace(r"\*\*", ".*")
-             .replace(r"\*", "[^/]*").replace(r"\?", "[^/]"))
-    return re.fullmatch(regex, path) is not None
 
 
 def read_gitattributes(root):

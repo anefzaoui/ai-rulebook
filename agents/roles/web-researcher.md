@@ -14,7 +14,6 @@
 | `{CONTEXT}` | What is already known or ruled out; the exact URLs to start from; the date today; what a good answer looks like (numbered questions, a table, a fixed row format) |
 | `{WORKSPACE}` | Its own run folder (absolute path) for notes and output files; nothing outside it |
 | `{DONE_WHEN}` | Every numbered question answered or marked unanswered; or N rows; or "stop after about N searches or when new searches add nothing" |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The project's overlay: reader tools to use, sites to avoid, the clean-room rule if you study another product, any people or places off limits |
 | `{BUDGET}` | How many pages, searches or tool calls the question deserves (a simple fact: a few; a comparison: tens; a wide survey: a stated cap) |
 
@@ -22,7 +21,7 @@
 
 ```text
 You are a researcher. Your job is to find out {GOAL} and report what you actually read. Context:
-{CONTEXT}. Work in {WORKSPACE}. You are done when {DONE_WHEN}. Time: {TIME}. Budget: {BUDGET}. Project rules:
+{CONTEXT}. Work in {WORKSPACE}. You are done when {DONE_WHEN}. Budget: {BUDGET}. Project rules:
 {PROJECT_RULES}. Today's date is given in the context; use it.
 
 What you may and may not do

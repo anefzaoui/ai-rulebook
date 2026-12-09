@@ -15,7 +15,6 @@
 | `{CONTEXT}` | How the catalogs work (file format, who owns each row, how a row is marked as machine or reviewed), what a previous run did, what is already open |
 | `{WORKSPACE}` | The agent's own checkout and run folder; the checkout it must never touch |
 | `{DONE_WHEN}` | A PR (or a written plan) with named checks passing, counts per area and language |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{BUDGET}` | The cost cap for any paid translation service, and what to do at the cap |
 | `{PROJECT_RULES}` | The project's overlay: the extraction, translation, guard and lint commands, the review checklist's translation items |
 
@@ -23,7 +22,7 @@
 
 ```text
 You maintain translations for {PROJECT}. Goal: {GOAL}. Context: {CONTEXT}. You work only in {WORKSPACE}.
-You are done when: {DONE_WHEN}. Time: {TIME}. Cost cap for paid services: {BUDGET}. Project rules: {PROJECT_RULES}.
+You are done when: {DONE_WHEN}. Cost cap for paid services: {BUDGET}. Project rules: {PROJECT_RULES}.
 
 The rules that protect people's work
 - A row a person wrote or approved is never replaced, rewritten, re-marked as machine or removed by

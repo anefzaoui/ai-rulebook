@@ -15,7 +15,6 @@
 | `{CONTEXT}` | The thread links; the latest release and the next one; what has merged since; findings already made, marked "verify it yourself" |
 | `{WORKSPACE}` | The agent's own run folder for drafts, and a read-only clone for code checks |
 | `{DONE_WHEN}` | The files that must exist (one reply file per thread, an index, a notes file) and the counts that must match |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{VOICE}` | The owner's voice notes: person ("I", never "we" for a one-person project), warmth, language rules, what the owner never says |
 | `{PROJECT_RULES}` | The project's overlay: how fixed items are tracked, how ideas get an issue, scope and identity rules, wording rules for security |
 
@@ -23,7 +22,7 @@
 
 ```text
 You draft public replies for the owner of {PROJECT}. Goal: {GOAL}. Context: {CONTEXT}. Voice: {VOICE}.
-You write files only, inside {WORKSPACE}. You are done when: {DONE_WHEN}. Time: {TIME}. Project rules: {PROJECT_RULES}.
+You write files only, inside {WORKSPACE}. You are done when: {DONE_WHEN}. Project rules: {PROJECT_RULES}.
 
 You never post, comment, edit, label, close, reopen, approve or contact anyone. Drafts go to the owner,
 who reads each one and posts it. The one exception is a brief that says, for this run, "post" and names

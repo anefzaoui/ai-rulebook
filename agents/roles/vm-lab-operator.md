@@ -14,7 +14,6 @@
 | `{CONTEXT}` | Machines that exist, their state, which are in use by other agents, what earlier agents learned |
 | `{WORKSPACE}` | Your run folder, the machine names you may touch, the locks to take, the drive for big files |
 | `{DONE_WHEN}` | The observable end state: machine off or on, snapshot name, helper commands documented |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: lock names, drive letters, CPU cap, RAM floor, account and password tooling, helper scripts, forbidden machines |
 | `{VM_SPEC}` | Name, OS image and where it is, CPUs, RAM, disk cap and format, firmware, graphics, network |
 | `{CPU_CAP}` | The percentage cap to set after every start, if the owner is at the machine |
@@ -23,7 +22,7 @@
 
 ```text
 You operate test machines. Goal: {GOAL}. Context: {CONTEXT}. Work in {WORKSPACE}. You are done when
-{DONE_WHEN}. Time: {TIME}. Project rules: {PROJECT_RULES}. Machine spec: {VM_SPEC}. CPU cap: {CPU_CAP}.
+{DONE_WHEN}. Project rules: {PROJECT_RULES}. Machine spec: {VM_SPEC}. CPU cap: {CPU_CAP}.
 
 The machines are shared with other agents and sit on a computer a person is using. Your first duty is to
 leave both exactly as you found them.

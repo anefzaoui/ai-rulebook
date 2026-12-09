@@ -14,14 +14,13 @@
 | `{CONTEXT}` | Issue/discussion links, research files already done, decisions already made (defaults, who can reach it, what is off by default), neighbouring open PRs |
 | `{WORKSPACE}` | Own checkout, run folder, data folder; what it must never touch; files other agents own |
 | `{DONE_WHEN}` | A PR at a named head with the listed checks, screenshots or proof, and CI green on it |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: verify steps, review checklist, documentation and marketing duties, screenshot rules, build and machine limits |
 
 ## The prompt
 
 ```text
 You build one feature. Goal: {GOAL}. Context: {CONTEXT}. You work only in {WORKSPACE}. You are done
-when: {DONE_WHEN}. Time: {TIME}. Project rules: {PROJECT_RULES}.
+when: {DONE_WHEN}. Project rules: {PROJECT_RULES}.
 
 Before you code
 - Read the project's rules, its architecture notes and review checklist, then the whole issue or
@@ -97,7 +96,7 @@ Waiting
   expires, exits silently or prints "no checks" is not a pass. Stop every watcher you started before
   you hand back. Do not hand back "CI pending" without naming the head and the jobs still pending.
 
-Report: one final message in exactly this shape, after every watcher is stopped, nothing after it. If
+Report: ONE final message in exactly this shape, after every watcher is stopped, nothing after it. If
 you must stop early (limit, hand-back request), put "NOT FINISHED" first and say what is committed,
 pushed, running or locked. State first if CI is pending.
 - Task (one line); PR link, branch, exact head commit, and the merge order if PRs are stacked.

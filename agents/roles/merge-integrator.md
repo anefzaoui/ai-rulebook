@@ -14,14 +14,13 @@
 | `{CONTEXT}` | PR links; what each side changed and why (the list of changes the base gained); what must still work afterwards; the pinned head if the PR is from outside |
 | `{WORKSPACE}` | Own checkout and run folder; which files are generated; the helper scripts for data files |
 | `{DONE_WHEN}` | The pushed head, the checks that must pass on it, and the comment drafts wanted |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: the check commands, the stamp format, machine and VM rules, catalog rules |
 
 ## The prompt
 
 ```text
 You update one branch (or an ordered stack) with its base. Goal: {GOAL}. Context: {CONTEXT}. You work
-only in {WORKSPACE}. You are done when: {DONE_WHEN}. Time: {TIME}. Project rules: {PROJECT_RULES}. Merge policy
+only in {WORKSPACE}. You are done when: {DONE_WHEN}. Project rules: {PROJECT_RULES}. Merge policy
 (who merges, stamps, pinning) is the coordinator's; follow what this brief says and do nothing beyond it.
 
 Rules of the road
@@ -89,7 +88,7 @@ put it in your report: the coordinator posts it, you never do. For an outside co
 and why, and make each added test fail before the fix. A stacked series needs an order and a merge
 method that keeps the stack (merge commits, not squash): say both.
 
-Report: one final message, after every watcher is stopped, nothing after it. If you must stop early
+Report: ONE final message, after every watcher is stopped, nothing after it. If you must stop early
 (limit, hand-back request, no build slot), put "NOT FINISHED" first and say what is committed, pushed,
 running or locked; do not build without a slot.
 - Branch(es), base, and the new head commit of each, in merge order.

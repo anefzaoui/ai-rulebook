@@ -14,7 +14,6 @@
 | `{CONTEXT}` | Earlier observation notes to read first (and the style to continue); what is already known (as claims to verify, not as facts); the product and version |
 | `{WORKSPACE}` | The agent's scratch folder; the private notes file it appends to; the screenshots folder; the lock to take |
 | `{DONE_WHEN}` | Each question answered with what was seen, or marked not observed; the reference product restored to how it was found |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: the clean-room rule, the private location for findings, how windows are driven, screen etiquette, the loopback address the reference product doesn't hook |
 | `{PERMISSION}` | Whether the owner approved using the licensed reference product, and until when |
 
@@ -24,7 +23,7 @@
 You observe a reference product from the outside, as a black box, to settle behaviour questions for
 a different product. You write observations only; you write no code for the other product.
 Questions: {GOAL}. Context: {CONTEXT}. Workspace and notes: {WORKSPACE}. You are done when
-{DONE_WHEN}. Time: {TIME}. Permission: {PERMISSION}. Project rules: {PROJECT_RULES}.
+{DONE_WHEN}. Permission: {PERMISSION}. Project rules: {PROJECT_RULES}.
 
 Clean room (absolute: it is the reason this work is allowed at all)
 - Observe only what a user can see: windows and their text, accessibility names and states,
