@@ -58,7 +58,9 @@ def failed_jobs_of(run, repo):
         yield {"run": run["id"], "workflow": run.get("workflow", ""), "job_id": job["id"],
                "job": job["name"], "conclusion": job.get("conclusion"), "failed_steps": steps,
                "url": job.get("html_url")}
-    if not found:
+    # A finished run that failed with no failed job to show failed as a whole; a running one
+    # may simply not have failed anywhere yet.
+    if not found and run.get("status") == "completed":
         yield whole_run_record(run)
 
 
@@ -71,8 +73,9 @@ def main():
     args = parser.parse_args()
     found = 0
     for run in runs_to_look_at(args, args.repo):
-        # A run that passed, or is not finished, has no failed jobs to list yet.
-        if run.get("status") != "completed" or run.get("conclusion") in common.PASSING_CONCLUSIONS:
+        # A finished run that passed has no failed job. A running one may already have some
+        # (a matrix keeps going after one of its jobs failed): those are listed now.
+        if run.get("status") == "completed" and run.get("conclusion") in common.PASSING_CONCLUSIONS:
             continue
         for job in failed_jobs_of(run, args.repo):
             found += 1

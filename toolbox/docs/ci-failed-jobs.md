@@ -21,7 +21,7 @@ python toolbox/ci-failed-jobs.py --run ID [--run ID ...] [--repo OWNER/NAME] [--
 
 | Option | What it does |
 |---|---|
-| (standard input) | Run records, from [ci-runs-for-commit](ci-runs-for-commit.md) or [ci-queue](ci-queue.md). Runs that passed, or have not finished, are skipped without an API call. |
+| (standard input) | Run records, from [ci-runs-for-commit](ci-runs-for-commit.md) or [ci-queue](ci-queue.md). Finished runs that passed are skipped without an API call. A run still going is looked at: the jobs that already failed in it are listed (one API call). |
 | `--run ID` | A run id instead (repeat for several). |
 | `--repo OWNER/NAME` | The GitHub repository. |
 | `--format` | `jsonl` (default) or `text`. |
