@@ -108,6 +108,14 @@ does with `--apply`; "read-only" pieces change nothing at all.
 | [lock-take](docs/lock-take.md) | Takes a named lock that agents and scripts on one machine share. | a lock name | the lock's id | `--apply`: the lock folder |
 | [lock-release](docs/lock-take.md#lock-release) | Gives a lock back; needs the holder's id. | a lock name, `--id` | one record | `--apply`: the lock folder |
 | [lock-status](docs/lock-take.md#lock-status) | Who holds which lock, since when, and why. | a lock name (optional) | one record per lock | read-only |
+| [review-checks](docs/review-checks.md) | The review checks a change triggers, from a REVIEW.md-style file as the default branch has it, as a checklist. | file records (stdin), a path-to-section map | one record per section; text: a checklist | read-only |
+| [pr-description-gate](docs/pr-description-gate.md) | Does a description hold the required lines, an image when listed paths change, allowed issue keywords only? | a PR number or `--body-file`, a config | one record with the problems | read-only |
+| [claims-list](docs/claims-list.md) | A description's claims as a numbered checklist with PASS / FAIL / NOT CHECKED slots. | a PR number or `--body-file` | one record per claim; text: the checklist | read-only |
+| [claims-check](docs/claims-check.md) | Is a filled claims checklist complete (each FAIL or NOT CHECKED with a reason)? Then the stamp. | the checklist file | one record; `--format stamp`: a stamp | read-only |
+| [comment-post](docs/comment-post.md) | Posts a comment from a file, after scanning it. | a PR or issue number, `--body FILE` | the comment it posts | `--apply`: comments |
+| [pr-push-fixes](docs/pr-push-fixes.md) | Pushes a maintainer's fix commits onto a contributor's branch, only when they allow edits, never forced. | a PR number, `--worktree DIR` | one record | `--apply`: pushes |
+| [append-only-format-migration](docs/append-only-format-migration.md) | Moves a pull request's own entries of an old shared file (a changelog) into one file each; keeps the base's old file. | `--worktree DIR`, `--number`, a config | one record per entry, a summary | `--apply`: writes and stages files |
+| [catalog-diff](docs/catalog-diff.md) | New untranslated texts per language, and changed protected rows, between a commit and the worktree. | `--worktree DIR`, a config | one record per catalog | read-only |
 
 ## Recipes
 
@@ -124,6 +132,7 @@ arguments and `REPO=owner/name`-style settings.
 | [ci-clog-clear](recipes/ci-clog-clear.md) | How clogged the runners are (queued, running), the runs of merged or closed pull requests and of replaced heads, cancelled with `--apply`; never the main branch. | the repository | counts, then what it cancels | `--apply`: cancels |
 | [dependency-bump-intake](recipes/dependency-bump-intake.md) | For a dependency bump: everything that moved in its lock files, your platform check on its head, a changelog line. | a PR number, a check config | text, step by step | a temporary worktree (removed) |
 | [pre-push](recipes/pre-push.md) | Scans what a branch adds for secrets, private words and invisible characters. | a git range (default `origin/main...HEAD`) | findings, or nothing | read-only |
+| [fix-and-merge](recipes/fix-and-merge.md) | Pushes a maintainer's fixes onto a contributor's branch (if allowed), comments what changed and why, queues it for the merge line. | a PR number, a worktree, a comment file, the queue file | text, step by step | `--apply`: pushes, comments, the queue file |
 
 ## Flows
 
@@ -135,6 +144,8 @@ In [flows/](flows/), each a Python driver with its page beside it. They log one 
 | [merge-line](flows/merge-line.md) | A merge queue: one merge at a time through merge-pinned, a hold file that pauses it, an exit when idle; with `--sync`, brings each pull request up to date with main first (sync, regenerate, push, CI on the new head). | queue, done and stamp files; a sync config | one event per line | `--apply`: merges, comments, the lock, the done file; with `--sync`, sync commits pushed |
 | [merge-train](flows/merge-train.md) | Holds the merge line, builds a train, runs an optional pre-check in the train's tree, one CI run, merges each car at its head; keeps the hold for a person when a step fails. | PR numbers or the line's queue, stamps | one event per line, the train record | `--apply`: the hold and lock, the train branch, merges, comments |
 | [nightly-sweep](flows/nightly-sweep.md) | Everything new since the last handled number, lure comments, reviewed pull requests whose heads moved, in a dated report. | a state file, pins (optional) | events; a Markdown report | `--apply`: writes the report and the state |
+| [outside-pr-intake](flows/outside-pr-intake.md) | A contributor's pull request: its shape, the review checks it triggers (from the default branch), the pinned head; after the review, CI approved for that commit only, the verdict, a stamp draft. Never merges. | a PR number, a checks map; later `--approve-reviewed SHA` | events; a checklist, the pinned head, a stamp draft | `--apply`: those files; approves CI runs of the reviewed commit |
+| [translation-catalog-sync](flows/translation-catalog-sync.md) | After a merge: regenerates the catalogs with the base's own generator, lists new untranslated texts per language, puts back catalogs whose protected rows changed. | a worktree, a config | one event per line | `--apply`: runs generators, stages catalogs, restores protected ones |
 | [stacked-merge](flows/stacked-merge.md) | Merges a stack of pull requests bottom first at their pinned heads; each next one gets a merge commit of main plus its own change, never a force-push. | `NUMBER@SHA ...`, stamps | one event per line | `--apply`: the lock, merges, retargets, pushes, comments |
 | [main-red](flows/main-red.md) | When the main branch's CI is red: the first red run, the pull request before it, the failing jobs and their errors; holds the merge line. | the merge line's hold file | events | `--apply`: the hold file only |
 | [infra-rerun](flows/infra-rerun.md) | Reruns a failed run once, only when every failed job looks like infrastructure, and writes it down; a real failure is never rerun. | `--run ID` or `--sha` | events; the rerun log | `--apply`: reruns, the log |

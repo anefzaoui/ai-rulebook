@@ -131,3 +131,20 @@ still pending when `--timeout` ran out, `4` `gh` failed.
   merge stays; post the stamp again with `comment-stamp --apply`.
 - One pull request at a time. For a queue, use the [merge-line](../flows/merge-line.md) flow; to test several
   together in one CI run, use the [merge-train](../flows/merge-train.md) flow.
+
+## Also called stamp-and-merge
+
+"Stamp and merge" (one command: the stamped head has not moved, CI is green at that head, merge at
+that commit, post the stamp) is this recipe; there is no second copy. Two differences from a
+straight "check, merge, stamp" list, both on purpose:
+
+- The stamp is checked (step 2) before CI and the merge, and posted (step 5) after. A stamp that
+  cannot be posted stops the merge instead of leaving a merge with no record.
+- Step 3 waits for CI to be decided (green seen twice) instead of taking one look, so a run still
+  queued is never read as green.
+
+Write the stamp from a filled claims list with [claims-check](../docs/claims-check.md)
+`--format stamp`, or from the pull request's own lines with
+[stamp-from-pr-body](../docs/stamp-from-pr-body.md). The
+[outside-pr-intake](../flows/outside-pr-intake.md) flow drafts one and names this recipe as the
+next step.

@@ -14,6 +14,7 @@
 | `{CONTEXT}` | The change (before and after commits), the list of windows and states, known oddities |
 | `{WORKSPACE}` | Your checkout, run folder, the machine or guest to shoot on, where the images go |
 | `{DONE_WHEN}` | The set of files, the checker's result, and the body text written (not posted) |
+| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: how the harness runs, sizes and formats, languages, the branch for images, forbidden content |
 | `{VARIANTS}` | The look and language list: light, dark, a long language, a right-to-left language, phone width |
 | `{STYLE_REF}` | For composed images: the design files and examples to follow |
@@ -22,7 +23,7 @@
 
 ```text
 You take pictures of the real product. Goal: {GOAL}. Context: {CONTEXT}. Work in {WORKSPACE}. You are done
-when {DONE_WHEN}. Variants: {VARIANTS}. Style references: {STYLE_REF}. Project rules: {PROJECT_RULES}.
+when {DONE_WHEN}. Time: {TIME}. Variants: {VARIANTS}. Style references: {STYLE_REF}. Project rules: {PROJECT_RULES}.
 
 A picture is a claim. It must be taken from a real build of a known commit, show nothing private, and
 look as good as the product deserves. Never fake a state by editing code; make the real state happen.

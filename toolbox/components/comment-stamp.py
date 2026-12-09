@@ -34,7 +34,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # find lib/ even under `python -I`
-from lib import common  # noqa: E402
+from lib import common, publiccheck  # noqa: E402
 
 # "Verified:" at the start of a line, allowing a list dash before it and Markdown bold around it
 # ("**Verified:**" or "**Verified**:"). The colon is required.
@@ -50,11 +50,7 @@ def problems_with(stamp_path, text):
     if not NOT_VERIFIED_LINE.search(text):
         problems.append('no line starting "Not verified:" (write "Not verified: none" if nothing was left out)')
     # A comment is public. The two scanners report where and what kind, never the text itself.
-    for scanner in ("scan-for-secrets", "scan-control-chars"):
-        code, out = common.run_piece(scanner, [stamp_path, "--format", "text"])
-        if code != common.OK:
-            problems.append(f"{scanner} found: {'; '.join(out.splitlines()[:3])}")
-    return problems
+    return problems + publiccheck.scan_problems(stamp_path)
 
 
 def comment_body(text, merged_at, note):
