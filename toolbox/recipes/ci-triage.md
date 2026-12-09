@@ -92,7 +92,7 @@ RED: 7 run(s) on 05de3c1f90f6
 == each failed job: infrastructure or real?, with its error lines
 REAL? CI / ubuntu-latest: no known infrastructure shape in its error lines
     2675: error[E0308]: mismatched types
-            --> crates/app/src/videodlg.rs:4902:24
+            --> src/dialog.rs:4902:24
              |
         4902 |         d.tools = Some((None, None, None));
              |                   ---- ^^^^^^^^^^^^^^^^^^ expected a tuple with 4 elements, found one with 3 elements

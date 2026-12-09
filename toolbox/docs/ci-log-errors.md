@@ -61,8 +61,8 @@ Each error line now carries `location` (from a compiler's `--> path:line:col` ar
 line itself) and `context`, the lines under it that belong to it (at most 6, trimmed):
 
 ```text
-{"line": 2675, "text": "error[E0308]: mismatched types", "location": "crates/app/src/videodlg.rs:4902:24",
- "context": ["  --> crates/app/src/videodlg.rs:4902:24", "   |", "4902 |  d.tools = Some((None, None, None));", ...]}
+{"line": 2675, "text": "error[E0308]: mismatched types", "location": "src/dialog.rs:4902:24",
+ "context": ["  --> src/dialog.rs:4902:24", "   |", "4902 |  d.tools = Some((None, None, None));", ...]}
 ```
 
 ## What it touches
