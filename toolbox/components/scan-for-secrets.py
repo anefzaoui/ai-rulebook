@@ -17,6 +17,8 @@ What it prints
   Where and what kind, never the matched text: {"path": ..., "line": 12, "kind": "GitHub token"}.
   For a private word, the kind names the line of your list it came from, not the word.
   The report can go into logs, tickets and agent transcripts without leaking anything.
+  Then always one summary line on standard error, also when clean:
+  "nothing found (12 file(s), 340 line(s) added scanned)" or "2 finding(s) (...)".
 
 Usage
   scan-for-secrets.py --diff origin/main...HEAD        the lines this branch adds (before a push)
@@ -28,7 +30,8 @@ and lines starting with # are ignored. Keep it outside the repository, and never
 
 Reads: the files you name, or `git ls-files` / `git diff` in the current folder. Changes nothing.
 Calls: git (only with --git-files or --diff). No network.
-Exit codes: 0 nothing found, 1 something found, 2 bad command line, 4 git failed or a file is unreadable.
+Exit codes: 0 nothing found, 1 something found, 2 bad command line, 4 git failed or a file (the words
+file too) is unreadable: then nothing was scanned.
 """
 import os
 import re
@@ -69,11 +72,14 @@ PLACEHOLDER_USERS = {"name", "you", "user", "username", "me", "public", "default
 def load_private_words(path):
     """The private words file as (list line number, lowercase word) pairs."""
     words = []
-    with open(path, encoding="utf-8") as handle:
-        for number, line in enumerate(handle, start=1):
-            word = line.strip()
-            if word and not word.startswith("#"):
-                words.append((number, word.lower()))
+    try:
+        with open(path, encoding="utf-8") as handle:
+            for number, line in enumerate(handle, start=1):
+                word = line.strip()
+                if word and not word.startswith("#"):
+                    words.append((number, word.lower()))
+    except OSError as error:   # a missing list must stop the scan: "nothing found" would be a lie
+        raise common.ToolError(f"the private words file {path} could not be read ({error.strerror})")
     return words
 
 
@@ -97,8 +103,8 @@ def main():
     common.add_format_option(parser)
     args = parser.parse_args()
     private_words = load_private_words(args.words) if args.words else []
-    found = 0
-    for path, number, text in textlines.chosen_lines(args):
+    found, tally = 0, textlines.Tally()
+    for path, number, text in tally.count(textlines.chosen_lines(args)):
         for kind in kinds_in_line(text, private_words):
             found += 1
             report = {"path": path.replace(os.sep, "/"), "line": number, "kind": kind}
@@ -106,8 +112,9 @@ def main():
                 print(f"{report['path']}:{number}: {kind}")
             else:
                 common.write_record(report)
-    if args.format == "text":
-        print(f"{found} finding(s)" if found else "nothing found", file=sys.stderr)
+    # Always one summary line on standard error, in both formats: a clean scan that prints nothing
+    # reads like a crash. Standard output stays the findings only, for pipes.
+    print(tally.summary(found, "added" if args.diff else "of text"), file=sys.stderr)
     return common.NO if found else common.OK
 
 

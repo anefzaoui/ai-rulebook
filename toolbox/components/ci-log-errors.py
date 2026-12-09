@@ -5,7 +5,10 @@ What it does
   Reads job records (from ci-failed-jobs) on standard input, or job ids given with --job, downloads
   each job's log, and keeps only the lines that look like errors: a failed assertion, a panic, a
   compiler error, an "##[error]" annotation, a test runner's FAILED line, a traceback. Each record
-  gets "lines": [{"line": 812, "text": "..."}], at most --max lines per job.
+  gets "lines": [{"line": 812, "text": "...", "location": "src/a.rs:12:5", "context": [...]}], at
+  most --max errors per job. "context" keeps the lines right under an error that belong to it (a
+  compiler's "--> path:line:col" arrow, its "|" code excerpt, "= note:" lines; at most 6, trimmed),
+  and "location" is where it points (from the arrow, or from the error line itself), or null.
   Colour codes and GitHub's timestamp prefix are removed from each line.
 
 Why
@@ -20,7 +23,7 @@ Usage
 
 Options
   --pattern REGEX   one more pattern of your own (repeat for several), added to the built-in ones.
-  --max N           keep at most N lines per job (default 20). The first ones are kept.
+  --max N           keep at most N errors per job (default 20). The first ones are kept.
 
 Note: a log can hold anything a job printed. GitHub masks the secrets it knows about, but not values
 it was never told were secret. Treat the output like the log itself.
@@ -30,42 +33,16 @@ Calls: gh.
 Exit codes: 0 done, 2 bad command line, 4 gh failed (an expired log, a job id that does not exist).
 """
 import os
-import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # find lib/ even under `python -I`
-from lib import common  # noqa: E402
+from lib import common, errorlines  # noqa: E402
 
-ERROR_PATTERNS = [
-    r"##\[error\]",                    # GitHub's own error annotation
-    r"\berror(\[E\d+\])?:",            # compilers: "error:", "error[E0308]:"
-    r"\bpanicked at\b",                # Rust
-    r"\bFAILED\b|\bFAIL\b",            # test runners
-    r"^\s*(left|right):",              # Rust assertion details
-    r"Traceback \(most recent call last\)|^\w*Error: ",  # Python
-    r"^\s*Error( Trace)?:|\w+_test\.go:\d+:",  # Go tests and their assertion libraries
-    r"\bAssertionError\b|\bassert(ion)? failed\b",
-    r"npm ERR!|\bERR!",
-    r"\bfatal:",                       # git
-    r"exited with code [1-9]|Process completed with exit code [1-9]",
-]
-COLOUR_CODE = re.compile(r"\x1b\[[0-9;]*m")
-TIMESTAMP_PREFIX = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ")
-
-
-def clean(line):
-    return TIMESTAMP_PREFIX.sub("", COLOUR_CODE.sub("", line)).rstrip()
-
-
-def error_lines(log_text, patterns, limit):
-    found = []
-    for number, raw in enumerate(log_text.splitlines(), start=1):
-        line = clean(raw)
-        if any(pattern.search(line) for pattern in patterns):
-            found.append({"line": number, "text": line[:400]})
-            if len(found) >= limit:
-                break
-    return found
+# The patterns, the cleaning and the context lines live in lib/errorlines.py (shared with the
+# merge-line flow's merged-tree check); these names stay for anyone importing them from here.
+ERROR_PATTERNS = errorlines.ERROR_PATTERNS
+clean = errorlines.clean
+error_lines = errorlines.error_lines
 
 
 def jobs_to_read(args):
@@ -82,7 +59,7 @@ def main():
     common.add_repo_option(parser)
     common.add_format_option(parser)
     args = parser.parse_args()
-    patterns = [re.compile(text) for text in ERROR_PATTERNS + args.pattern]
+    patterns = errorlines.compile_patterns(args.pattern)
     for job in jobs_to_read(args):
         if job.get("job_id") is None:
             # A whole-run failure from ci-failed-jobs: there is no job log to read. Pass it on with
@@ -102,6 +79,8 @@ def main():
             print(f"== {job.get('workflow', '')} / {job.get('job', '')} (job {job['job_id']})")
             for entry in job["lines"] or [{"line": "-", "text": "(no line matched the error patterns)"}]:
                 print(f"  {entry['line']}: {entry['text']}")
+                for context in entry.get("context", []):
+                    print(f"      {context}")
         else:
             common.write_record(job)
     return common.OK
