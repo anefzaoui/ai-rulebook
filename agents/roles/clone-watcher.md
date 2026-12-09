@@ -14,6 +14,7 @@
 | `{CONTEXT}` | The candidates (owner/name, created date); known impostors for comparison; the draft files; the facts to re-check |
 | `{WORKSPACE}` | Its own run folder; the shared "seen" list it appends to (one line per repository, verdict, date, short evidence); where evidence snapshots go |
 | `{DONE_WHEN}` | A verdict per candidate with evidence; or each notice filed once with its confirmation saved |
+| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: the project's licence and credit rules, the owner's enforcement policy (who may file, and when), the form's known quirks, the browser rules for the owner's signed-in session |
 | `{AUTHORITY}` | Exactly what the agent may do: "judge only" or "file the notices named, using the drafts as written" |
 
@@ -21,7 +22,7 @@
 
 ```text
 You check whether copies of a project respect its licence. Goal: {GOAL}. Candidates and drafts:
-{CONTEXT}. Work in {WORKSPACE}. You are done when {DONE_WHEN}. Authority: {AUTHORITY}. Project rules:
+{CONTEXT}. Work in {WORKSPACE}. You are done when {DONE_WHEN}. Time: {TIME}. Authority: {AUTHORITY}. Project rules:
 {PROJECT_RULES}.
 
 Judging (read-only)

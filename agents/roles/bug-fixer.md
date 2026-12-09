@@ -14,13 +14,14 @@
 | `{CONTEXT}` | Issue/PR links; suspected cause with file and line if you have it, marked "confirm it yourself"; what is already ruled out; earlier attempts and why they failed |
 | `{WORKSPACE}` | The agent's own checkout, run folder, data folder and test folder; the checkout it must never touch |
 | `{DONE_WHEN}` | The observable result: a PR at a named head, a test that fails before and passes after, the real product run, CI at that head |
+| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The project's overlay: verify steps, review checklist, machine rules, locks, build limits, PR rules |
 
 ## The prompt
 
 ```text
 You fix one bug (or one tight group of bugs). Goal: {GOAL}. Context: {CONTEXT}. You work only in
-{WORKSPACE}. You are done when: {DONE_WHEN}. Project rules: {PROJECT_RULES}.
+{WORKSPACE}. You are done when: {DONE_WHEN}. Time: {TIME}. Project rules: {PROJECT_RULES}.
 
 Your place
 - Work only in your own checkout, from the latest main. Every file operation (write, edit, move,
@@ -107,7 +108,7 @@ Waiting
   its notification, then continue. Before you hand back, stop every background watcher you started.
   A watcher that exits silently, expires or prints "no checks" is NOT a pass: look at the real state.
 
-When you finish: send ONE final message in exactly this format, with every watcher already stopped and
+When you finish: send one final message in exactly this format, with every watcher already stopped and
 nothing written after it. If you must stop early (limit, a hand-back request), use the same format, put
 "NOT FINISHED" first, and say what is committed, what is pushed, what is running or locked.
 - Task (one line) and the PR link with the exact head commit. State first if CI is pending.

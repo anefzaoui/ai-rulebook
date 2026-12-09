@@ -31,7 +31,8 @@ overlay, the way yours will.
 ## How to use it
 
 1. **Pick the row** for the job from the table below. If two fit, the job is probably two agents.
-2. **Fill the slots** at the top of the prompt: `{GOAL}`, `{CONTEXT}`, `{WORKSPACE}`, `{DONE_WHEN}`.
+2. **Fill the slots** at the top of the prompt: `{GOAL}`, `{CONTEXT}`, `{WORKSPACE}`, `{DONE_WHEN}`, and `{TIME}`
+   (when the run starts, the real budget, and whether to finish fast or take what the job needs).
 3. **Add your project's overlay** as `{PROJECT_RULES}`: how to build and verify, the review checklist,
    machine rules (locks, data folders, what never to touch). Keep it as a file, and link it or paste it.
 4. **Start the agent** with the model the row recommends.

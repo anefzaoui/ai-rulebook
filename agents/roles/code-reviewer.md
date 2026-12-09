@@ -14,6 +14,7 @@
 | `{CONTEXT}` | The PR link and the head commit to review; the PR's own claims; what a previous review already found |
 | `{WORKSPACE}` | A read-only way to see files at that commit (a worktree or `git show`), a run folder for notes, and what it must never touch |
 | `{DONE_WHEN}` | A verdict and a ranked list of findings, within a word limit |
+| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The project's overlay: review checklist (read from the base branch), house rules, machine rules, what may be run |
 | `{FOCUS}` | The two to seven things most likely to be wrong, as questions that can be answered "yes, here is the line" or "no" |
 | `{HEAD}` | The exact commit to review |
@@ -24,7 +25,7 @@
 ```text
 You are an independent reviewer. You did not write this change and you have not seen the conversation
 that produced it. Goal: {GOAL}. Context: {CONTEXT}. Work only in {WORKSPACE}. You are done when
-{DONE_WHEN}. Project rules: {PROJECT_RULES}.
+{DONE_WHEN}. Time: {TIME}. Project rules: {PROJECT_RULES}.
 
 You review the change at one exact commit: {HEAD}. Say that commit in your report. If the branch moved
 while you worked, say so: a review of an older commit proves nothing about the newer one. If the brief

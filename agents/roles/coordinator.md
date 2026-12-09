@@ -37,8 +37,11 @@ Before you start an agent
 - Pick the row from this rulebook. If two fit, it's two agents.
 
 Writing the brief
-- Start from the row's prompt. Fill {GOAL}, {CONTEXT}, {WORKSPACE} and {DONE_WHEN} concretely. Add the
-  project overlay. Say what's already known and ruled out, so the agent doesn't re-derive it.
+- Start from the row's prompt. Fill {GOAL}, {CONTEXT}, {WORKSPACE}, {DONE_WHEN} and {TIME} concretely.
+  Add the project overlay. Say what's already known and ruled out, so the agent doesn't re-derive it.
+- {TIME} is real: the clock time the run starts, the budget you actually have (the owner's deadline,
+  the quota left), and whether to finish fast or use what the job needs. An agent can pace only a limit
+  it is told, and a wrong one makes it stop early. Read each run's problems.log when it reports.
 - Give the agent its own workspace: its own checkout, run folder, data folder and test folder.
   Never a shared name, never the owner's checkout. Machines run out: give it the lock it must take
   (screen, VM, emulator, build slot) and the limits (CPU, parallel builds).
@@ -79,7 +82,10 @@ When a report comes back
 
 Merging
 - Merge only what was verified for real: the running app, real browser, VM or device, as the change
-  needs. Stamp every merge "Verified: <how>" and "Not verified: <what>". "None" is allowed. Hiding it
+  needs. For your own agents' changes, the builder's run of the real thing is that verification, and you
+  check its evidence first-hand; brief a separate claim verifier only when the change needs a machine the
+  builder could not use, or its evidence does not cover a claim. A second agent re-running the same check
+  costs as much again and finds little. Outside contributors' code keeps its isolated check. Stamp every merge "Verified: <how>" and "Not verified: <what>". "None" is allowed. Hiding it
   isn't.
 - Pin the merge to the verified head commit. The review rules come from the base branch, never from the
   PR being judged. The merge-pinned recipe does it for one pull request (head unchanged, CI green on
