@@ -31,7 +31,7 @@ Real output from a public repository (branch names replaced):
 
 ```text
 $ python toolbox/components/ci-queue.py --repo owner/repo --format text
-3 unfinished run(s) on 3 branch(es)
+3 unfinished run(s) on 3 branch(es): 3 queued
   topic-c: 1 queued; runs 47899713451
   topic-b: 1 queued; runs 47899713679
   topic-a: 1 queued; runs 47899708158

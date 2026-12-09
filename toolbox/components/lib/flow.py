@@ -6,7 +6,9 @@
   person, a script or another flow can pause a flow without knowing anything about it.
 - clock, sleep, utc_now: time, in one place, so tests can replace it and never wait.
 - recipe: run a recipe (toolbox/recipes/NAME.sh) with a POSIX shell.
-- command: run a project's own command (a pre-check) in a given folder.
+- wait_for_pull_head: after a push, wait until GitHub shows the new head.
+- triage_run: the failed jobs of a run, their error lines, infrastructure or real.
+- lib/worktree.py (beside this file) runs a project's own check inside a temporary worktree.
 
 Nothing here reads environment variables or opens a network connection.
 """
@@ -77,16 +79,6 @@ def recipe(name, args, settings=None, shell="sh"):
         raise common.ToolError(f"'{shell}' was not found: recipes need a POSIX shell (pass --shell PATH)")
 
 
-def command(argv, cwd):
-    """Run a project's own command (a pre-check) in `cwd`, never through a shell; return its exit
-    code. "{python}" in argv stands for the Python running the flow. Output goes to standard error."""
-    argv = [sys.executable if part == "{python}" else part for part in argv]
-    try:
-        return run_to_stderr(argv, cwd=cwd)
-    except FileNotFoundError:
-        raise common.ToolError(f"'{argv[0]}' was not found")
-
-
 def run_to_stderr(argv, cwd=None, env=None):
     """Run a command; its output goes to standard error, live when that is a real stream (a long CI
     wait shows its progress), copied afterwards when it is not (inside tests). Returns the exit code."""
@@ -98,3 +90,37 @@ def run_to_stderr(argv, cwd=None, env=None):
         sys.stderr.write(done.stdout + done.stderr)
         return done.returncode
     return subprocess.run(argv, cwd=cwd, env=env, stdout=sys.stderr, check=False).returncode
+
+
+def wait_for_pull_head(number, sha, repo_args=(), seconds=120, poll=5):
+    """After a push: wait until GitHub reports the pull request's head as `sha`. True when it does.
+
+    GitHub takes a few seconds to move a pull request's head after a push; a merge started in that
+    window would see the old head and refuse (or, worse, check CI on the old commit).
+    """
+    started = clock()
+    while True:
+        _, out = common.run_piece("pr-head", [str(number)] + list(repo_args))
+        records = common.read_records(out.splitlines())
+        if records and records[0]["head"] == sha:
+            return True
+        if clock() - started >= seconds:
+            return False
+        sleep(poll)
+
+
+def triage_run(run_id, repo_args=(), max_lines=10, infra_args=()):
+    """The failed jobs of one run, each with its error lines and a first infrastructure-or-real sort:
+    the ci-triage recipe's pipe (ci-failed-jobs | ci-log-errors | ci-is-infra), as a list of
+    {"job", "job_id", "failed_steps", "infra", "infra_reason", "lines"}. A job with no log (a run
+    that never started) goes through with no lines, and ci-is-infra calls it real. `infra_args` go
+    to ci-is-infra (--pattern "REGEX=NAME" for shapes of your own)."""
+    _, jobs = common.run_piece("ci-failed-jobs", ["--run", str(run_id)] + list(repo_args))
+    if not jobs.strip():
+        return []
+    _, jobs = common.run_piece("ci-log-errors", ["--max", str(max_lines)] + list(repo_args), stdin_text=jobs)
+    _, judged = common.run_piece("ci-is-infra", list(infra_args), stdin_text=jobs)
+    return [{"job": job.get("job"), "job_id": job.get("job_id"), "failed_steps": job.get("failed_steps", []),
+             "infra": bool(job.get("infra")), "infra_reason": job.get("reason"),
+             "lines": [line.get("text") for line in job.get("lines", [])]}
+            for job in common.read_records(judged.splitlines())]

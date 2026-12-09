@@ -86,16 +86,13 @@ Exit codes: 0 every car the train held was merged (or the dry run passed), 1 the
 failed, a car was not merged, or the train held nothing, 2 bad command line, 3 the lock stayed taken for --lock-wait seconds, 4 a piece
 failed.
 """
-import contextlib
 import json
 import os
 import shlex
-import shutil
 import sys
-import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "components"))
-from lib import common, flow  # noqa: E402
+from lib import common, flow, worktree  # noqa: E402
 
 LOCK_NAME = "merge-line"
 
@@ -166,45 +163,21 @@ def merge_held(args, log, record_path, branch_head):
     return merged
 
 
-def git(folder, *args):
-    return common.run(["git", "-C", folder] + list(args))
-
-
-@contextlib.contextmanager
-def train_tree(head):
-    """A temporary worktree of the current checkout at the train's head; always removed."""
-    folder = tempfile.mkdtemp(prefix="merge-train-check-")
-    tree = os.path.join(folder, "tree")
-    try:
-        common.run(["git", "worktree", "add", "--quiet", "--detach", tree, head])
-        yield tree
-    finally:
-        common.run(["git", "worktree", "remove", "--force", tree], allowed_codes=(0, 128))
-        shutil.rmtree(folder, ignore_errors=True)
-
-
 def pre_check(args, log, train):
     """Run the project's own pre-check inside the train's tree. True when it passes (or there is none).
 
     It runs from inside the tree, never from a copy elsewhere: a check that looks for its sibling
     tools next to itself must find them. If the train's pull requests changed the check's own files,
-    the base branch's copy of those files is put into the tree for the run, then the train's restored.
+    the base branch's copy of those files is used for the run (lib/worktree.py).
     """
     if not args.pre_check:
         return True
-    head, base_sha, files = train["head"], train["base_sha"], args.pre_check_file
-    with train_tree(head) as tree:
-        changed = git(tree, "diff", "--name-only", base_sha, head, "--", *files).split()
-        if changed:
-            git(tree, "restore", f"--source={base_sha}", "--worktree", "--", *files)
-        try:
-            code = flow.command(shlex.split(args.pre_check), cwd=tree)
-        finally:
-            if changed:
-                git(tree, "restore", f"--source={head}", "--worktree", "--", *files)
-    log.event("pre-check", head=head, check_files_from="base" if changed else "train",
-              changed_by_train=changed, exit_code=code, passed=code == 0)
-    return code == 0
+    result = worktree.run_check_in_tree(train["head"], train["base_sha"], shlex.split(args.pre_check),
+                                        args.pre_check_file)
+    sys.stderr.write(result["output"])
+    log.event("pre-check", head=train["head"], check_files_from="base" if result["changed_by_head"] else "train",
+              changed_by_train=result["changed_by_head"], exit_code=result["exit_code"], passed=result["passed"])
+    return result["passed"]
 
 
 def run_train(args, log, cars):

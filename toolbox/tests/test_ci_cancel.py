@@ -18,6 +18,10 @@ class CiCancel(unittest.TestCase):
         self.assertIn("skipped run 2", out)
         self.assertEqual(fake.calls, [])
 
+    def test_nothing_to_cancel_is_said(self):
+        code, out, _ = run_main(piece, ["--repo", "owner/repo"], FakeRun({}), "")
+        self.assertEqual((code, out.strip()), (0, "nothing to cancel"))
+
     def test_apply_cancels_unfinished_runs_only(self):
         fake = FakeRun({CANCEL: ""})
         run_main(piece, ["--repo", "owner/repo", "--apply"], fake, STDIN)
