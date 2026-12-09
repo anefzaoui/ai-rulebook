@@ -1,4 +1,5 @@
 """Tests for pr-sync, against temporary local git repositories (no network, nothing faked)."""
+import json
 import os
 import unittest
 
@@ -43,6 +44,47 @@ class PrSync(unittest.TestCase):
         self.assertIn("append-only-format-migration", record["reason"])
         self.assertEqual(self.head(), before)
         self.assertEqual(self.repos.git(self.repos.checkout, "status", "--porcelain", "--untracked-files=no"), "")
+
+    def config(self, data):
+        path = os.path.join(self.repos.root, "sync.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump({"sync": data}, handle)
+        return path
+
+    def test_resolver_and_take_theirs_then_no_commit_leaves_it_staged(self):
+        # A resolver script (written by the test, outside the repository) that keeps the base's
+        # changelog plus a line; a generated file whose conflict takes the base's side.
+        script = os.path.join(self.repos.root, "resolve.py")
+        with open(script, "w", encoding="utf-8") as handle:
+            handle.write("import subprocess\n"
+                         "text = subprocess.run(['git', 'show', 'MERGE_HEAD:CHANGELOG.md'], capture_output=True,"
+                         " text=True).stdout\n"
+                         "open('CHANGELOG.md', 'w', newline=chr(10)).write(text + '- moved by the resolver' + chr(10))\n")
+        before = self.topic({"CHANGELOG.md": "# Changes\n- topic\n- base\n", "gen.po": "topic\n"})
+        self.main_moves({"CHANGELOG.md": "# Changes\nmoved\n", "gen.po": "main\n", "entries": "x\n"})
+        config = self.config({"take_theirs": ["*.po"], "resolvers": [
+            {"name": "entries", "files": ["CHANGELOG.md"], "if_exists": "entries", "command": ["{python}", script]}]})
+        code, record, err = self.sync("--apply", "--config", config, "--no-commit")
+        self.assertEqual(code, 0, (record, err))
+        self.assertEqual(record["action"], "merged-not-committed")
+        self.assertEqual(record["resolvers"], {"entries": ["CHANGELOG.md"]})
+        self.assertEqual(record["take_theirs"], ["gen.po"])
+        self.assertEqual(self.head(), before)   # not committed
+        status = self.repos.git(self.repos.checkout, "diff", "--cached", "--name-only")
+        self.assertIn("CHANGELOG.md", status)
+        with open(os.path.join(self.repos.checkout, "gen.po"), encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "main\n")
+        with open(os.path.join(self.repos.checkout, "CHANGELOG.md"), encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "# Changes\nmoved\n- moved by the resolver\n")
+
+    def test_a_resolver_waits_for_its_if_exists_path(self):
+        self.topic({"CHANGELOG.md": "# Changes\n- topic\n- base\n", "app.py": "x = 2\n"})
+        self.main_moves({"app.py": "x = 3\n"})
+        config = self.config({"resolvers": [{"files": ["app.py"], "if_exists": "nowhere", "command": ["x"]}]})
+        code, record, _ = self.sync("--apply", "--config", config)
+        self.assertEqual(code, 1)
+        self.assertIn("code conflict, left for a human", record["reason"])
+        self.assertEqual(record["refused"], ["app.py"])
 
     def test_up_to_date(self):
         self.topic({"app.py": "x = 2\n"})
