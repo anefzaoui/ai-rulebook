@@ -17,7 +17,7 @@ and with a reason that ends up in the record.
 ## Usage
 
 ```text
-<run records> | python toolbox/ci-verdict.py [--expect WORKFLOW ...] [--allow-red "NAME=REASON" ...]
+<run records> | python toolbox/components/ci-verdict.py [--expect WORKFLOW ...] [--allow-red "NAME=REASON" ...]
                                              [--repo OWNER/NAME] [--format jsonl|text]
 ```
 
@@ -48,7 +48,7 @@ to show (it failed to start) is listed as the job `(the whole run: <conclusion>)
 Real output from a public repository whose bot workflow fails to start on every pull request:
 
 ```text
-$ python toolbox/ci-runs-for-commit.py 2501ebef7da982c91056544cc5264193fc7913e0 --repo owner/repo | python toolbox/ci-verdict.py --repo owner/repo --format text
+$ python toolbox/components/ci-runs-for-commit.py 2501ebef7da982c91056544cc5264193fc7913e0 --repo owner/repo | python toolbox/components/ci-verdict.py --repo owner/repo --format text
 RED: 5 run(s) on 2501ebef7da9
   failed:  PR Triaging / (the whole run: startup_failure) (run 48058725165)
 $ echo $?
@@ -58,7 +58,7 @@ $ echo $?
 A commit whose contributor's runs wait for a maintainer's approval:
 
 ```text
-$ python toolbox/ci-runs-for-commit.py 170ccbfe762dc9398f59211bdf427e0b9dab7518 --repo owner/repo | python toolbox/ci-verdict.py --repo owner/repo --format text
+$ python toolbox/components/ci-runs-for-commit.py 170ccbfe762dc9398f59211bdf427e0b9dab7518 --repo owner/repo | python toolbox/components/ci-verdict.py --repo owner/repo --format text
 PENDING: 3 run(s) on 170ccbfe762d
   waiting: Code Scanning: waiting for approval
   waiting: Unit and Integration Tests: waiting for approval

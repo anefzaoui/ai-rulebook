@@ -10,7 +10,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 PYTHON=${PYTHON:-$(command -v python3 || command -v python)}
-run_piece() { name=$1; shift; "$PYTHON" "$HERE/$name.py" "$@"; }
+run_piece() { name=$1; shift; "$PYTHON" "$HERE/components/$name.py" "$@"; }
 
 if [ $# -ne 1 ]; then echo "usage: ci-triage.sh SHA" >&2; exit 2; fi
 RUNS=$(run_piece ci-runs-for-commit "$1" ${REPO:+--repo "$REPO"}) || exit 4

@@ -16,7 +16,7 @@ any file that is not append-only by name.
 ## Usage
 
 ```text
-python toolbox/keep-both-sides.py FILE [FILE ...] [--allow PATTERN ...] [--theirs-first] [--apply]
+python toolbox/components/keep-both-sides.py FILE [FILE ...] [--allow PATTERN ...] [--theirs-first] [--apply]
 ```
 
 | Option | What it does |
@@ -49,10 +49,10 @@ $ git merge feature
 Auto-merging app.py
 CONFLICT (content): Merge conflict in app.py
 Automatic merge failed; fix conflicts and then commit the result.
-$ python toolbox/keep-both-sides.py CHANGELOG.md app.py
+$ python toolbox/components/keep-both-sides.py CHANGELOG.md app.py
 app.py: refused, not an append-only file by name (see --allow)
 CHANGELOG.md: would resolve 1 hunk(s), keeping 1 line(s) of ours and 1 of theirs, 0 repeat(s) dropped
-$ python toolbox/keep-both-sides.py CHANGELOG.md --apply
+$ python toolbox/components/keep-both-sides.py CHANGELOG.md --apply
 CHANGELOG.md: resolved 1 hunk(s), keeping 1 line(s) of ours and 1 of theirs, 0 repeat(s) dropped
 $ head -6 CHANGELOG.md
 # Changelog

@@ -18,10 +18,11 @@ Why
 Usage
   queue-next.py queue.txt --done queue.done
   queue-next.py queue.txt --done queue.done | pr-head.py
-  echo "123 <sha>" >> queue.done            mark it handled (the merge-line recipe does this)
+  queue-next.py queue.txt --done queue.done --all      every entry not done yet (a merge train's list)
+  echo "123 <sha>" >> queue.done            mark it handled (the merge-line flow does this)
 
 Reads: the two files. Changes nothing. Calls: nothing. No network.
-Exit codes: 0 printed the next entry, 1 the queue is finished, 2 bad command line, 4 a line could not
+Exit codes: 0 printed the next entry (with --all: every pending one), 1 the queue is finished, 2 bad command line, 4 a line could not
 be read.
 """
 import json
@@ -57,17 +58,17 @@ def main():
     parser = common.new_parser(__doc__)
     parser.add_argument("queue", help="the queue file")
     parser.add_argument("--done", required=True, metavar="FILE", help="the file of handled entries")
+    parser.add_argument("--all", action="store_true", help="print every entry not done yet, in order")
     common.add_format_option(parser)
     args = parser.parse_args()
     done = set(entries(args.done))
-    for number, head in entries(args.queue):
-        if (number, head) not in done:
-            if args.format == "text":
-                print(f"{number} {head}")
-            else:
-                common.write_record({"number": number, "head": head})
-            return common.OK
-    return common.NO
+    pending = [(number, head) for number, head in entries(args.queue) if (number, head) not in done]
+    for number, head in pending if args.all else pending[:1]:
+        if args.format == "text":
+            print(f"{number} {head}")
+        else:
+            common.write_record({"number": number, "head": head})
+    return common.OK if pending else common.NO
 
 
 if __name__ == "__main__":

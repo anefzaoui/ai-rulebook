@@ -15,8 +15,8 @@ starts from twenty lines instead of twenty thousand.
 ## Usage
 
 ```text
-<job records> | python toolbox/ci-log-errors.py [--pattern REGEX ...] [--max N] [--repo OWNER/NAME] [--format jsonl|text]
-python toolbox/ci-log-errors.py --job ID [--job ID ...] [options]
+<job records> | python toolbox/components/ci-log-errors.py [--pattern REGEX ...] [--max N] [--repo OWNER/NAME] [--format jsonl|text]
+python toolbox/components/ci-log-errors.py --job ID [--job ID ...] [options]
 ```
 
 | Option | What it does |
@@ -41,7 +41,7 @@ lines (`x_test.go:12:`, `Error Trace:`, `Error:`); `AssertionError`, `assertion 
 Real output from a public repository's failed test job:
 
 ```text
-$ python toolbox/ci-failed-jobs.py --run 47585754134 --repo owner/repo | python toolbox/ci-log-errors.py --repo owner/repo --format text --max 10
+$ python toolbox/components/ci-failed-jobs.py --run 47585754134 --repo owner/repo | python toolbox/components/ci-log-errors.py --repo owner/repo --format text --max 10
 == Unit and Integration Tests / build (windows-latest) (job 145880247916)
   332: --- FAIL: TestGitSSHRun (2.07s)
   333:     --- FAIL: TestGitSSHRun/sanitizes_unrecognized_executable_name_in_start_error (0.00s)

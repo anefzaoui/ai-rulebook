@@ -14,8 +14,8 @@ your own selection), and you can read that list before anything happens.
 ## Usage
 
 ```text
-<run records> | python toolbox/ci-cancel.py [--apply] [--repo OWNER/NAME]
-python toolbox/ci-cancel.py --run ID [--run ID ...] [--apply] [--repo OWNER/NAME]
+<run records> | python toolbox/components/ci-cancel.py [--apply] [--repo OWNER/NAME]
+python toolbox/components/ci-cancel.py --run ID [--run ID ...] [--apply] [--repo OWNER/NAME]
 ```
 
 | Option | What it does |
@@ -38,7 +38,7 @@ unfinished run of the repository. Keep a selecting piece in between.
 Real dry run against a public repository (branch names replaced; nothing was cancelled):
 
 ```text
-$ python toolbox/ci-queue.py --repo owner/repo | python toolbox/ci-stale-runs.py --repo owner/repo | python toolbox/ci-cancel.py --repo owner/repo
+$ python toolbox/components/ci-queue.py --repo owner/repo | python toolbox/components/ci-stale-runs.py --repo owner/repo | python toolbox/components/ci-cancel.py --repo owner/repo
 would cancel run 47899713451 Code Scanning on topic-c: replaced: #15253 is now at 5dba1e4d1352
 would cancel run 47899713679 Code Scanning on topic-b: replaced: #15252 is now at 93100a995e86
 would cancel run 47899708158 Unit and Integration Tests on topic-a: replaced: #15248 is now at b569a028134e

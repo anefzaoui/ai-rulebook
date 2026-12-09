@@ -59,24 +59,23 @@ tests. The review is those six lines, plus one question about the tests: would t
 six lines were wrong? A reviewer brief can now say "read `diff.go` in full; check that the new
 tests fail without it" instead of "review this pull request".
 
-The same on a local branch, before a pull request exists. This is the branch that added the
-toolbox, part way through (the list of 42 code files is cut after the first two):
+The same on a local branch, before a pull request exists. This is the branch that split the toolbox
+into components, recipes and flows, part way through (the list of 52 code files is cut after the
+first two):
 
 ```text
 $ recipes/pr-shape.sh --git origin/main...HEAD
-102 files, 7142 lines changed; 5031 of them to read line by line
-code by language: Python 3294, Shell 217
-  code           42 files    3511 lines   -> read line by line: this is the review
-  tests          30 files    1520 lines   -> read: would they fail if the feature broke?
-  docs           29 files    2109 lines   -> read for accuracy and public-safe wording
-  other           1 files       2 lines   -> look at what it is
-      other: toolbox/.gitignore (+2/-0)
-      code: toolbox/ci-approve-for-commit.py (+75/-0)
-      code: toolbox/ci-cancel.py (+66/-0)
+107 files, 4872 lines changed; 2778 of them to read line by line
+code by language: Python 1552, Shell 142
+  code           52 files    1694 lines   -> read line by line: this is the review
+  tests          10 files    1084 lines   -> read: would they fail if the feature broke?
+  docs           45 files    2094 lines   -> read for accuracy and public-safe wording
+      code: toolbox/components/ci-approve-for-commit.py (+0/-0)
+      code: toolbox/components/ci-cancel.py (+0/-0)
 ```
 
-Here the shape says: a big change, but a third of it is docs and tests, and the code is many small
-files. A reviewer can split it by area instead of reading 7,142 lines top to bottom.
+Here the shape says: 107 files, but the moved ones show `+0/-0` (git sees the rename), so they need a
+glance, not a read. The review is the 1,694 lines of new code, file by file.
 
 ## What it touches
 

@@ -11,7 +11,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 PYTHON=${PYTHON:-$(command -v python3 || command -v python)}
-run_piece() { name=$1; shift; "$PYTHON" "$HERE/$name.py" "$@"; }
+run_piece() { name=$1; shift; "$PYTHON" "$HERE/components/$name.py" "$@"; }
 
 # git passes the hook "remote name" and "URL" as arguments; only a range (with "..") is ours.
 RANGE=origin/main...HEAD

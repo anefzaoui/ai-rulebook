@@ -17,9 +17,9 @@ before they are used or pushed.
 ## Usage
 
 ```text
-python toolbox/scan-control-chars.py --diff RANGE    [--format jsonl|text]
-python toolbox/scan-control-chars.py --git-files     [--format jsonl|text]
-python toolbox/scan-control-chars.py PATH [PATH ...] [--format jsonl|text]
+python toolbox/components/scan-control-chars.py --diff RANGE    [--format jsonl|text]
+python toolbox/components/scan-control-chars.py --git-files     [--format jsonl|text]
+python toolbox/components/scan-control-chars.py PATH [PATH ...] [--format jsonl|text]
 ```
 
 | Option | What it does |
@@ -48,7 +48,7 @@ marks (normal in Arabic and Hebrew text).
 Real output, on a demo brief made for this page, holding a right-to-left override and a form feed:
 
 ```text
-$ python toolbox/scan-control-chars.py demo/brief.md --format text
+$ python toolbox/components/scan-control-chars.py demo/brief.md --format text
 3 finding(s)
 demo/brief.md:2:5: bidirectional control U+202E
 demo/brief.md:2:11: bidirectional control U+202C
@@ -58,7 +58,7 @@ demo/brief.md:3:9: control character U+000C
 The whole branch of this toolbox, before its push:
 
 ```text
-$ python toolbox/scan-control-chars.py --git-files --format text
+$ python toolbox/components/scan-control-chars.py --git-files --format text
 nothing found
 ```
 

@@ -129,5 +129,5 @@ still pending when `--timeout` ran out, `4` `gh` failed.
   reviewed.
 - If the stamp cannot be posted after a merge that succeeded (a network failure at step 5), the
   merge stays; post the stamp again with `comment-stamp --apply`.
-- One pull request at a time. For a queue, use [merge-line](merge-line.md); to test several
-  together in one CI run, use [merge-train](merge-train.md).
+- One pull request at a time. For a queue, use the [merge-line](../flows/merge-line.md) flow; to test several
+  together in one CI run, use the [merge-train](../flows/merge-train.md) flow.

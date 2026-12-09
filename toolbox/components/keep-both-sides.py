@@ -36,20 +36,14 @@ Calls: nothing. No network.
 Exit codes: 0 resolved (or would be), or no conflict found; 1 a file was refused (not append-only by
 name); 2 bad command line; 4 a file is unreadable or its markers are unbalanced (nothing written).
 """
-import fnmatch
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # find lib/ even under `python -I`
 from lib import common  # noqa: E402
+from lib.appendonly import is_allowed  # noqa: E402  (shared with pr-sync: one rule, one place)
 
-DEFAULT_ALLOWED = ["changelog*", "changes*", "history*", "news*", "roadmap*"]
 LIST_ITEM_STARTS = ("- ", "* ", "+ ")
-
-
-def is_allowed(path, extra_patterns):
-    name = os.path.basename(path).lower()
-    return any(fnmatch.fnmatch(name, pattern.lower()) for pattern in DEFAULT_ALLOWED + extra_patterns)
 
 
 def is_marker(line, char):

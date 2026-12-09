@@ -14,8 +14,8 @@ spends no model tokens on it.
 ## Usage
 
 ```text
-python toolbox/pr-files.py NUMBER [--repo OWNER/NAME] [--format jsonl|text]
-python toolbox/pr-files.py --git RANGE [--format jsonl|text]
+python toolbox/components/pr-files.py NUMBER [--repo OWNER/NAME] [--format jsonl|text]
+python toolbox/components/pr-files.py --git RANGE [--format jsonl|text]
 ```
 
 | Option | What it does |
@@ -33,13 +33,13 @@ path. A binary file counts 0 lines.
 Real output from a run against a public repository (shown here as `owner/repo`):
 
 ```text
-$ python toolbox/pr-files.py 15294 --repo owner/repo
+$ python toolbox/components/pr-files.py 15294 --repo owner/repo
 {"path": "go.mod", "added": 2, "deleted": 2}
 {"path": "go.sum", "added": 4, "deleted": 4}
 ```
 
 ```text
-$ python toolbox/pr-files.py 15288 --repo owner/repo --format text
+$ python toolbox/components/pr-files.py 15288 --repo owner/repo --format text
 +5      -1      pkg/cmd/pr/diff/diff.go
 +87     -1      pkg/cmd/pr/diff/diff_test.go
 ```
@@ -48,7 +48,7 @@ Piped into [files-by-kind](files-by-kind.md), it sizes the change (this is the
 [pr-shape recipe](../recipes/pr-shape.md)):
 
 ```text
-$ python toolbox/pr-files.py --git HEAD~3..HEAD | python toolbox/files-by-kind.py --format text
+$ python toolbox/components/pr-files.py --git HEAD~3..HEAD | python toolbox/components/files-by-kind.py --format text
 16 files, 271 lines changed; 216 of them to read line by line
 code by language: Python 216
   code            1 files     216 lines   -> read line by line: this is the review

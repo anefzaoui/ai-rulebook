@@ -18,7 +18,7 @@ head still pinned, stamp ready, CI green on that commit, merge at it, post the s
 ## Usage
 
 ```text
-python toolbox/merge-at-commit.py NUMBER --sha SHA [--method squash|merge|rebase] [--title TEXT] [--apply] [--repo OWNER/NAME]
+python toolbox/components/merge-at-commit.py NUMBER --sha SHA [--method squash|merge|rebase] [--title TEXT] [--apply] [--repo OWNER/NAME]
 ```
 
 | Option | What it does |
@@ -42,7 +42,7 @@ or `refused: <reason>` when it applies. Progress lines go to standard error.
 Real dry run against a public repository (step 4 of the merge-pinned recipe):
 
 ```text
-$ python toolbox/merge-at-commit.py 15294 --sha d43363f1b4a2b52cfd3e808bf922d883910c8eda --repo owner/repo
+$ python toolbox/components/merge-at-commit.py 15294 --sha d43363f1b4a2b52cfd3e808bf922d883910c8eda --repo owner/repo
 #15294: would squash-merge at d43363f1b4a2. Add --apply to merge.
 {"number": 15294, "sha": "d43363f1b4a2b52cfd3e808bf922d883910c8eda", "method": "squash", "merged": false, "dry_run": true}
 ```
@@ -51,7 +51,7 @@ A head that moved after the review (a real run of the piece, with GitHub's answe
 tests):
 
 ```text
-$ python toolbox/merge-at-commit.py 7 --sha aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --repo owner/repo --apply
+$ python toolbox/components/merge-at-commit.py 7 --sha aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --repo owner/repo --apply
 #7: refused, its head moved: it is now bbbbbbbbbbbb, not the reviewed aaaaaaaaaaaa
 {"number": 7, "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "method": "squash", "merged": false, "refused": "its head moved: it is now bbbbbbbbbbbb, not the reviewed aaaaaaaaaaaa"}
 ```

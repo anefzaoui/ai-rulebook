@@ -16,7 +16,7 @@ touches. This piece only picks; [ci-cancel](ci-cancel.md) acts, and only with `-
 ## Usage
 
 ```text
-<unfinished run records> | python toolbox/ci-stale-runs.py [--keep BRANCH ...] [--repo OWNER/NAME] [--format jsonl|text]
+<unfinished run records> | python toolbox/components/ci-stale-runs.py [--keep BRANCH ...] [--repo OWNER/NAME] [--format jsonl|text]
 ```
 
 | Option | What it does |
@@ -40,7 +40,7 @@ picked: their branch and commit are the repository's own.
 Real output from a public repository (branch names replaced; nothing was cancelled):
 
 ```text
-$ python toolbox/ci-queue.py --repo owner/repo | python toolbox/ci-stale-runs.py --repo owner/repo --format text
+$ python toolbox/components/ci-queue.py --repo owner/repo | python toolbox/components/ci-stale-runs.py --repo owner/repo --format text
 run 47899713451 Code Scanning on topic-c (e494211b501d): replaced: #15253 is now at 5dba1e4d1352
 run 47899713679 Code Scanning on topic-b (1792db52f6f8): replaced: #15252 is now at 93100a995e86
 run 47899708158 Unit and Integration Tests on topic-a (a979f793f49b): replaced: #15248 is now at b569a028134e

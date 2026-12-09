@@ -15,8 +15,8 @@ step. The first three are a few API calls; this piece does them, and
 ## Usage
 
 ```text
-<run records> | python toolbox/ci-failed-jobs.py [--repo OWNER/NAME] [--format jsonl|text]
-python toolbox/ci-failed-jobs.py --run ID [--run ID ...] [--repo OWNER/NAME] [--format jsonl|text]
+<run records> | python toolbox/components/ci-failed-jobs.py [--repo OWNER/NAME] [--format jsonl|text]
+python toolbox/components/ci-failed-jobs.py --run ID [--run ID ...] [--repo OWNER/NAME] [--format jsonl|text]
 ```
 
 | Option | What it does |
@@ -35,21 +35,21 @@ one record with `"job_id": null` and the job `(the whole run: <conclusion>)`.
 Real output from a public repository:
 
 ```text
-$ python toolbox/ci-failed-jobs.py --run 47585754134 --repo owner/repo
+$ python toolbox/components/ci-failed-jobs.py --run 47585754134 --repo owner/repo
 {"run": 47585754134, "workflow": "Unit and Integration Tests", "job_id": 145880247916, "job": "build (windows-latest)", "conclusion": "failure", "failed_steps": ["Run unit and integration tests"], "url": "https://github.com/owner/repo/actions/runs/47585754134/job/145880247916"}
 ```
 
 ```text
-$ python toolbox/ci-failed-jobs.py --run 47585754134 --repo owner/repo --format text
+$ python toolbox/components/ci-failed-jobs.py --run 47585754134 --repo owner/repo --format text
 Unit and Integration Tests / build (windows-latest): failure in Run unit and integration tests (job 145880247916)
-$ python toolbox/ci-failed-jobs.py --run 47707577994 --repo owner/repo --format text
+$ python toolbox/components/ci-failed-jobs.py --run 47707577994 --repo owner/repo --format text
 Unit and Integration Tests / (the whole run: failure): failure in no failed step recorded
 ```
 
 The whole chain, from a commit to its error lines:
 
 ```sh
-python toolbox/ci-runs-for-commit.py SHA | python toolbox/ci-failed-jobs.py | python toolbox/ci-log-errors.py --format text
+python toolbox/components/ci-runs-for-commit.py SHA | python toolbox/components/ci-failed-jobs.py | python toolbox/components/ci-log-errors.py --format text
 ```
 
 ## What it touches

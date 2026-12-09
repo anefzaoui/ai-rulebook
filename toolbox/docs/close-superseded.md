@@ -16,7 +16,7 @@ one closes only after the new one landed.
 ## Usage
 
 ```text
-python toolbox/close-superseded.py NEW:OLD [NEW:OLD ...] [--comment TEXT] [--apply] [--repo OWNER/NAME]
+python toolbox/components/close-superseded.py NEW:OLD [NEW:OLD ...] [--comment TEXT] [--apply] [--repo OWNER/NAME]
 ```
 
 | Option | What it does |
@@ -32,7 +32,7 @@ Real dry run against a public repository (the "replacement" here is not merged, 
 happen):
 
 ```text
-$ python toolbox/close-superseded.py 15296:15294 --repo owner/repo
+$ python toolbox/components/close-superseded.py 15296:15294 --repo owner/repo
 #15294: left open, its replacement #15296 is open, not merged
 $ echo $?
 1

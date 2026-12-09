@@ -17,7 +17,7 @@ effort follows the logic lines, and no kind gets skipped.
 ## Usage
 
 ```text
-<file records> | python toolbox/files-by-kind.py [--config FILE] [--repo-root DIR] [--format jsonl|text]
+<file records> | python toolbox/components/files-by-kind.py [--config FILE] [--repo-root DIR] [--format jsonl|text]
 ```
 
 It reads the records [pr-files](pr-files.md) prints (`{"path", "added", "deleted"}`) on standard input.
@@ -54,7 +54,7 @@ The lines "to read line by line" are those of code, tests, ci and build/deps.
 Real output, from runs against a public repository:
 
 ```text
-$ python toolbox/pr-files.py 15294 --repo owner/repo | python toolbox/files-by-kind.py --format text
+$ python toolbox/components/pr-files.py 15294 --repo owner/repo | python toolbox/components/files-by-kind.py --format text
 2 files, 12 lines changed; 4 of them to read line by line
   build/deps      1 files       4 lines   -> which dependencies moved, and why
   lockfile        1 files       8 lines   -> which packages moved; regenerate if in doubt
@@ -62,13 +62,13 @@ $ python toolbox/pr-files.py 15294 --repo owner/repo | python toolbox/files-by-k
 ```
 
 ```text
-$ python toolbox/pr-files.py 15288 --repo owner/repo | python toolbox/files-by-kind.py
+$ python toolbox/components/pr-files.py 15288 --repo owner/repo | python toolbox/components/files-by-kind.py
 {"path": "pkg/cmd/pr/diff/diff.go", "added": 5, "deleted": 1, "kind": "code", "check": "read line by line: this is the review"}
 {"path": "pkg/cmd/pr/diff/diff_test.go", "added": 87, "deleted": 1, "kind": "tests", "check": "read: would they fail if the feature broke?"}
 ```
 
 ```text
-$ python toolbox/pr-files.py 15296 --repo owner/repo | python toolbox/files-by-kind.py --format text
+$ python toolbox/components/pr-files.py 15296 --repo owner/repo | python toolbox/components/files-by-kind.py --format text
 2 files, 369 lines changed; 368 of them to read line by line
   ci              1 files     368 lines   -> strict review against the base branch's rules
   docs            1 files       1 lines   -> read for accuracy and public-safe wording

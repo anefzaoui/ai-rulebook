@@ -15,8 +15,8 @@ the state (merged is not the same as closed), and whether GitHub sees a conflict
 ## Usage
 
 ```text
-python toolbox/pr-head.py NUMBER [NUMBER ...] [--repo OWNER/NAME] [--format jsonl|text]
-<records with a "number" field> | python toolbox/pr-head.py [--repo OWNER/NAME]
+python toolbox/components/pr-head.py NUMBER [NUMBER ...] [--repo OWNER/NAME] [--format jsonl|text]
+<records with a "number" field> | python toolbox/components/pr-head.py [--repo OWNER/NAME]
 ```
 
 | Option | What it does |
@@ -34,12 +34,12 @@ Each record: `number`, `state` (`open`, `closed` or `merged`), `draft`, `head` (
 Real output from a public repository:
 
 ```text
-$ python toolbox/pr-head.py 15294 --repo owner/repo
+$ python toolbox/components/pr-head.py 15294 --repo owner/repo
 {"number": 15294, "state": "open", "draft": false, "head": "d43363f1b4a2b52cfd3e808bf922d883910c8eda", "branch": "dependabot/go_modules/golang.org/x/crypto-0.60.0", "head_repo": "owner/repo", "base": "trunk", "mergeable": true, "title": "chore(deps): Bump golang.org/x/crypto from 0.59.0 to 0.60.0"}
 ```
 
 ```text
-$ python toolbox/pr-head.py 15294 15288 --repo owner/repo --format text
+$ python toolbox/components/pr-head.py 15294 15288 --repo owner/repo --format text
 #15294 open head d43363f1b4a2 (dependabot/go_modules/golang.org/x/crypto-0.60.0) mergeable  chore(deps): Bump golang.org/x/crypto from 0.59.0 to 0.60.0
 #15288 open head 2501ebef7da9 (copilot/task-59704711-212613049-6ac3f956-3584-58de-b11c-aafe5e516024) mergeable  Fix truncated output from `gh pr diff --exclude`
 ```
@@ -47,7 +47,7 @@ $ python toolbox/pr-head.py 15294 15288 --repo owner/repo --format text
 Save the heads at review time, and check them later with [heads-moved](heads-moved.md):
 
 ```text
-python toolbox/pr-head.py 15294 15288 --repo owner/repo > pins.jsonl
+python toolbox/components/pr-head.py 15294 15288 --repo owner/repo > pins.jsonl
 ```
 
 ## What it touches

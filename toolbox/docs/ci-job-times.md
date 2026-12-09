@@ -14,8 +14,8 @@ this prints them, slowest first.
 ## Usage
 
 ```text
-python toolbox/ci-job-times.py --run ID           [--min-step SECONDS] [--repo OWNER/NAME] [--format jsonl|text]
-python toolbox/ci-job-times.py --workflow NAME    [--min-step SECONDS] [--repo OWNER/NAME] [--format jsonl|text]
+python toolbox/components/ci-job-times.py --run ID           [--min-step SECONDS] [--repo OWNER/NAME] [--format jsonl|text]
+python toolbox/components/ci-job-times.py --workflow NAME    [--min-step SECONDS] [--repo OWNER/NAME] [--format jsonl|text]
 ```
 
 | Option | What it does |
@@ -31,7 +31,7 @@ python toolbox/ci-job-times.py --workflow NAME    [--min-step SECONDS] [--repo O
 Real output from a public repository:
 
 ```text
-$ python toolbox/ci-job-times.py --workflow Lint --repo owner/repo --format text
+$ python toolbox/components/ci-job-times.py --workflow Lint --repo owner/repo --format text
 run 48169857316: 2 job(s), slowest first
   2.8 min  lint  [ubuntu-latest]
       1.3 min  Ensure Go source and modules are up to date
@@ -41,7 +41,7 @@ run 48169857316: 2 job(s), slowest first
 ```
 
 ```text
-$ python toolbox/ci-job-times.py --workflow lint.yml --repo owner/repo --min-step 20
+$ python toolbox/components/ci-job-times.py --workflow lint.yml --repo owner/repo --min-step 20
 {"run": 48169857316, "job": "lint", "labels": ["ubuntu-latest"], "minutes": 2.8, "steps": [{"name": "Ensure Go source and modules are up to date", "minutes": 1.3}, {"name": "golangci-lint", "minutes": 0.5}, {"name": "Verify license generation", "minutes": 0.7}]}
 {"run": 48169857316, "job": "govulncheck", "labels": ["ubuntu-latest"], "minutes": 0.4, "steps": []}
 ```

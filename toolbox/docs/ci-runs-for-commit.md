@@ -16,8 +16,8 @@ in the list. Listing runs per workflow, latest first, gives the true picture.
 ## Usage
 
 ```text
-python toolbox/ci-runs-for-commit.py SHA [--all] [--repo OWNER/NAME] [--format jsonl|text]
-<records with a "head" field> | python toolbox/ci-runs-for-commit.py [--repo OWNER/NAME]
+python toolbox/components/ci-runs-for-commit.py SHA [--all] [--repo OWNER/NAME] [--format jsonl|text]
+<records with a "head" field> | python toolbox/components/ci-runs-for-commit.py [--repo OWNER/NAME]
 ```
 
 | Option | What it does |
@@ -36,7 +36,7 @@ Each record (the same shape every CI piece uses): `id`, `sha`, `workflow`, `work
 Real output from a public repository:
 
 ```text
-$ python toolbox/ci-runs-for-commit.py 2501ebef7da982c91056544cc5264193fc7913e0 --repo owner/repo --format text
+$ python toolbox/components/ci-runs-for-commit.py 2501ebef7da982c91056544cc5264193fc7913e0 --repo owner/repo --format text
 2501ebef7da9 Code Scanning: completed success (run 47973556010, attempt 2)
 2501ebef7da9 Lint: completed success (run 47973555940, attempt 2)
 2501ebef7da9 PR Triaging: completed startup_failure (run 48058725165, attempt 1)
@@ -47,7 +47,7 @@ $ python toolbox/ci-runs-for-commit.py 2501ebef7da982c91056544cc5264193fc7913e0 
 From a pull request number to its CI, in one line:
 
 ```sh
-python toolbox/pr-head.py 15288 --repo owner/repo | python toolbox/ci-runs-for-commit.py --repo owner/repo
+python toolbox/components/pr-head.py 15288 --repo owner/repo | python toolbox/components/ci-runs-for-commit.py --repo owner/repo
 ```
 
 ## What it touches

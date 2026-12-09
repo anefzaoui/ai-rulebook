@@ -12,7 +12,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 PYTHON=${PYTHON:-$(command -v python3 || command -v python)}
-run_piece() { name=$1; shift; "$PYTHON" "$HERE/$name.py" "$@"; }
+run_piece() { name=$1; shift; "$PYTHON" "$HERE/components/$name.py" "$@"; }
 
 APPLY=""
 if [ "${1:-}" = "--apply" ]; then APPLY="--apply"; shift; fi

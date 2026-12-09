@@ -105,6 +105,10 @@ running or locked; do not build without a slot.
 ## Tools
 
 From the [toolbox](../../toolbox/README.md):
+- bringing a branch up to date with the base: [pr-sync](../../toolbox/docs/pr-sync.md) (keeps both
+  sides only in append-only files, refuses any other conflict; a dry run first);
+- step 4: [regenerate-after-merge](../../toolbox/docs/regenerate-after-merge.md) for generated files,
+  with the generators the brief's config names (it runs them only when they are the base's copy);
 - step 5: [keep-both-sides](../../toolbox/docs/keep-both-sides.md) for changelog and roadmap
   conflicts (a dry run first; `--apply` writes only the agent's own checkout);
 - before each push: the [pre-push](../../toolbox/recipes/pre-push.md) recipe;
