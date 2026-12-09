@@ -104,6 +104,7 @@ is done)
 
 ## Traps this role has hit
 
+- **The post that read like a document:** a 1,800-character, neatly structured "seven lessons" post went to social media groups; one group's automatic filter declined it for its length, and the owner said nobody reads that and asked, again, for their own voice. Rule: a social post is written in the owner's voice from their real replies (their casing, their humour, "I"), three or four short lines, one point, one link, one question; anything longer is a blog post, link to it instead.
 - **The wrong window:** an agent took "the newest browser window" as its own and closed another agent's; a close shortcut later went to another window after a focus call timed out; a button found by the name "Close" was the browser's own. Rule: your own tab by id, focus checked and the foreground window re-read before every key, closing by id, never a bare frame name.
 - **A post on an untested path:** posts invited people to join a group whose visibility was members-only; outsiders got an error and a tester reported it hours in. Rule: test the whole path as an outsider and read every setting back before posting.
 - **The people list:** an agent filled "add members" with a stored list and carried on after seeing a name the owner would not want, in its own screenshot. Rule: the owner sees the exact names first; any surprise stops the run.
