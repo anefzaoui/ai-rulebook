@@ -14,8 +14,9 @@ They fit together like bricks: small ones make bigger ones.
 - **Recipes** ([recipes/](recipes/)) are short `sh` scripts that chain components for one job that
   takes seconds or minutes: "merge this pull request at the reviewed commit, once CI is green".
 - **Flows** ([flows/](flows/)) are whole processes that wait, keep state in files and can run for
-  hours: a merge queue, a merge train, a nightly sweep. They are built from recipes and components,
-  log one JSON line per event, and can be paused or stopped without losing their place.
+  hours: a merge queue, a merge train, a stack of pull requests, a watch on the main branch. They are
+  built from recipes and components, log one JSON line per event, and can be paused or stopped
+  without losing their place.
 
 Two rules hold for all of them:
 
@@ -70,12 +71,14 @@ does with `--apply`; "read-only" pieces change nothing at all.
 | [pr-files](docs/pr-files.md) | The files a pull request (or a git range) changes, with lines added and deleted. | a PR number, or `--git RANGE` | one record per file | read-only |
 | [files-by-kind](docs/files-by-kind.md) | Sorts changed files by kind (code, tests, CI, translations, generated, ...) and the check each needs. | file records (stdin) | records with a kind; text: a summary | read-only |
 | [pr-head](docs/pr-head.md) | The facts a merge depends on: state, draft, head, base, mergeable. | PR numbers, or records | one record per PR | read-only |
+| [pr-retarget](docs/pr-retarget.md) | Points a pull request at another base branch, optionally only if it is still on the one you expect. | a PR number, `--base` | one record | `--apply`: changes the base |
 | [heads-moved](docs/heads-moved.md) | Which pull requests are no longer at the commit that was reviewed? | pins: `NUMBER SHA` lines | one record per pin, `moved` | read-only |
 | [pr-wait-state](docs/pr-wait-state.md) | Waits until a pull request is merged, closed, or no longer open. | a PR number, `--until` | its final state | read-only |
 | [issues-since](docs/issues-since.md) | Every issue and pull request opened after a number, oldest first, never a search. | `--after N` | one record per item | read-only |
 | [ci-runs-for-commit](docs/ci-runs-for-commit.md) | The GitHub Actions runs of one commit, the latest of each workflow. | a commit SHA | run records | read-only |
 | [ci-verdict](docs/ci-verdict.md) | Green, red, pending or none, with allowed failures and their reasons. | run records (stdin) | one verdict record | read-only |
 | [ci-wait](docs/ci-wait.md) | Waits until a commit's CI is decided; green only when seen twice. | a commit SHA | the verdict | read-only |
+| [ci-first-red](docs/ci-first-red.md) | Is a branch's CI red, since which run, and which pull request merged just before it? | `--branch` | one record per workflow | read-only |
 | [ci-failed-jobs](docs/ci-failed-jobs.md) | The jobs that failed, and the steps they failed in. | run records, or `--run ID` | job records | read-only |
 | [ci-log-errors](docs/ci-log-errors.md) | The error lines of a job's log, without the rest. | job records, or `--job ID` | jobs with their error lines | read-only |
 | [ci-is-infra](docs/ci-is-infra.md) | Does a failure look like a broken runner or network, or like a real failure? | jobs with error lines (stdin) | jobs with a verdict | read-only |
@@ -96,6 +99,8 @@ does with `--apply`; "read-only" pieces change nothing at all.
 | [pr-sync](docs/pr-sync.md) | Merges the main branch into a pull request's branch in a worktree; keeps both sides only in append-only files, refuses other conflicts. | `--worktree DIR`, `--base` | one record | `--apply`: a merge commit in the worktree |
 | [regenerate-after-merge](docs/regenerate-after-merge.md) | Runs a project's own generators after a merge, only when they are the base branch's copy, and stages what they wrote. | `--worktree DIR`, a config | one record per generator | `--apply`: runs them, stages files |
 | [keep-both-sides](docs/keep-both-sides.md) | Resolves conflicts in append-only files (changelogs, roadmaps) by keeping both sides. | files with conflict markers | a line per file | `--apply`: writes the files |
+| [check-in-tree](docs/check-in-tree.md) | Runs a project's own check on a commit, in a temporary worktree, with the base branch's copy of the check. | a commit, a command or config | one record | a temporary worktree (removed) |
+| [lockfile-changes](docs/lockfile-changes.md) | What moved in the lock files between two commits, package by package; a changelog line. | two commits | one record per package, or a line | read-only |
 | [scan-for-secrets](docs/scan-for-secrets.md) | Finds likely secrets and private words; never prints them. | files, `--git-files` or `--diff RANGE` | one record per finding | read-only |
 | [scan-control-chars](docs/scan-control-chars.md) | Finds invisible characters that change what text means or how it shows. | files, `--git-files` or `--diff RANGE` | one record per finding | read-only |
 | [comment-lure-scan](docs/comment-lure-scan.md) | Flags comments that ask readers to paste and run a download-and-run command; reports only. | `--issue N`, `--since TIME` or `--file` | one record per flagged comment | read-only |
@@ -123,6 +128,8 @@ arguments and `REPO=owner/name`-style settings.
 | [merge-pinned](recipes/merge-pinned.md) | Merges one pull request at the reviewed commit, after CI is green on it, and posts its stamp. | a PR number, a SHA, a stamp file | text, step by step | `--apply`: merges, comments |
 | [cancel-stale](recipes/cancel-stale.md) | Cancels the unfinished CI runs nobody needs any more. | the repository | the runs, then what was cancelled | `--apply`: cancels |
 | [ci-triage](recipes/ci-triage.md) | Why is CI red: the verdict, each failed job's error lines, infrastructure or real. | a commit SHA | text | read-only |
+| [ci-clog-clear](recipes/ci-clog-clear.md) | How clogged the runners are (queued, running), the runs of merged or closed pull requests and of replaced heads, cancelled with `--apply`; never the main branch. | the repository | counts, then what it cancels | `--apply`: cancels |
+| [dependency-bump-intake](recipes/dependency-bump-intake.md) | For a dependency bump: everything that moved in its lock files, your platform check on its head, a changelog line. | a PR number, a check config | text, step by step | a temporary worktree (removed) |
 | [pre-push](recipes/pre-push.md) | Scans what a branch adds for secrets, private words and invisible characters. | a git range (default `origin/main...HEAD`) | findings, or nothing | read-only |
 | [fix-and-merge](recipes/fix-and-merge.md) | Pushes a maintainer's fixes onto a contributor's branch (if allowed), comments what changed and why, queues it for the merge line. | a PR number, a worktree, a comment file, the queue file | text, step by step | `--apply`: pushes, comments, the queue file |
 
@@ -133,11 +140,15 @@ In [flows/](flows/), each a Python driver with its page beside it. They log one 
 
 | Flow | What it does | Inputs | Outputs | Changes |
 |---|---|---|---|---|
-| [merge-line](flows/merge-line.md) | A merge queue: one merge at a time through merge-pinned, a hold file that pauses it, an exit when idle. | queue, done and stamp files | one event per line | `--apply`: merges, comments, the lock, the done file |
+| [merge-line](flows/merge-line.md) | A merge queue: one merge at a time through merge-pinned, a hold file that pauses it, an exit when idle; with `--sync`, brings each pull request up to date with main first (sync, regenerate, push, CI on the new head). | queue, done and stamp files; a sync config | one event per line | `--apply`: merges, comments, the lock, the done file; with `--sync`, sync commits pushed |
 | [merge-train](flows/merge-train.md) | Holds the merge line, builds a train, runs an optional pre-check in the train's tree, one CI run, merges each car at its head; keeps the hold for a person when a step fails. | PR numbers or the line's queue, stamps | one event per line, the train record | `--apply`: the hold and lock, the train branch, merges, comments |
 | [nightly-sweep](flows/nightly-sweep.md) | Everything new since the last handled number, lure comments, reviewed pull requests whose heads moved, in a dated report. | a state file, pins (optional) | events; a Markdown report | `--apply`: writes the report and the state |
 | [outside-pr-intake](flows/outside-pr-intake.md) | A contributor's pull request: its shape, the review checks it triggers (from the default branch), the pinned head; after the review, CI approved for that commit only, the verdict, a stamp draft. Never merges. | a PR number, a checks map; later `--approve-reviewed SHA` | events; a checklist, the pinned head, a stamp draft | `--apply`: those files; approves CI runs of the reviewed commit |
 | [translation-catalog-sync](flows/translation-catalog-sync.md) | After a merge: regenerates the catalogs with the base's own generator, lists new untranslated texts per language, puts back catalogs whose protected rows changed. | a worktree, a config | one event per line | `--apply`: runs generators, stages catalogs, restores protected ones |
+| [stacked-merge](flows/stacked-merge.md) | Merges a stack of pull requests bottom first at their pinned heads; each next one gets a merge commit of main plus its own change, never a force-push. | `NUMBER@SHA ...`, stamps | one event per line | `--apply`: the lock, merges, retargets, pushes, comments |
+| [main-red](flows/main-red.md) | When the main branch's CI is red: the first red run, the pull request before it, the failing jobs and their errors; holds the merge line. | the merge line's hold file | events | `--apply`: the hold file only |
+| [infra-rerun](flows/infra-rerun.md) | Reruns a failed run once, only when every failed job looks like infrastructure, and writes it down; a real failure is never rerun. | `--run ID` or `--sha` | events; the rerun log | `--apply`: reruns, the log |
+| [flaky-test-hunt](flows/flaky-test-hunt.md) | Runs one test command many times and measures its failure rate, keeping each failing run's output. | a command, `--runs` or `--time-limit` | events; a JSON Lines file | `--apply`: runs it, the file |
 
 ## Exit codes
 

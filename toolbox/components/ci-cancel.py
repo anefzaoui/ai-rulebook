@@ -76,6 +76,8 @@ def main():
             print(f"would cancel {label}{reason}")
     if planned and not args.apply:
         print(f"{planned} run(s) would be cancelled. Add --apply to cancel them.")
+    if not planned:
+        print("nothing to cancel")   # said out loud: silence is not an answer
     return common.OK
 
 

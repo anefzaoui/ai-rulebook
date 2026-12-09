@@ -15,7 +15,10 @@ the base went red for an hour. Another time a merge line stopped at the first re
 the queue sat for a night. And a line that never ends holds its lock forever, so nothing else can
 merge. This flow gives the queue one owner at a time (a lock), reads the queue from a data file,
 goes on past a refusal after saying so, can be paused without killing it, and exits when there is
-nothing left to do.
+nothing left to do. Later, many pull requests in the queue were behind the main branch, with their
+generated translation files out of date; syncing each one by hand, in the middle of the line, was
+the step most often forgotten or done on the wrong branch. The sync step does it the same way each
+time.
 
 ## What it runs
 
@@ -34,13 +37,59 @@ nothing left to do.
 Without `--apply`, it runs merge-pinned's dry run on the first entry only, takes no lock and writes
 nothing.
 
+## The sync step (`--sync CONFIG`)
+
+Off unless you give a config. Before merging an entry that is still at its pin, the line checks
+whether the pull request already contains the main branch (`git merge-base --is-ancestor`, after a
+fetch). If it does: `sync-not-needed`, and the entry is merged at its pin as usual. If it is behind
+(or conflicting):
+
+1. [pr-sync](../docs/pr-sync.md) merges the main branch into it, in a temporary worktree of its pin.
+   Append-only files (a changelog, a roadmap, and the patterns in `keep_both`) keep both sides; any
+   other conflict stops this entry (`sync-refused`, with the files), and the line goes on.
+2. [regenerate-after-merge](../docs/regenerate-after-merge.md) runs the project's generators (only
+   their base branch's copy), and what they wrote is committed. Generated files that conflict can be
+   listed in `keep_both` too: the generator then rewrites them.
+3. [pr-push-fixes](../docs/pr-push-fixes.md) pushes the result to the pull request's branch: in its
+   own repository, or in its fork when the fork lets maintainers edit (otherwise `sync-refused`).
+   Never forced: the push only adds commits on top of the pin, and a push git rejects (the branch
+   moved meanwhile) stops this entry, not the line.
+4. The line waits until GitHub shows the new head (`synced`), then merge-pinned waits for CI on that
+   new head and merges at it. The events name the new head; the done file keeps the queue's line.
+
+What is merged is the reviewed pin plus a merge of the main branch and regenerated files, nothing
+else. The temporary worktree and its branch are removed in every case. In a dry run the sync merge
+is made in the temporary worktree and thrown away with it; regenerate-after-merge and pr-push-fixes
+run their dry runs on it (`sync-dry-run`: which files keep both sides, which generators would run,
+which commits would be pushed where). The fetch is the only change it makes.
+
+The config, a JSON file kept outside any branch:
+
+```json
+{"base": "origin/main",
+ "keep_both": ["credits.md", "locales/*.po"],
+ "regenerate_config": "regen.json",
+ "head_wait": 120}
+```
+
+| Key | What it is |
+|---|---|
+| `base` | What to merge in, `REMOTE/BRANCH` (default `origin/main`); fetched before each sync. The remote is also where same-repository branches are pushed. |
+| `keep_both` | More append-only patterns for pr-sync (optional). |
+| `regenerate_config` | regenerate-after-merge's config, a file you trust (optional), or |
+| `regenerate_config_from_base` | that config as the base branch has it (a path in the repository). |
+| `push_url` | Where to push, for every entry: a URL or a remote name (optional; default: each pull request's own repository or fork on GitHub, pr-push-fixes' default). |
+| `head_wait` | Seconds to wait for GitHub to show the pushed head (default 120). |
+
+With `--sync`, run the line inside a clean checkout of the repository: the worktrees are made from it.
+
 ## Usage
 
 ```text
 python toolbox/flows/merge-line.py --queue FILE --done FILE --stamps DIR [--hold FILE] [--log FILE]
     [--idle-exit SECONDS] [--poll SECONDS] [--lock-wait SECONDS] [--lock-dir DIR]
     [--repo OWNER/NAME] [--method squash|merge|rebase] [--allow-red-file FILE] [--ci-args TEXT]
-    [--shell PATH] [--apply]
+    [--shell PATH] [--sync CONFIG] [--apply]
 ```
 
 | Option | What it does |
@@ -56,9 +105,11 @@ python toolbox/flows/merge-line.py --queue FILE --done FILE --stamps DIR [--hold
 | `--lock-dir DIR` | The locks folder (default: lock-take's, in the system's temporary folder). |
 | `--repo`, `--method`, `--allow-red-file`, `--ci-args` | Passed to merge-pinned as `REPO`, `METHOD`, `ALLOW_RED` and `CI_ARGS`. |
 | `--shell PATH` | The POSIX shell that runs the recipe (default `sh`; on Windows, Git for Windows' one). |
+| `--sync CONFIG` | Turn the sync step on (see above). |
 
 Events, one JSON line each on standard output: `started`, `lock-taken`, `paused`, `resumed`,
-`merging`, `merged`, `not-merged`, `skipped`, `idle-exit`, `lock-released`, `lock-busy`, `dry-run`.
+`merging`, `merged`, `not-merged`, `skipped`, `idle-exit`, `lock-released`, `lock-busy`, `dry-run`;
+with `--sync`: `sync-not-needed`, `synced`, `sync-refused`, `sync-dry-run`.
 Each has `time` (UTC), `flow` and `event`, and the entry's `number` and `head` where there is one.
 merge-pinned's own output goes to standard error.
 
@@ -93,12 +144,37 @@ $ python toolbox/flows/merge-line.py --queue empty-queue.txt --done queue.done -
 While a line runs, `touch line.hold` pauses it after the merge in progress, and `lock-status
 merge-line` in another terminal shows who holds the line and since when.
 
+A real dry run with `--sync`, on an open pull request that already contained the main branch (this
+repository has no CI, so merge-pinned's CI wait ends "none", exit code 3, and nothing is merged):
+
+```text
+$ cat sync.json
+{"base": "origin/main", "head_wait": 30}
+$ python toolbox/flows/merge-line.py --queue queue.txt --done queue.done --stamps stamps --repo owner/repo --sync sync.json --ci-args "--timeout 20 --interval 10 --settle 5"
+{"time": "2026-12-09T02:50:15Z", "flow": "merge-line", "event": "sync-not-needed", "number": 5, "head": "f31410f4dc278f1f46fd86b7fc24ea4f1589ce6c", "base_sha": "3fbac3313690d86017afd1000103f1b7e7f250f5"}
+1. Is #5 still at the reviewed commit?
+#5 open: still at its pin (pinned f31410f4dc27, now f31410f4dc27)
+2. Is the stamp ready to post? (checked before merging, so a bad stamp stops everything)
+3. Is CI green on that commit? (waits while it runs)
+ci-wait f31410f4dc27: none
+ci-wait f31410f4dc27: none
+NONE on f31410f4dc27
+{"time": "2026-12-09T02:50:27Z", "flow": "merge-line", "event": "dry-run", "number": 5, "head": "f31410f4dc278f1f46fd86b7fc24ea4f1589ce6c", "exit_code": 3, "note": "merge-pinned's dry run; nothing was merged or marked done"}
+```
+
+A pull request behind the main branch (a changelog conflict kept both ways, a generated catalogue
+regenerated, the push, the merge at the new head), a code conflict refused, a fork that refuses
+edits and a push git rejects run in the tests, with real git on temporary repositories.
+
 ## What it touches
 
 - Reads: the queue, done and stamp files; through merge-pinned, the pull requests and their CI.
 - Changes, only with `--apply`: the lock folder (taken, then released); the done file and the log
   (appended); through merge-pinned, merges and stamp comments.
 - Calls: lock-take, queue-next, lock-release, the merge-pinned recipe (`gh` through its pieces).
+- With `--sync`: also pr-head, pr-sync, regenerate-after-merge, pr-push-fixes and `git` (fetch, temporary
+  worktrees and branches, removed); changes, only with `--apply`, the pull requests' branches (sync
+  commits pushed on top), and in every mode the fetched remote-tracking branch.
 
 ## Exit codes
 

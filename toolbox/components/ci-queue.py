@@ -44,17 +44,22 @@ def unfinished_runs(repo):
     return runs
 
 
+def count_by_status(runs):
+    """"3 in_progress, 9 queued": how many runs wait for a runner and how many hold one."""
+    statuses = {}
+    for run in runs:
+        statuses[run["status"]] = statuses.get(run["status"], 0) + 1
+    return ", ".join(f"{count} {status}" for status, count in sorted(statuses.items()))
+
+
 def print_by_branch(runs):
     by_branch = {}
     for run in runs:
         by_branch.setdefault(run["branch"] or "(no branch)", []).append(run)
-    print(f"{len(runs)} unfinished run(s) on {len(by_branch)} branch(es)")
+    totals = f": {count_by_status(runs)}" if runs else ""
+    print(f"{len(runs)} unfinished run(s) on {len(by_branch)} branch(es){totals}")
     for branch, branch_runs in sorted(by_branch.items(), key=lambda item: -len(item[1])):
-        statuses = {}
-        for run in branch_runs:
-            statuses[run["status"]] = statuses.get(run["status"], 0) + 1
-        summary = ", ".join(f"{count} {status}" for status, count in sorted(statuses.items()))
-        print(f"  {branch}: {summary}; runs {' '.join(str(run['id']) for run in branch_runs)}")
+        print(f"  {branch}: {count_by_status(branch_runs)}; runs {' '.join(str(run['id']) for run in branch_runs)}")
 
 
 def main():

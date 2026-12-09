@@ -22,8 +22,15 @@ class CiQueue(unittest.TestCase):
         fake = FakeRun(answers({"queued": [fake_run(3, "a" * 40, status="queued", conclusion=None, branch="x"),
                                            fake_run(5, "a" * 40, status="queued", conclusion=None, branch="x")]}))
         code, out, _ = run_main(piece, ["--repo", "owner/repo", "--format", "text"], fake)
-        self.assertIn("2 unfinished run(s) on 1 branch(es)", out)
+        self.assertIn("2 unfinished run(s) on 1 branch(es): 2 queued", out)
         self.assertIn("x: 2 queued; runs 3 5", out)
+
+    def test_text_counts_waiting_and_running_runs(self):
+        fake = FakeRun(answers({"queued": [fake_run(3, "a" * 40, status="queued", conclusion=None, branch="x")],
+                                "in_progress": [fake_run(4, "b" * 40, status="in_progress", conclusion=None, branch="y"),
+                                                fake_run(5, "c" * 40, status="in_progress", conclusion=None, branch="y")]}))
+        code, out, _ = run_main(piece, ["--repo", "owner/repo", "--format", "text"], fake)
+        self.assertEqual(out.splitlines()[0], "3 unfinished run(s) on 2 branch(es): 2 in_progress, 1 queued")
 
 
 if __name__ == "__main__":
