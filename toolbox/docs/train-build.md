@@ -20,7 +20,7 @@ nothing else.
 Run it inside a clean checkout of the repository, whose `origin` is the GitHub repository.
 
 ```text
-python toolbox/train-build.py NUMBER[@SHA] ... --branch NAME [--base NAME] [--keep-both PATTERN ...] [--apply] [--repo OWNER/NAME]
+python toolbox/components/train-build.py NUMBER[@SHA] ... --branch NAME [--base NAME] [--keep-both PATTERN ...] [--apply] [--repo OWNER/NAME]
 ```
 
 | Option | What it does |
@@ -53,7 +53,7 @@ only true list of what the train holds. Progress goes to standard error.
 Real dry run in a clone of a public repository (nothing was pushed):
 
 ```text
-$ python toolbox/train-build.py 15294 15288@1234567 --branch demo-train --base trunk --repo owner/repo
+$ python toolbox/components/train-build.py 15294 15288@1234567 --branch demo-train --base trunk --repo owner/repo
 #15294: in
 #15288: OUT, head moved from the pin 1234567 to 2501ebef7da9
 train 4f15f955e147 holds [15294]; would push to demo-train

@@ -14,7 +14,7 @@ is the listing; [ci-stale-runs](ci-stale-runs.md) picks what to cancel from it.
 ## Usage
 
 ```text
-python toolbox/ci-queue.py [--repo OWNER/NAME] [--format jsonl|text]
+python toolbox/components/ci-queue.py [--repo OWNER/NAME] [--format jsonl|text]
 ```
 
 | Option | What it does |
@@ -30,7 +30,7 @@ one query; a run that changes status between two queries is listed once.
 Real output from a public repository (branch names replaced):
 
 ```text
-$ python toolbox/ci-queue.py --repo owner/repo --format text
+$ python toolbox/components/ci-queue.py --repo owner/repo --format text
 3 unfinished run(s) on 3 branch(es)
   topic-c: 1 queued; runs 47899713451
   topic-b: 1 queued; runs 47899713679
@@ -40,7 +40,7 @@ $ python toolbox/ci-queue.py --repo owner/repo --format text
 What to do with it: see the [cancel-stale recipe](../recipes/cancel-stale.md).
 
 ```sh
-python toolbox/ci-queue.py | python toolbox/ci-stale-runs.py | python toolbox/ci-cancel.py
+python toolbox/components/ci-queue.py | python toolbox/components/ci-stale-runs.py | python toolbox/components/ci-cancel.py
 ```
 
 ## What it touches

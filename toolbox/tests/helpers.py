@@ -1,7 +1,9 @@
-"""Shared test helpers: load a piece by its file name, and fake `git` / `gh` without any network.
+"""Shared test helpers: load a component or a flow by its file name, and fake `git` / `gh` without
+any network.
 
 Pieces have hyphens in their names (pr-files.py), so they cannot be imported with `import`.
-load_piece() loads one from its path instead, the way Python itself would run it.
+load_piece() loads a component from toolbox/components/ by its path instead, the way Python itself
+would run it; load_flow() does the same for a flow in toolbox/flows/.
 
 FakeRun stands in for lib.common.run: it answers each command from a table of canned outputs and
 remembers every command it was asked to run, so a test can check what a piece would have called.
@@ -15,18 +17,25 @@ import sys
 from unittest import mock
 
 TOOLBOX = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, TOOLBOX)
+COMPONENTS = os.path.join(TOOLBOX, "components")
+FLOWS = os.path.join(TOOLBOX, "flows")
+sys.path.insert(0, COMPONENTS)  # lib/ lives next to the components
 
 from lib import common  # noqa: E402
 
 
-def load_piece(name):
-    """Load toolbox/<name>.py as a module named after it (hyphens become underscores)."""
-    path = os.path.join(TOOLBOX, name + ".py")
+def load_piece(name, folder=COMPONENTS):
+    """Load toolbox/components/<name>.py as a module named after it (hyphens become underscores)."""
+    path = os.path.join(folder, name + ".py")
     spec = importlib.util.spec_from_file_location(name.replace("-", "_"), path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def load_flow(name):
+    """Load toolbox/flows/<name>.py the same way."""
+    return load_piece(name, FLOWS)
 
 
 class FakeRun:
@@ -41,7 +50,7 @@ class FakeRun:
         self.answers = {tuple(key): value for key, value in answers.items()}
         self.calls = []
 
-    def __call__(self, argv, stdin_text=None, allowed_codes=(0,)):
+    def __call__(self, argv, stdin_text=None, allowed_codes=(0,), cwd=None):
         self.calls.append(list(argv))
         best = None
         for key in self.answers:
@@ -174,8 +183,8 @@ class GitPassThrough(FakeRun):
         super().__init__(answers)
         self.real_run = real_run
 
-    def __call__(self, argv, stdin_text=None, allowed_codes=(0,)):
+    def __call__(self, argv, stdin_text=None, allowed_codes=(0,), cwd=None):
         if argv[0] == "git":
             self.calls.append(list(argv))
-            return self.real_run(argv, stdin_text, allowed_codes)
+            return self.real_run(argv, stdin_text, allowed_codes, cwd=cwd)
         return super().__call__(argv, stdin_text, allowed_codes)

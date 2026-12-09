@@ -16,8 +16,8 @@ a looping agent can slip past it.
 ## Usage
 
 ```text
-python toolbox/ci-rerun-once.py --run ID [--run ID ...] [--apply] [--repo OWNER/NAME]
-<records with a "run" or "id" field> | python toolbox/ci-rerun-once.py [--apply] [--repo OWNER/NAME]
+python toolbox/components/ci-rerun-once.py --run ID [--run ID ...] [--apply] [--repo OWNER/NAME]
+<records with a "run" or "id" field> | python toolbox/components/ci-rerun-once.py [--apply] [--repo OWNER/NAME]
 ```
 
 | Option | What it does |
@@ -37,11 +37,11 @@ infrastructure rerun of `<job>`, because `<reason>`".
 Real dry runs against a public repository (nothing was rerun):
 
 ```text
-$ python toolbox/ci-rerun-once.py --run 47969211039 --repo owner/repo
+$ python toolbox/components/ci-rerun-once.py --run 47969211039 --repo owner/repo
 run 47969211039 (Unit and Integration Tests): would rerun its failed jobs (attempt 2). Add --apply to do it.
 $ echo $?
 0
-$ python toolbox/ci-rerun-once.py --run 47973555940 --repo owner/repo
+$ python toolbox/components/ci-rerun-once.py --run 47973555940 --repo owner/repo
 run 47973555940 (Lint): refused, it did not fail (success)
 $ echo $?
 1

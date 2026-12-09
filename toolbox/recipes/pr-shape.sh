@@ -12,7 +12,7 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 PYTHON=${PYTHON:-$(command -v python3 || command -v python)}
 
 # Run one piece of the toolbox by name, with the rest of the arguments.
-run_piece() { name=$1; shift; "$PYTHON" "$HERE/$name.py" "$@"; }
+run_piece() { name=$1; shift; "$PYTHON" "$HERE/components/$name.py" "$@"; }
 
 run_piece pr-files "$@" ${REPO:+--repo "$REPO"} |
     run_piece files-by-kind --format text --repo-root . ${KINDS:+--config "$KINDS"}

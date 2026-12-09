@@ -14,7 +14,7 @@ memory and compare, so nobody has to read the merge commit's diff to find out.
 ## Usage
 
 ```text
-python toolbox/merge-commit-is-clean.py COMMIT [--format jsonl|text]
+python toolbox/components/merge-commit-is-clean.py COMMIT [--format jsonl|text]
 ```
 
 Run it in a checkout that has the commit (fetch first). `COMMIT` is anything git understands: a SHA,
@@ -29,7 +29,7 @@ look. `files` also lists any change made beyond the merge.
 Real output, on a merge commit of a public repository's main branch:
 
 ```text
-$ python toolbox/merge-commit-is-clean.py 73e7b01ed --format text
+$ python toolbox/components/merge-commit-is-clean.py 73e7b01ed --format text
 CLEAN: 73e7b01ed is exactly the merge of eeff197f045c and 151cd6f54c6a
 ```
 

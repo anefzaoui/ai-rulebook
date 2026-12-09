@@ -16,7 +16,7 @@ on is still true.
 ## Usage
 
 ```text
-python toolbox/train-holds.py [TRAIN_RECORD] [--repo OWNER/NAME] [--format jsonl|text]
+python toolbox/components/train-holds.py [TRAIN_RECORD] [--repo OWNER/NAME] [--format jsonl|text]
 ```
 
 | Option | What it does |
@@ -41,7 +41,7 @@ A real run of the piece with GitHub's answers faked as in the tests: the train h
 #2's author pushed after the train was built.
 
 ```text
-$ python toolbox/train-holds.py train.jsonl --repo owner/repo --format text
+$ python toolbox/components/train-holds.py train.jsonl --repo owner/repo --format text
 #2: left out, its head moved to cccccccccccc after the train was built
 1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa tttttttttttttttttttttttttttttttttttttttt
 $ echo $?
@@ -71,5 +71,5 @@ never pushed.
 ## Limits
 
 - It says "the train tested this head". It does not wait for the train's CI: run
-  [ci-wait](ci-wait.md) on the train head first (the [merge-train recipe](../recipes/merge-train.md)
+  [ci-wait](ci-wait.md) on the train head first (the [merge-train flow](../flows/merge-train.md)
   does).

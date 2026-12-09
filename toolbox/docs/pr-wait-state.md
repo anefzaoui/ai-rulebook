@@ -15,7 +15,7 @@ next command (`&& merge B`) runs only then.
 ## Usage
 
 ```text
-python toolbox/pr-wait-state.py NUMBER [--until merged|closed|not-open] [--interval SECONDS] [--timeout SECONDS] [--repo OWNER/NAME]
+python toolbox/components/pr-wait-state.py NUMBER [--until merged|closed|not-open] [--interval SECONDS] [--timeout SECONDS] [--repo OWNER/NAME]
 ```
 
 | Option | What it does |
@@ -32,14 +32,14 @@ When it stops, it prints `{"number", "state", "head"}`.
 Real output for a public pull request that is already merged:
 
 ```text
-$ python toolbox/pr-wait-state.py 15276 --repo owner/repo --until merged
+$ python toolbox/components/pr-wait-state.py 15276 --repo owner/repo --until merged
 {"number": 15276, "state": "merged", "head": "151cd6f54c6a4f81944b4dc71f6379ebea554c8e"}
 ```
 
 A chain:
 
 ```sh
-python toolbox/pr-wait-state.py 121 --until merged && recipes/merge-pinned.sh --apply 122 <sha> stamp-122.md
+python toolbox/components/pr-wait-state.py 121 --until merged && toolbox/recipes/merge-pinned.sh --apply 122 <sha> stamp-122.md
 ```
 
 ## What it touches
@@ -54,4 +54,4 @@ reverse), `2` bad command line, `3` still open when the time ran out, `4` `gh` f
 ## Limits
 
 - One pull request per call. For an ordered list, use a queue and the
-  [merge-line recipe](../recipes/merge-line.md).
+  [merge-line flow](../flows/merge-line.md).

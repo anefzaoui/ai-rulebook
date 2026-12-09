@@ -2,7 +2,7 @@
 
 Every piece imports this file, so it stays small enough to read in a few minutes. It does five things:
 
-1. Runs `git`, `gh` and other pieces of the toolbox with a list of arguments (never through a
+1. Runs `git`, `gh` and other components of the toolbox with a list of arguments (never through a
    shell), and turns a failure into a clear message instead of a stack trace.
 2. Reads and writes JSON Lines: one JSON object per line. That is how pieces talk to each other
    through pipes, for example `pr-files.py 123 | files-by-kind.py`.
@@ -34,15 +34,16 @@ class ToolError(Exception):
     """A failure we can explain in one line (a command failed, input was not JSON, ...)."""
 
 
-def run(argv, stdin_text=None, allowed_codes=(0,)):
+def run(argv, stdin_text=None, allowed_codes=(0,), cwd=None):
     """Run a command given as a list (no shell), return its standard output as text.
 
     Raises ToolError with the command's own error message when its exit code is not one of
     `allowed_codes` (some git commands answer "no" with exit code 1, which is not a failure).
+    `cwd` is the folder the command runs in (default: the current one).
     Tests replace this function with a fake, so no piece ever needs the network in a test.
     """
     try:
-        done = subprocess.run(argv, input=stdin_text, capture_output=True, text=True,
+        done = subprocess.run(argv, input=stdin_text, capture_output=True, text=True, cwd=cwd,
                               encoding="utf-8", errors="replace", check=False)
     except FileNotFoundError:
         raise ToolError(f"'{argv[0]}' was not found: is it installed and on PATH?")
@@ -54,7 +55,7 @@ def run(argv, stdin_text=None, allowed_codes=(0,)):
 
 
 def run_piece(name, args, stdin_text=None):
-    """Run another piece of the toolbox (toolbox/<name>.py) with this same Python.
+    """Run a component of the toolbox (toolbox/components/<name>.py) with this same Python.
 
     Returns (exit code, standard output). A piece's "no" or "not yet" answer is an exit code, not
     an error, so this does not raise on a non-zero code; it raises only if the piece itself failed.

@@ -18,7 +18,7 @@ Why
 Usage
   queue-next.py queue.txt --done queue.done
   queue-next.py queue.txt --done queue.done | pr-head.py
-  echo "123 <sha>" >> queue.done            mark it handled (the merge-line recipe does this)
+  echo "123 <sha>" >> queue.done            mark it handled (the merge-line flow does this)
 
 Reads: the two files. Changes nothing. Calls: nothing. No network.
 Exit codes: 0 printed the next entry, 1 the queue is finished, 2 bad command line, 4 a line could not

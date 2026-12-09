@@ -16,7 +16,7 @@ and stays, so the checks happen before it is posted, by script.
 ## Usage
 
 ```text
-python toolbox/comment-stamp.py NUMBER --stamp FILE [--merged-at SHA] [--note TEXT] [--apply] [--repo OWNER/NAME]
+python toolbox/components/comment-stamp.py NUMBER --stamp FILE [--merged-at SHA] [--note TEXT] [--apply] [--repo OWNER/NAME]
 ```
 
 | Option | What it does |
@@ -38,7 +38,7 @@ pull request's own description.
 Real dry run (step 5 of the merge-pinned recipe, against a public repository):
 
 ```text
-$ python toolbox/comment-stamp.py 15294 --stamp stamp-15294.md --merged-at d43363f1b4a2b52cfd3e808bf922d883910c8eda --repo owner/repo
+$ python toolbox/components/comment-stamp.py 15294 --stamp stamp-15294.md --merged-at d43363f1b4a2b52cfd3e808bf922d883910c8eda --repo owner/repo
 #15294: would post this comment (add --apply to post it):
 ---
 Merged at d43363f1b4a2.

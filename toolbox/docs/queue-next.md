@@ -14,7 +14,7 @@ freely and a loop reads, one entry at a time.
 ## Usage
 
 ```text
-python toolbox/queue-next.py QUEUE_FILE --done DONE_FILE [--format jsonl|text]
+python toolbox/components/queue-next.py QUEUE_FILE --done DONE_FILE [--format jsonl|text]
 ```
 
 | Option | What it does |
@@ -26,7 +26,7 @@ python toolbox/queue-next.py QUEUE_FILE --done DONE_FILE [--format jsonl|text]
 Both files are read again at every call: append to the queue while a merge line runs. A pull request
 that comes back with a new head is a new entry (its old line in the done file does not match it).
 Mark an entry done by appending its line to the done file; the
-[merge-line recipe](../recipes/merge-line.md) does that.
+[merge-line flow](../flows/merge-line.md) does that.
 
 ## Examples
 
@@ -37,7 +37,7 @@ $ cat queue.txt
 # merge order
 15294 d43363f1b4a2b52cfd3e808bf922d883910c8eda
 15288 2501ebef7da982c91056544cc5264193fc7913e0
-$ python toolbox/queue-next.py queue.txt --done queue.done
+$ python toolbox/components/queue-next.py queue.txt --done queue.done
 {"number": 15294, "head": "d43363f1b4a2b52cfd3e808bf922d883910c8eda"}
 ```
 

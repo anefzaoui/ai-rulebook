@@ -27,7 +27,7 @@ holder's random id, note, host, process id and the time it was taken. Names are 
 ## lock-take
 
 ```text
-python toolbox/lock-take.py NAME [--note TEXT] [--wait SECONDS] [--stale-after SECONDS --break-stale] [--dir FOLDER] [--format jsonl|text] [--apply]
+python toolbox/components/lock-take.py NAME [--note TEXT] [--wait SECONDS] [--stale-after SECONDS --break-stale] [--dir FOLDER] [--format jsonl|text] [--apply]
 ```
 
 | Option | What it does |
@@ -44,7 +44,7 @@ when `--wait` ran out, `4` the locks folder cannot be written or the name is not
 ## lock-release
 
 ```text
-python toolbox/lock-release.py NAME --id ID [--dir FOLDER] [--apply]
+python toolbox/components/lock-release.py NAME --id ID [--dir FOLDER] [--apply]
 ```
 
 Removes the lock only if its owner file carries your id, and only if the folder holds nothing but
@@ -57,7 +57,7 @@ made), `2` bad command line, `4` the folder could not be removed.
 ## lock-status
 
 ```text
-python toolbox/lock-status.py [NAME] [--stale-after SECONDS] [--dir FOLDER] [--format jsonl|text]
+python toolbox/components/lock-status.py [NAME] [--stale-after SECONDS] [--dir FOLDER] [--format jsonl|text]
 ```
 
 Lists who holds which lock, since how long, and why; with `--stale-after`, whether each is older
@@ -70,28 +70,28 @@ Real run, in a locks folder made for this page (the host name is replaced, and t
 `/` as on Linux and macOS):
 
 ```text
-$ python toolbox/lock-take.py screen --note "checking the settings window" --dir demo/locks
+$ python toolbox/components/lock-take.py screen --note "checking the settings window" --dir demo/locks
 would take lock 'screen' at demo/locks/screen.lock (now: free). Add --apply to take it.
-$ ID=$(python toolbox/lock-take.py screen --note "checking the settings window" --dir demo/locks --apply --format text)
-$ python toolbox/lock-take.py screen --dir demo/locks --apply
+$ ID=$(python toolbox/components/lock-take.py screen --note "checking the settings window" --dir demo/locks --apply --format text)
+$ python toolbox/components/lock-take.py screen --dir demo/locks --apply
 lock 'screen' held by build-box pid 11856 for 0 s: checking the settings window
 $ echo $?
 1
-$ python toolbox/lock-status.py --dir demo/locks --format text
+$ python toolbox/components/lock-status.py --dir demo/locks --format text
 screen: held by build-box pid 11856 for 0 s: checking the settings window
-$ python toolbox/lock-release.py screen --id wrong-id --dir demo/locks --apply
+$ python toolbox/components/lock-release.py screen --id wrong-id --dir demo/locks --apply
 lock 'screen': refused, the id does not match: it is held by build-box pid 11856
-$ python toolbox/lock-release.py screen --id "$ID" --dir demo/locks --apply
+$ python toolbox/components/lock-release.py screen --id "$ID" --dir demo/locks --apply
 released lock 'screen'
-$ python toolbox/lock-status.py --dir demo/locks --format text
+$ python toolbox/components/lock-status.py --dir demo/locks --format text
 no locks in demo/locks
 ```
 
 In a shell script:
 
 ```sh
-LOCK_ID=$(python toolbox/lock-take.py merge-line --wait 3600 --note "merge line" --format text --apply) || exit 1
-trap 'python toolbox/lock-release.py merge-line --id "$LOCK_ID" --apply' EXIT
+LOCK_ID=$(python toolbox/components/lock-take.py merge-line --wait 3600 --note "merge line" --format text --apply) || exit 1
+trap 'python toolbox/components/lock-release.py merge-line --id "$LOCK_ID" --apply' EXIT
 ```
 
 ## What they touch

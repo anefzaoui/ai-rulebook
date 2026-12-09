@@ -17,9 +17,9 @@ kind. The value itself is never printed, shortened, masked or hashed.
 ## Usage
 
 ```text
-python toolbox/scan-for-secrets.py --diff RANGE      [--words FILE] [--format jsonl|text]
-python toolbox/scan-for-secrets.py --git-files       [--words FILE] [--format jsonl|text]
-python toolbox/scan-for-secrets.py PATH [PATH ...]   [--words FILE] [--format jsonl|text]
+python toolbox/components/scan-for-secrets.py --diff RANGE      [--words FILE] [--format jsonl|text]
+python toolbox/components/scan-for-secrets.py --git-files       [--words FILE] [--format jsonl|text]
+python toolbox/components/scan-for-secrets.py PATH [PATH ...]   [--words FILE] [--format jsonl|text]
 ```
 
 | Option | What it does |
@@ -58,7 +58,7 @@ of none: see Limits.
 Real output, on a demo file made for this page (its secrets are fake):
 
 ```text
-$ python toolbox/scan-for-secrets.py demo/settings.txt --words demo/words.txt --format text
+$ python toolbox/components/scan-for-secrets.py demo/settings.txt --words demo/words.txt --format text
 4 finding(s)
 demo/settings.txt:2: password in a URL
 demo/settings.txt:3: GitHub token
@@ -69,7 +69,7 @@ $ echo $?
 ```
 
 ```text
-$ python toolbox/scan-for-secrets.py demo/settings.txt --words demo/words.txt
+$ python toolbox/components/scan-for-secrets.py demo/settings.txt --words demo/words.txt
 {"path": "demo/settings.txt", "line": 2, "kind": "password in a URL"}
 {"path": "demo/settings.txt", "line": 3, "kind": "GitHub token"}
 {"path": "demo/settings.txt", "line": 4, "kind": "path into a user folder"}
@@ -79,7 +79,7 @@ $ python toolbox/scan-for-secrets.py demo/settings.txt --words demo/words.txt
 Before pushing this toolbox's own branch:
 
 ```text
-$ python toolbox/scan-for-secrets.py --git-files --format text
+$ python toolbox/components/scan-for-secrets.py --git-files --format text
 nothing found
 ```
 

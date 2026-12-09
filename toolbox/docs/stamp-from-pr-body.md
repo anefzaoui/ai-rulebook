@@ -16,7 +16,7 @@ save it, and post it with [comment-stamp](comment-stamp.md).
 ## Usage
 
 ```text
-python toolbox/stamp-from-pr-body.py NUMBER [--add TEXT] [--repo OWNER/NAME] > stamp-NUMBER.md
+python toolbox/components/stamp-from-pr-body.py NUMBER [--add TEXT] [--repo OWNER/NAME] > stamp-NUMBER.md
 ```
 
 | Option | What it does |
@@ -37,7 +37,7 @@ Not verified: <the description's Not verified line, or "none stated in the pull 
 Real output for a public pull request whose description has no such lines:
 
 ```text
-$ python toolbox/stamp-from-pr-body.py 15288 --repo owner/repo --add "Reviewed in full."
+$ python toolbox/components/stamp-from-pr-body.py 15288 --repo owner/repo --add "Reviewed in full."
 Verified: (no Verified line in the pull request) Reviewed in full.
 Not verified: none stated in the pull request
 $ echo $?

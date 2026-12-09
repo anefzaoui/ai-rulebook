@@ -18,7 +18,7 @@ and approves only with `--apply`.
 ## Usage
 
 ```text
-python toolbox/ci-approve-for-commit.py SHA [--apply] [--repo OWNER/NAME]
+python toolbox/components/ci-approve-for-commit.py SHA [--apply] [--repo OWNER/NAME]
 ```
 
 | Option | What it does |
@@ -34,13 +34,13 @@ Read the pull request's code before approving: an approved run executes it.
 Real dry run against a public repository (nothing was approved):
 
 ```text
-$ python toolbox/ci-approve-for-commit.py 170ccbfe762dc9398f59211bdf427e0b9dab7518 --repo owner/repo
+$ python toolbox/components/ci-approve-for-commit.py 170ccbfe762dc9398f59211bdf427e0b9dab7518 --repo owner/repo
 would approve run 47486018913 Code Scanning on 170ccbfe762d. Add --apply to do it.
 would approve run 47486019045 Unit and Integration Tests on 170ccbfe762d. Add --apply to do it.
 ```
 
 ```text
-$ python toolbox/ci-approve-for-commit.py 2501ebef7da982c91056544cc5264193fc7913e0 --repo owner/repo
+$ python toolbox/components/ci-approve-for-commit.py 2501ebef7da982c91056544cc5264193fc7913e0 --repo owner/repo
 nothing waits for approval on 2501ebef7da9
 ```
 

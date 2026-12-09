@@ -14,7 +14,7 @@ pull request's head now, so a queue, a train or a person can stop before merging
 ## Usage
 
 ```text
-python toolbox/heads-moved.py [PINS_FILE] [--repo OWNER/NAME] [--format jsonl|text]
+python toolbox/components/heads-moved.py [PINS_FILE] [--repo OWNER/NAME] [--format jsonl|text]
 ```
 
 | Option | What it does |
@@ -37,7 +37,7 @@ Real output from a public repository. The second pin was made up, so it shows as
 $ cat pins.txt
 15294 d43363f1b4a2
 15288 0000000aaaa
-$ python toolbox/heads-moved.py pins.txt --repo owner/repo --format text
+$ python toolbox/components/heads-moved.py pins.txt --repo owner/repo --format text
 #15294 open: still at its pin (pinned d43363f1b4a2, now d43363f1b4a2)
 #15288 open: MOVED (pinned 0000000aaaa, now 2501ebef7da9)
 $ echo $?
@@ -47,7 +47,7 @@ $ echo $?
 In a script, stop when anything moved:
 
 ```sh
-python toolbox/heads-moved.py pins.txt || { echo "a head moved: review again"; exit 1; }
+python toolbox/components/heads-moved.py pins.txt || { echo "a head moved: review again"; exit 1; }
 ```
 
 ## What it touches

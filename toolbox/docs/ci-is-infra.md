@@ -16,7 +16,7 @@ infrastructure failures are few and stable, so a script sorts them first and a p
 ## Usage
 
 ```text
-<job records with error lines> | python toolbox/ci-is-infra.py [--pattern "REGEX=NAME" ...] [--format jsonl|text]
+<job records with error lines> | python toolbox/components/ci-is-infra.py [--pattern "REGEX=NAME" ...] [--format jsonl|text]
 ```
 
 It reads what [ci-log-errors](ci-log-errors.md) prints, and adds `"infra": true|false` and a
@@ -36,7 +36,7 @@ timeout; name resolution failure; rate limit (including `429`); server errors `5
 Real output for a public repository's failed test job (a real test failure):
 
 ```text
-$ python toolbox/ci-failed-jobs.py --run 47585754134 --repo owner/repo | python toolbox/ci-log-errors.py --repo owner/repo --max 8 | python toolbox/ci-is-infra.py --format text
+$ python toolbox/components/ci-failed-jobs.py --run 47585754134 --repo owner/repo | python toolbox/components/ci-log-errors.py --repo owner/repo --max 8 | python toolbox/components/ci-is-infra.py --format text
 REAL? Unit and Integration Tests / build (windows-latest): no known infrastructure shape in its error lines
 $ echo $?
 1
@@ -45,7 +45,7 @@ $ echo $?
 If every job looks like infrastructure, hand them to [ci-rerun-once](ci-rerun-once.md):
 
 ```sh
-... | python toolbox/ci-is-infra.py > infra.jsonl && python toolbox/ci-rerun-once.py < infra.jsonl
+... | python toolbox/components/ci-is-infra.py > infra.jsonl && python toolbox/components/ci-rerun-once.py < infra.jsonl
 ```
 
 ## What it touches
