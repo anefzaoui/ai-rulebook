@@ -35,17 +35,21 @@ One record: `head`, `check_files_from` (`base` or `head`), `changed_by_head`, `e
 
 ## Examples
 
-A real run on this repository's own branch: the toolbox's index test as the check, the head of the
-branch that added this piece, the main branch as the base:
+A real run on this repository: the toolbox's index test as the check, on the head of the branch
+that added this piece, with the main branch as the base (the list of changed test files is cut
+here, marked `...`):
 
 ```text
-$ python toolbox/components/check-in-tree.py HEAD --base origin/main \
-    --command "{python} -I -m unittest discover -s toolbox/tests -p test_index.py" --check-file toolbox/tests/
-{"head": "<head sha>", "check_files_from": "base", "changed_by_head": ["toolbox/tests/..."], "exit_code": 0, "passed": true, "output_tail": ["...", "OK"]}
+$ python toolbox/components/check-in-tree.py HEAD --base origin/main     --command "{python} -I -m unittest discover -s toolbox/tests -p test_index.py" --check-file toolbox/tests/
+{"head": "9c30e3a417f9b499cff6a9c76f00255e0ca4f58e", "check_files_from": "base", "changed_by_head": ["toolbox/tests/test_check_in_tree.py", "toolbox/tests/test_ci_cancel.py", ...], "exit_code": 0, "passed": true, "output_tail": [".....", "----------------------------------------------------------------------", "Ran 5 tests in 0.019s", "", "OK"]}
+$ python toolbox/components/check-in-tree.py HEAD --base origin/main     --command "{python} -I -m unittest discover -s toolbox/tests -p test_index.py" --check-file toolbox/tests/ --format text
+9c30e3a417f9: the check passed; its files from the base
 ```
 
-The branch had changed files under `toolbox/tests/`, so the main branch's copy of that folder ran,
-inside the branch's tree. (The full record is in the pull request that added the piece.)
+The branch had changed files under `toolbox/tests/`, so the main branch's copy of that folder ran
+(its five index tests), inside the branch's tree: the branch's new README rows were checked by the
+check the main branch already had. Files the branch added under that folder were left out of the
+run, as git restores a folder exactly.
 
 ## What it touches
 
