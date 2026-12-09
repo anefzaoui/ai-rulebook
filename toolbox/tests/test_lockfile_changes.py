@@ -116,6 +116,8 @@ class LockfileChanges(unittest.TestCase):
         code, out, err = self.changes(head, "--format", "changelog", "--number", "5")
         self.assertEqual((code, out), (0, ""))
         self.assertIn("no lock file changed", err)
+        _, out, _ = self.changes(head, "--format", "text")
+        self.assertEqual(out.strip(), "no lock file changed")
 
     def test_bad_revision(self):
         code, _, err = self.changes("no-such-ref")

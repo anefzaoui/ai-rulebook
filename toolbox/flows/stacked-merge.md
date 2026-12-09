@@ -73,7 +73,28 @@ Events: `checked`, `refused`, `simulated`, `dry-run`, `lock-taken`, `merged`, `s
 
 ## Walkthrough
 
-WALKTHROUGH
+A real dry run on this repository, with a one-pull-request "stack": the pull request that added
+this flow, at its head (repository and branch names replaced by neutral ones):
+
+```text
+$ python toolbox/flows/stacked-merge.py 5@f31410f4dc278f1f46fd86b7fc24ea4f1589ce6c --stamps stamps --repo owner/repo
+{"time": "2026-12-09T02:50:05Z", "flow": "stacked-merge", "event": "checked", "stack": [5], "branches": ["topic"]}
+{"time": "2026-12-09T02:50:06Z", "flow": "stacked-merge", "event": "simulated", "number": 5, "clean": true, "conflicts": []}
+{"time": "2026-12-09T02:50:06Z", "flow": "stacked-merge", "event": "dry-run", "stack": [5], "clean": true, "note": "simulated locally; nothing was pushed, retargeted or merged"}
+```
+
+Half an hour earlier, before that branch had merged the main branch (which had moved under it),
+the same dry run found the conflict before anything happened:
+
+```text
+{"time": "2026-12-09T02:43:39Z", "flow": "stacked-merge", "event": "simulated", "number": 5, "clean": false, "conflicts": ["toolbox/README.md"]}
+{"time": "2026-12-09T02:43:39Z", "flow": "stacked-merge", "event": "dry-run", "stack": [5], "clean": false, "note": "simulated locally; nothing was pushed, retargeted or merged"}
+```
+
+A real stack of three, with squash merges, a fast-forward push to each upper branch, and the case
+where an upper pull request edits the very lines the bottom one changed (a plain merge of the main
+branch conflicts there; this flow's merge does not), runs in its tests on temporary repositories,
+with GitHub's side faked.
 
 ## What it touches
 

@@ -197,6 +197,8 @@ def main():
         else:   # no line at all: a changelog entry for a change that moved nothing would mislead
             print("no lock file changed: no changelog line", file=sys.stderr)
     elif args.format == "text":
+        if not records:
+            print("no lock file changed")
         for record in records:
             what = "changed, not read by this piece" if record["change"] == "unread" else describe(record)
             print(f"{record['file']}: {what}")

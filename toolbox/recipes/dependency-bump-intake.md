@@ -49,7 +49,31 @@ Run it inside a checkout of the repository. It exits `1` when the check failed, 
 
 ## Walkthrough
 
-WALKTHROUGH
+A real run on this repository, on the pull request that added this recipe (it is not a dependency
+bump, so no lock file moved), with the toolbox's index test standing in for a platform check
+(repository, branch and title replaced by neutral ones):
+
+```text
+$ cat check.json
+{"check": {"command": ["{python}", "-I", "-m", "unittest", "discover", "-s", "toolbox/tests", "-p", "test_index.py"], "check_files": ["toolbox/tests/"]}}
+$ REPO=owner/repo sh toolbox/recipes/dependency-bump-intake.sh 5 check.json
+== 1. the pull request
+#5 open head f31410f4dc27 (topic) mergeable  A change
+== 2. what moved in the lock files (3fbac3313690..f31410f4dc27)
+no lock file changed
+== 3. the platform check, on the head, with the base's copy of the check
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.015s
+
+OK
+f31410f4dc27: the check passed; its files from the base
+== 4. the changelog line
+no lock file changed: no changelog line
+```
+
+For what steps 2 and 4 print on a real bump, see
+[lockfile-changes](../docs/lockfile-changes.md#examples).
 
 ## What it touches
 

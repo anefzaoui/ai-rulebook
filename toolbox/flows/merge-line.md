@@ -144,6 +144,28 @@ $ python toolbox/flows/merge-line.py --queue empty-queue.txt --done queue.done -
 While a line runs, `touch line.hold` pauses it after the merge in progress, and `lock-status
 merge-line` in another terminal shows who holds the line and since when.
 
+A real dry run with `--sync`, on an open pull request that already contained the main branch (this
+repository has no CI, so merge-pinned's CI wait ends "none", exit code 3, and nothing is merged):
+
+```text
+$ cat sync.json
+{"base": "origin/main", "head_wait": 30}
+$ python toolbox/flows/merge-line.py --queue queue.txt --done queue.done --stamps stamps --repo owner/repo --sync sync.json --ci-args "--timeout 20 --interval 10 --settle 5"
+{"time": "2026-12-09T02:50:15Z", "flow": "merge-line", "event": "sync-not-needed", "number": 5, "head": "f31410f4dc278f1f46fd86b7fc24ea4f1589ce6c", "base_sha": "3fbac3313690d86017afd1000103f1b7e7f250f5"}
+1. Is #5 still at the reviewed commit?
+#5 open: still at its pin (pinned f31410f4dc27, now f31410f4dc27)
+2. Is the stamp ready to post? (checked before merging, so a bad stamp stops everything)
+3. Is CI green on that commit? (waits while it runs)
+ci-wait f31410f4dc27: none
+ci-wait f31410f4dc27: none
+NONE on f31410f4dc27
+{"time": "2026-12-09T02:50:27Z", "flow": "merge-line", "event": "dry-run", "number": 5, "head": "f31410f4dc278f1f46fd86b7fc24ea4f1589ce6c", "exit_code": 3, "note": "merge-pinned's dry run; nothing was merged or marked done"}
+```
+
+A pull request behind the main branch (a changelog conflict kept both ways, a generated catalogue
+regenerated, the push, the merge at the new head), a code conflict refused, a fork that refuses
+edits and a push git rejects run in the tests, with real git on temporary repositories.
+
 ## What it touches
 
 - Reads: the queue, done and stamp files; through merge-pinned, the pull requests and their CI.
