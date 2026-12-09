@@ -87,6 +87,25 @@ def add_input_options(parser):
                         help="scan only the lines a diff adds, e.g. origin/main...HEAD")
 
 
+class Tally:
+    """Counts the files and lines a scanner looked at, so a clean scan can say how much it read:
+    "nothing found" alone reads like a crash or an empty input."""
+
+    def __init__(self):
+        self.paths, self.lines = set(), 0
+
+    def count(self, lines):
+        for path, number, text in lines:
+            self.paths.add(path)
+            self.lines += 1
+            yield path, number, text
+
+    def summary(self, found, what):
+        """One line for standard error: "nothing found (3 files, 120 lines scanned)" or "2 finding(s) ..."."""
+        head = f"{found} finding(s)" if found else "nothing found"
+        return f"{head} ({len(self.paths)} file(s), {self.lines} line(s) {what} scanned)"
+
+
 def chosen_lines(args):
     """The lines the command line asked for (exactly one input kind must be given)."""
     given = [bool(args.paths), args.git_files, bool(args.diff)]

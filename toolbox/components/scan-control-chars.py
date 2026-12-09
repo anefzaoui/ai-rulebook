@@ -71,16 +71,17 @@ def main():
     textlines.add_input_options(parser)
     common.add_format_option(parser)
     args = parser.parse_args()
-    found = 0
-    for path, number, text in textlines.chosen_lines(args):
+    found, tally = 0, textlines.Tally()
+    for path, number, text in tally.count(textlines.chosen_lines(args)):
         for report in findings_in_line(path, number, text):
             found += 1
             if args.format == "text":
                 print(f"{report['path']}:{number}:{report['column']}: {report['kind']} {report['code']}")
             else:
                 common.write_record(report)
-    if args.format == "text":
-        print(f"{found} finding(s)" if found else "nothing found", file=sys.stderr)
+    # Always one summary line on standard error, in both formats: a clean scan that prints nothing
+    # reads like a crash. Standard output stays the findings only, for pipes.
+    print(tally.summary(found, "added" if args.diff else "of text"), file=sys.stderr)
     return common.NO if found else common.OK
 
 

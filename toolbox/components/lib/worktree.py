@@ -47,13 +47,14 @@ def temporary_worktree(commit, branch=None, prefix="toolbox-tree-", repo=None):
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def run_command(argv, cwd):
+def run_command(argv, cwd, env=None):
     """Run a check command in `cwd`, never through a shell; return (exit code, output).
-    "{python}" in argv stands for the Python running this code."""
+    "{python}" in argv stands for the Python running this code; `env` adds variables."""
     argv = [sys.executable if part == "{python}" else part for part in argv]
+    full_env = dict(os.environ, **env) if env else None
     try:
         done = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", check=False)
+                              errors="replace", check=False, env=full_env)
     except FileNotFoundError:
         raise common.ToolError(f"'{argv[0]}' was not found")
     return done.returncode, done.stdout + done.stderr
@@ -67,9 +68,19 @@ def run_check_in_tree(head, base_sha, argv, check_files, repo=None):
     runs is the one the base branch has, never one a pull request edited.
     """
     with temporary_worktree(head, prefix="toolbox-check-", repo=repo) as tree:
-        changed = git(tree, "diff", "--name-only", base_sha, head, "--", *check_files).split()
+        return run_check_in_folder(tree, head, base_sha, argv, check_files)
+
+
+def run_check_in_folder(tree, head, base_sha, argv, check_files, env=None):
+    """The same check in a tree that already exists (the merge line's checkout, with its warm build
+    cache): the base's copy of the check files for the run, then the tree's own copy back."""
+    changed = git(tree, "diff", "--name-only", base_sha, head, "--", *check_files).split() if check_files else []
+    if changed:
+        git(tree, "restore", f"--source={base_sha}", "--worktree", "--", *check_files)
+    try:
+        code, output = run_command(argv, tree, env)
+    finally:
         if changed:
-            git(tree, "restore", f"--source={base_sha}", "--worktree", "--", *check_files)
-        code, output = run_command(argv, tree)
+            git(tree, "restore", "--source=HEAD", "--worktree", "--", *check_files)
     return {"head": head, "check_files_from": "base" if changed else "head", "changed_by_head": changed,
             "exit_code": code, "passed": code == 0, "output": output}

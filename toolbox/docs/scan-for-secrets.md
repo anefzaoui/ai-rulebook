@@ -80,7 +80,7 @@ Before pushing this toolbox's own branch:
 
 ```text
 $ python toolbox/components/scan-for-secrets.py --git-files --format text
-nothing found
+nothing found (12 file(s), 2140 line(s) of text scanned)
 ```
 
 ## What it touches

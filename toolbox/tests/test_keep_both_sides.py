@@ -1,9 +1,11 @@
-"""Tests for keep-both-sides. Pure text and temporary files; no git, no network."""
+"""Tests for keep-both-sides. Pure text and temporary files; git only on temporary repositories
+(the format-migration checks read a real merge's stages); no network."""
 import os
+import subprocess
 import tempfile
 import unittest
 
-from helpers import load_piece, run_main
+from helpers import GitRepos, load_piece, run_main
 from lib import common
 
 piece = load_piece("keep-both-sides")
@@ -89,6 +91,59 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(code, 4)
         with open(good, encoding="utf-8") as handle:
             self.assertIn("<<<<<<<", handle.read())
+
+
+NL = "\n"
+
+
+class FormatMigration(unittest.TestCase):
+    """A real merge in a temporary repository: the base branch moved its changelog to one file per
+    entry and left a note; a branch from before still added a line to the old file."""
+
+    HEAD = "## [Unreleased]" + NL + NL
+    OLD = "# Changelog" + NL + NL + HEAD + "".join(f"- entry {n}" + NL for n in range(30))
+
+    def setUp(self):
+        self.repos = GitRepos()
+        self.addCleanup(self.repos.cleanup)
+        self.path = os.path.join(self.repos.checkout, "CHANGELOG.md")
+        self.repos.commit({"CHANGELOG.md": self.OLD}, "old format")
+
+    def merge(self, main_text, topic_text):
+        self.repos.commit({"CHANGELOG.md": topic_text}, "topic", branch="topic", start="main")
+        self.repos.commit({"CHANGELOG.md": main_text}, "main", branch="main")
+        self.repos.git(self.repos.checkout, "checkout", "--quiet", "topic")
+        subprocess.run(["git", "-C", self.repos.checkout, "merge", "--no-edit", "main"], capture_output=True)
+        with open(self.path, encoding="utf-8") as handle:
+            return handle.read()
+
+    def with_line(self, line):
+        return self.OLD.replace(self.HEAD, self.HEAD + line + NL)
+
+    def test_a_rewritten_side_is_refused_and_the_file_left_alone(self):
+        migrated = "# Changelog" + NL + NL + self.HEAD + "Entries now live in changes/." + NL
+        conflicted = self.merge(migrated, self.with_line("- mine"))
+        code, out, _ = run_main(piece, [self.path, "--apply"])
+        self.assertEqual(code, 1, out)
+        self.assertIn("their side removed 30 of the merge base's lines", out)
+        self.assertIn("append-only-format-migration", out)
+        with open(self.path, encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), conflicted)
+
+    def test_the_marker_on_one_side_is_refused(self):
+        self.merge(self.with_line("Entries now live in changes/."), self.with_line("- mine"))
+        code, out, _ = run_main(piece, [self.path, "--migration-marker", "Entries now live in changes/"])
+        self.assertEqual(code, 1, out)
+        self.assertIn("their side holds the migration marker", out)
+
+    def test_both_sides_appending_still_resolves(self):
+        self.merge(self.with_line("- theirs"), self.with_line("- ours"))
+        code, out, _ = run_main(piece, [self.path, "--apply", "--migration-marker", "Entries now live"])
+        self.assertEqual(code, 0, out)
+        with open(self.path, encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn("- ours" + NL + "- theirs" + NL, text)
+        self.assertIn("- entry 29" + NL, text)
 
 
 if __name__ == "__main__":

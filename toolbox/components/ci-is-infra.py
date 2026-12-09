@@ -84,6 +84,8 @@ def main():
             print(f"{label} {result.get('workflow', '')} / {result.get('job', result.get('job_id'))}: {result['reason']}")
             for entry in result.get("lines") or []:  # the error lines it judged, for the reader
                 print(f"    {entry['line']}: {entry['text']}")
+                for context in entry.get("context") or []:   # where it points: --> path:line:col
+                    print(f"        {context}")
         else:
             common.write_record(result)
     return common.OK if all_infra else common.NO

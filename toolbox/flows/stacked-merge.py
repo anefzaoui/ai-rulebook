@@ -75,7 +75,7 @@ import shlex
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "components"))
-from lib import common, flow, worktree  # noqa: E402
+from lib import common, flow, stack, worktree  # noqa: E402
 
 LOCK_NAME = "merge-line"
 
@@ -109,8 +109,13 @@ def check_stack(args, log, cars):
     _, out = common.run_piece("pr-head", [str(number) for number, _ in cars] + repo_options(args))
     pulls = common.read_records(out.splitlines())
     problems = []
+    owners = {pull["branch"]: pull["number"] for pull in pulls}
     for index, ((number, pin), pull) in enumerate(zip(cars, pulls)):
         expected_base = args.base if index == 0 else pulls[index - 1]["branch"]
+        # The same detection the merge line uses (lib/stack.py); here the base branch must show it,
+        # because the sync step retargets the pull request from that branch.
+        if index > 0 and pull["base"] == expected_base and stack.below(pull, args.base, owners.get) != cars[index - 1][0]:
+            problems.append(f"#{number} is not stacked on #{cars[index - 1][0]}")
         if pull["state"] != "open":
             problems.append(f"#{number} is {pull['state']}")
         elif pull["head"] != pin:
@@ -134,31 +139,10 @@ def fetch(args, cars):
     return git("rev-parse", "--verify", f"{args.remote}/{args.base}^{{commit}}")
 
 
-def merge_tree(ours, theirs, merge_base=None):
-    """(tree, []) for a clean merge of two commits, or (None, conflicted paths). Touches no files."""
-    argv = ["git", "merge-tree", "--write-tree", "--name-only", "--no-messages"]
-    if merge_base:
-        argv.append(f"--merge-base={merge_base}")
-    # Exit code 1 means conflicts: the first line is a tree id either way, then one path per line.
-    lines = common.run(argv + [ours, theirs], allowed_codes=(0, 1)).splitlines()
-    conflicts = [line for line in lines[1:] if line.strip()]
-    return (None, conflicts) if conflicts else (lines[0].strip(), [])
-
-
-def own_change_onto(main_sha, pin, below_pin):
-    """The tree of the main branch plus this pull request's own change, or None on a conflict.
-
-    The merge base is where this branch left the one below (git merge-base of the two pins), not
-    where it left the main branch: the lower pull request's commits then count as already merged,
-    which they are, as the squash commit in the main branch.
-    """
-    return merge_tree(main_sha, pin, merge_base=git("merge-base", below_pin, pin))
-
-
-def sync_commit(tree, pin, main_sha, branch, below_number):
-    """The merge commit: parents the pin (so the push is a fast-forward) and the main branch."""
-    message = f"Merge the main branch into {branch} after #{below_number} was merged"
-    return git("commit-tree", tree, "-p", pin, "-p", main_sha, "-m", message)
+# The merge computations live in lib/stack.py, shared with the merge-line flow's stack handling.
+merge_tree = stack.merge_tree
+own_change_onto = stack.own_change_onto
+sync_commit = stack.sync_commit
 
 
 def simulate(args, log, cars):
@@ -202,7 +186,9 @@ def sync_and_push(args, log, number, pin, branch, below):
     """Step 4 a to c for one pull request. Returns the new head, or None (logged)."""
     below_number, below_pin, below_branch = below
     main_sha = fetch(args, [])   # the main branch now holds the squash commit of the one below
-    tree, conflicts = own_change_onto(main_sha, pin, below_pin)
+    # The merge base: the squash commit of the one below on main (lib/stack.py), else its pin.
+    tree, conflicts = own_change_onto(main_sha, pin, below_pin,
+                                      merge_base=stack.stacked_merge_base(main_sha, pin, below_number, below_pin))
     if tree is None:
         log.event("not-merged", number=number, head=pin, reason="its own change conflicts with the main branch",
                   conflicts=conflicts)

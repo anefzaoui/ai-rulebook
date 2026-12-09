@@ -57,6 +57,14 @@ $ python toolbox/components/ci-failed-jobs.py --run 47585754134 --repo owner/rep
 
 Ten lines out of a log of several thousand, and the failing assertion is in them.
 
+Each error line now carries `location` (from a compiler's `--> path:line:col` arrow, or from the
+line itself) and `context`, the lines under it that belong to it (at most 6, trimmed):
+
+```text
+{"line": 2675, "text": "error[E0308]: mismatched types", "location": "src/dialog.rs:4902:24",
+ "context": ["  --> src/dialog.rs:4902:24", "   |", "4902 |  d.tools = Some((None, None, None));", ...]}
+```
+
 ## What it touches
 
 - Reads: each job's log (`GET repos/OWNER/NAME/actions/jobs/ID/logs`).

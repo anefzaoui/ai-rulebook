@@ -9,14 +9,17 @@ What it does
   2. If the branch already contains the base, says so and stops.
   3. Asks git what the merge would do, without touching any file (git merge-tree): which files
      would conflict.
-  4. Sorts the conflicts: append-only files by name (see keep-both-sides; --allow adds patterns)
-     can be resolved by keeping both sides; every other conflict is refused, and then nothing is
-     merged, with or without --apply.
+  4. Sorts the conflicts: files a resolver from --config claims, generated files (take_theirs),
+     append-only files by name (see keep-both-sides; --allow adds patterns) can be resolved; every
+     other conflict is refused ("code conflict, left for a human"), and then nothing is merged,
+     with or without --apply.
   5. With --apply: merges the base (pinned to the commit seen in step 2), runs keep-both-sides on
      the conflicted append-only files, checks that no conflict is left, and commits the merge.
   It prints one record:
   {"worktree", "branch", "base", "base_sha", "head", "behind", "conflicts", "keep_both", "refused",
-   "action": "up-to-date" | "would-merge" | "merged" | "refused", "new_head", "dry_run"}
+   "resolvers", "take_theirs",
+   "action": "up-to-date" | "would-merge" | "merged" | "merged-not-committed" | "refused", "new_head",
+   "dry_run"}
   It never pushes: run the pre-push recipe, then push the branch yourself.
 
 Why
@@ -37,6 +40,23 @@ Options
   --fetch           fetch the base first. The base must then be REMOTE/BRANCH. This updates the
                     remote-tracking branch even in a dry run; it is the only change a dry run makes.
   --allow PATTERN   one more file-name pattern that counts as append-only (repeat).
+  --config FILE     more settings, as JSON (top level, or a "sync" section):
+                    {"keep_both": ["credits.md"],       more append-only patterns, like --allow
+                     "migration_markers": ["..."],      like --migration-marker
+                     "take_theirs": ["po/*.po"],        generated files: a conflict takes the base's
+                                                        side (regenerate them afterwards)
+                     "resolvers": [{"name": "changelog", "files": ["CHANGELOG.md"],
+                                    "if_exists": "changes", "command": ["{python}", "/path/fix.py"]}]}
+                    A resolver claims its conflicted files when "if_exists" (optional) exists in
+                    the base; its command runs in the worktree in the middle of the merge and must
+                    leave those files without markers (they are then staged). Name only commands
+                    you trust: they run on your machine.
+  --no-commit       stop before the merge commit, with everything resolved and staged (action
+                    "merged-not-committed"), so a caller can run its own steps and commit.
+  --migration-marker TEXT  passed to keep-both-sides: a line that says a file's format was migrated.
+                    keep-both-sides also refuses a side that removed many of the base's lines; then
+                    the merge is undone and the record is "refused", naming the file and the
+                    append-only-format-migration piece to use instead.
 
 Reads: the worktree's git history. Changes (only with --apply): the worktree (a merge commit on its
 branch). With --fetch: the remote-tracking branch of the base.
@@ -44,12 +64,56 @@ Calls: git (merge-tree needs git 2.38 or newer), and keep-both-sides. Network on
 Exit codes: 0 up to date, merged, or would merge; 1 refused (a conflict that is not append-only, a
 dirty worktree, no branch checked out); 2 bad command line; 4 git failed.
 """
+import json
 import os
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # find lib/ even under `python -I`
 from lib import common  # noqa: E402
-from lib.appendonly import is_allowed  # noqa: E402  (the same rule keep-both-sides applies)
+from lib.appendonly import is_allowed, sort_conflicts  # noqa: E402,F401  (the same rules everywhere)
+
+CONFIG_KEYS = {"keep_both": [], "migration_markers": [], "take_theirs": [], "resolvers": []}
+
+
+def load_config(path):
+    """The sync settings from a JSON file: at its top level, or in its "sync" section (the
+    merge-line flow's config can be passed as it is)."""
+    if not path:
+        return dict(CONFIG_KEYS)
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError) as error:
+        raise common.ToolError(f"the config {path} could not be read: {error}")
+    data = data.get("sync", data) if isinstance(data, dict) else {}
+    config = {key: list(data.get(key) or default) for key, default in CONFIG_KEYS.items()}
+    for resolver in config["resolvers"]:
+        if not resolver.get("files") or not resolver.get("command"):
+            raise common.ToolError(f"{path}: each resolver needs \"files\" and \"command\"")
+    return config
+
+
+def exists_in(worktree, commit, path):
+    try:
+        git(worktree, "cat-file", "-e", f"{commit}:{path}")
+        return True
+    except common.ToolError:
+        return False
+
+
+def run_resolver(worktree, resolver, files):
+    """Run a resolver's command in the worktree, in the middle of the merge; it must leave its files
+    without conflict markers. "{python}" is this Python, "{worktree}" the worktree."""
+    argv = [sys.executable if part == "{python}" else part.replace("{worktree}", worktree)
+            for part in resolver["command"]]
+    done = subprocess.run(argv, cwd=worktree, capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", check=False)
+    name = resolver.get("name") or os.path.basename(str(resolver["command"][-1]))
+    if done.returncode != 0:
+        tail = (done.stderr or done.stdout).strip().splitlines()[-1:] or [f"exit code {done.returncode}"]
+        raise Refused(f"the resolver {name} failed on {', '.join(files)}: {tail[0]}")
+    return name
 
 
 def git(worktree, *args, allowed_codes=(0,)):
@@ -85,31 +149,71 @@ def preview_conflicts(worktree, base_sha):
     return sorted(set(names))
 
 
-def merge_and_resolve(worktree, base, base_sha, branch, conflicts, allow):
-    """Merge, keep both sides in the append-only files, commit. Returns the new head."""
+class Refused(Exception):
+    """keep-both-sides refused a file (its format changed on one side): the merge is undone."""
+
+
+def merge_and_resolve(worktree, base, base_sha, branch, conflicts, allow, markers=(), plan=None, commit=True):
+    """Merge, resolve (resolvers, take-theirs files, keep both sides in the append-only files),
+    commit unless `commit` is False. Returns the new head (or HEAD, when the merge is left staged)."""
+    plan = plan or {"resolve": {}, "take_theirs": []}
     message = f"Merge {base} ({base_sha[:12]}) into {branch}"
-    git(worktree, "merge", "--no-ff", "--no-edit", "-m", message, base_sha, allowed_codes=(0, 1))
+    git(worktree, "merge", "--no-ff", "--no-commit", "-m", message, base_sha, allowed_codes=(0, 1))
     left = sorted(git(worktree, "diff", "--name-only", "--diff-filter=U").splitlines())
     if left != conflicts:
         # The merge did something the preview did not foresee: undo it rather than guess.
         git(worktree, "merge", "--abort")
         raise common.ToolError(f"the merge conflicted in {left}, not in {conflicts} as foreseen; "
                                "nothing was changed")
+    try:
+        for name, files in plan["resolve"].items():
+            resolver = files["resolver"]
+            run_resolver(worktree, resolver, files["files"])
+            left = [path for path in files["files"] if has_markers(worktree, path)]
+            if left:
+                raise Refused(f"the resolver {resolver.get('name', '')} left conflict markers in {', '.join(left)}")
+            git(worktree, "add", "-A", "--", *files["files"])
+        for name in plan["take_theirs"]:
+            # A generated file: take the base's side (regenerate it afterwards); gone there: drop it.
+            if exists_in(worktree, base_sha, name):
+                git(worktree, "checkout", "--theirs", "--", name)
+                git(worktree, "add", "--", name)
+            else:
+                git(worktree, "rm", "--quiet", "--cached", "--ignore-unmatch", "--", name)
+    except Refused:
+        git(worktree, "merge", "--abort")
+        raise
+    claimed = set(plan["take_theirs"]) | {path for entry in plan["resolve"].values() for path in entry["files"]}
+    conflicts = [name for name in conflicts if name not in claimed]
     if conflicts:
         args = [os.path.join(worktree, name) for name in conflicts] + ["--apply"]
         for pattern in allow:
             args += ["--allow", pattern]
-        code, _ = common.run_piece("keep-both-sides", args)
+        for marker in markers:
+            args += ["--migration-marker", marker]
+        code, out = common.run_piece("keep-both-sides", args)
         if code != common.OK:
             git(worktree, "merge", "--abort")
-            raise common.ToolError("keep-both-sides could not resolve every file; nothing was changed")
+            reasons = [line for line in out.splitlines() if ": refused, " in line]
+            raise Refused("; ".join(reasons) or "keep-both-sides could not resolve every file")
         git(worktree, "add", "--", *conflicts)
+    if commit:
         git(worktree, "commit", "--quiet", "--no-edit")
     return git(worktree, "rev-parse", "HEAD").strip()
 
 
+def has_markers(worktree, path):
+    full = os.path.join(worktree, path)
+    if not os.path.isfile(full):
+        return False
+    with open(full, encoding="utf-8", errors="replace") as handle:
+        return any(line.startswith(("<<<<<<< ", ">>>>>>> ")) or line.rstrip("\r\n") == "<<<<<<<"
+                   for line in handle)
+
+
 def sync(args):
     """The whole job; returns the record to print."""
+    config = load_config(args.config)
     worktree = os.path.abspath(args.worktree)
     record = {"worktree": worktree, "branch": None, "base": args.base, "base_sha": None, "head": None,
               "behind": 0, "conflicts": [], "keep_both": [], "refused": [], "action": None,
@@ -129,17 +233,27 @@ def sync(args):
         return record
     conflicts = preview_conflicts(worktree, record["base_sha"])
     record["conflicts"] = conflicts
-    record["keep_both"] = [name for name in conflicts if is_allowed(name, args.allow)]
-    record["refused"] = [name for name in conflicts if not is_allowed(name, args.allow)]
+    plan = sort_conflicts(conflicts, config, lambda path: exists_in(worktree, record["base_sha"], path), args.allow)
+    allow = args.allow + config["keep_both"]
+    record["resolvers"] = {key: entry["files"] for key, entry in plan["resolve"].items()}
+    record["take_theirs"] = plan["take_theirs"]
+    record["keep_both"] = plan["keep_both"]
+    record["refused"] = plan["refused"]
     if record["refused"]:
-        record.update(action="refused", reason="a conflict that is not in an append-only file needs a person")
+        record.update(action="refused", reason="code conflict, left for a human: a conflict that is not in "
+                                               "an append-only, generated or resolver-claimed file")
         return record
     if not args.apply:
         record["action"] = "would-merge"
         return record
-    record["new_head"] = merge_and_resolve(worktree, args.base, record["base_sha"], record["branch"],
-                                           conflicts, args.allow)
-    record["action"] = "merged"
+    try:
+        record["new_head"] = merge_and_resolve(worktree, args.base, record["base_sha"], record["branch"],
+                                               conflicts, allow, args.migration_marker + config["migration_markers"],
+                                               plan, commit=not args.no_commit)
+    except Refused as refusal:
+        record.update(action="refused", reason=f"the merge was undone: {refusal}")
+        return record
+    record["action"] = "merged-not-committed" if args.no_commit else "merged"
     return record
 
 
@@ -164,6 +278,9 @@ def main():
     parser.add_argument("--base", default="origin/main", metavar="REF")
     parser.add_argument("--fetch", action="store_true", help="fetch the base (REMOTE/BRANCH) first")
     parser.add_argument("--allow", action="append", default=[], metavar="PATTERN")
+    parser.add_argument("--migration-marker", action="append", default=[], metavar="TEXT")
+    parser.add_argument("--config", metavar="FILE", help="keep_both, take_theirs, resolvers, migration_markers")
+    parser.add_argument("--no-commit", action="store_true", help="leave the resolved merge staged, not committed")
     common.add_format_option(parser)
     common.add_apply_option(parser, "merge and commit in the worktree")
     args = parser.parse_args()

@@ -1,0 +1,268 @@
+"""Tests for the merge-line flow's config mode (--config FILE COMMAND): the queue commands, the
+words log, stack ordering, and the sync with hooks and the merged-tree check. git runs for real on
+temporary repositories; the pieces that ask GitHub (pr-head, CI) and the merge-pinned recipe are
+faked, so nothing is pushed or merged."""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+from helpers import GitRepos, load_flow
+from lib import common, flow, linequeue, stack
+
+line = load_flow("merge-line")
+REAL_RUN_PIECE = common.run_piece
+NL = "\n"
+
+
+def pull(number, head, branch="topic", base="main", state="open", stacked_on=()):
+    return {"number": number, "state": state, "draft": False, "head": head, "branch": branch,
+            "head_repo": "owner/repo", "base": base, "mergeable": True, "title": f"change {number}",
+            "stacked_on": list(stacked_on)}
+
+
+class QueueFile(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.mkdtemp(prefix="toolbox-test-")
+        self.addCleanup(shutil.rmtree, self.folder)
+        self.queue = os.path.join(self.folder, "queue.txt")
+        with open(self.queue, "w", encoding="utf-8") as handle:
+            handle.write("# tonight" + NL + "12" + NL + "#13" + NL + "14 " + "a" * 40 + NL)
+
+    def test_entries_add_top_move_remove_keep_the_comments(self):
+        self.assertEqual(linequeue.entries(self.queue), [(12, None), (13, None), (14, "a" * 40)])
+        linequeue.add(self.queue, 15)
+        linequeue.add(self.queue, 11, top=True)
+        linequeue.add(self.queue, 16, after=12)
+        self.assertEqual([n for n, _ in linequeue.entries(self.queue)], [11, 12, 16, 13, 14, 15])
+        linequeue.move(self.queue, 15, 2)
+        self.assertTrue(linequeue.remove(self.queue, 16))
+        self.assertFalse(linequeue.remove(self.queue, 99))
+        self.assertEqual([n for n, _ in linequeue.entries(self.queue)], [11, 15, 12, 13, 14])
+        self.assertEqual(linequeue.read_lines(self.queue)[0], "# tonight")
+        self.assertEqual(linequeue.add(self.queue, 12), "#12 is already queued")
+
+    def test_a_bad_line_is_named(self):
+        with open(self.queue, "a", encoding="utf-8") as handle:
+            handle.write("twelve" + NL)
+        with self.assertRaises(common.ToolError):
+            linequeue.entries(self.queue)
+
+    def test_words_log_keeps_the_words_monitors_grep_for(self):
+        path = os.path.join(self.folder, "line.log")
+        log = linequeue.WordsLog(flow.EventLog("merge-line"), path)
+        with mock.patch("sys.stdout"):
+            log.event("merged", number=12, head="b" * 40)
+            log.event("conflict", number=13, files="a.rs, b.rs")
+            log.event("red", number=14, location="src/a.rs:3:5", error="error[E0308]: mismatched types")
+            log.event("not-merged", number=15, reason="CI timeout")
+            log.event("idle-exit", minutes=30)
+        text = open(path, encoding="utf-8").read()
+        for words in ("#12 MERGED at bbbbbbbbbbbb", "#13: CODE CONFLICT (a.rs, b.rs), left for a human",
+                      "#14 RED: the merged-tree check failed at src/a.rs:3:5", "#15 not merged: CI timeout",
+                      "line idle 30 min, stopped"):
+            self.assertIn(words, text)
+
+
+class ConfigLine(unittest.TestCase):
+    """A real repository; GitHub's answers come from self.pulls."""
+
+    def setUp(self):
+        self.repos = GitRepos()
+        self.addCleanup(self.repos.cleanup)
+        self.base = self.repos.commit({"app.py": "x = 1" + NL, "ROADMAP.md": "# Roadmap" + NL + "- base" + NL,
+                                       "data.txt": "a" + NL, "tool.py": "print('base tool')" + NL}, "base")
+        self.repos.git(self.repos.checkout, "push", "--quiet", "origin", "main")
+        self.run_folder = os.path.join(self.repos.root, "run")
+        os.makedirs(os.path.join(self.run_folder, "stamps"))
+        self.queue = os.path.join(self.run_folder, "queue.txt")
+        self.log_path = os.path.join(self.run_folder, "line.log")
+        self.pulls = {}
+        self.merged = []
+        self.sync = {"when": "needed", "sync_in": "worktree"}
+        cwd = os.getcwd()
+        os.chdir(self.repos.checkout)
+        self.addCleanup(os.chdir, cwd)
+
+    def config(self, **extra):
+        data = {"queue": self.queue, "stamps": os.path.join(self.run_folder, "stamps", "{number}.md"),
+                "log": self.log_path, "hold": os.path.join(self.run_folder, "hold"),
+                "stop": os.path.join(self.run_folder, "stop"), "idle_exit": 0, "rounds": 1,
+                "lock_dir": os.path.join(self.run_folder, "locks"), "sync": dict(self.sync)}
+        data.update(extra)
+        path = os.path.join(self.run_folder, "line.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(data, handle)
+        return line.load_line_config(path)
+
+    def queue_up(self, *numbers):
+        with open(self.queue, "w", encoding="utf-8") as handle:
+            handle.write("".join(f"{number}{NL}" for number in numbers))
+        for number in numbers:
+            with open(os.path.join(self.run_folder, "stamps", f"{number}.md"), "w", encoding="utf-8") as handle:
+                handle.write("Verified: tests" + NL)
+
+    def topic(self, number, files, branch=None, start=None, **fields):
+        sha = self.repos.commit(files, f"change {number}", branch=branch or f"topic{number}", start=start or self.base)
+        self.repos.publish_pull(number, sha)
+        self.pulls[number] = pull(number, sha, branch=branch or f"topic{number}", **fields)
+        return sha
+
+    def main_moves(self, files):
+        sha = self.repos.commit(files, "main moves", branch="main")
+        self.repos.git(self.repos.checkout, "push", "--quiet", "origin", "main")
+        self.repos.git(self.repos.checkout, "checkout", "--quiet", "--detach")
+        return sha
+
+    def fake_run_piece(self, name, args, stdin_text=None):
+        if name == "pr-head":
+            return 0, json.dumps(self.pulls[int(args[0])]) + NL
+        if name in ("ci-runs-for-commit", "ci-approve-for-commit", "pr-retarget"):
+            return 0, ""
+        if name == "ci-verdict":
+            return 0, json.dumps({"verdict": "green"}) + NL
+        if name == "pr-push-fixes":
+            raise AssertionError("nothing is pushed in these tests")
+        return REAL_RUN_PIECE(name, args, stdin_text)
+
+    def fake_recipe(self, name, args, settings=None, shell="sh"):
+        self.merged.append((int(args[1]), args[2]))
+        self.pulls[int(args[1])]["state"] = "merged"
+        return 0
+
+    def run_line(self, config):
+        events = []
+        log = linequeue.WordsLog(flow.EventLog("merge-line"), config["log"])
+        log.events.event = lambda name, **fields: events.append(dict(fields, event=name)) or fields
+        with mock.patch.object(common, "run_piece", self.fake_run_piece), \
+                mock.patch.object(flow, "recipe", self.fake_recipe), \
+                mock.patch.object(flow, "sleep", lambda seconds: None):
+            line.run_config_line(config, log)
+        return events
+
+    def test_a_stacked_pull_request_waits_for_the_one_below(self):
+        # The queue lists the upper one first; it waits, the lower one merges, then the upper one.
+        lower = self.topic(1, {"app.py": "x = 2" + NL})
+        self.topic(2, {"data.txt": "b" + NL}, start=lower, base="topic1")
+        self.queue_up(2, 1)
+        events = self.run_line(self.config())
+        self.assertEqual([number for number, _ in self.merged], [1, 2])
+        names = [(event["event"], event.get("number")) for event in events]
+        self.assertLess(names.index(("stack-wait", 2)), names.index(("merged", 1)))
+        self.assertEqual(linequeue.entries(self.queue), [])
+        self.assertIn("#2 waits: stacked on #1", open(self.log_path, encoding="utf-8").read())
+
+    def test_a_stack_named_in_the_description_waits_too(self):
+        self.topic(3, {"app.py": "x = 3" + NL})
+        self.topic(4, {"data.txt": "c" + NL}, stacked_on=[3])
+        self.pulls[3]["state"] = "open"
+        self.queue_up(4)
+        with open(self.queue, "a", encoding="utf-8") as handle:
+            handle.write("3" + NL)
+        events = self.run_line(self.config())
+        self.assertEqual([event["event"] for event in events if event.get("number") == 4][0], "stack-wait")
+
+    def test_code_conflict_stops_that_one_and_the_line_goes_on(self):
+        self.topic(5, {"app.py": "x = 5" + NL})
+        self.topic(6, {"data.txt": "d" + NL})
+        self.main_moves({"app.py": "x = 9" + NL})
+        self.queue_up(5, 6)
+        events = self.run_line(self.config())
+        self.assertEqual([number for number, _ in self.merged], [6])
+        self.assertIn("#5: CODE CONFLICT (app.py), left for a human", open(self.log_path, encoding="utf-8").read())
+        self.assertTrue(any(event["event"] == "conflict" for event in events))
+
+    def test_red_merged_tree_check_is_not_merged_and_names_the_location(self):
+        # Both merge cleanly in git; together they break: the check sees it before any push.
+        script = os.path.join(self.run_folder, "check.py")
+        with open(script, "w", encoding="utf-8") as handle:
+            handle.write("import sys" + NL + "src = open('app.py').read() + open('data.txt').read()" + NL
+                         + "if 'x = 7' in src and 'old' in src:" + NL
+                         + "    print('error[E0308]: mismatched types')" + NL
+                         + "    print('  --> app.py:1:5')" + NL + "    sys.exit(1)" + NL)
+        self.sync["check"] = {"command": [sys.executable, script]}
+        self.topic(7, {"app.py": "x = 7" + NL})
+        self.main_moves({"data.txt": "old" + NL})
+        self.queue_up(7)
+        events = self.run_line(self.config())
+        self.assertEqual(self.merged, [])
+        red = [event for event in events if event["event"] == "red"][0]
+        self.assertEqual(red["location"], "app.py:1:5")
+        self.assertIn("#7 RED: the merged-tree check failed at app.py:1:5", open(self.log_path, encoding="utf-8").read())
+
+    def test_green_check_without_a_sync_merges_the_pin(self):
+        self.sync["check"] = {"command": [sys.executable, "-c", "print('ok')"]}
+        head = self.topic(8, {"app.py": "x = 8" + NL})
+        self.main_moves({"data.txt": "e" + NL})
+        self.queue_up(8)
+        events = self.run_line(self.config())
+        self.assertEqual(self.merged, [(8, head)])
+        self.assertTrue(any(event["event"] == "check-green" for event in events))
+
+    def test_rehearse_runs_resolvers_hooks_and_the_base_tool_and_keeps_a_branch(self):
+        # A command hook and a from_base hook: the base's tool runs on the tree's data, even though
+        # the pull request changed the tool.
+        self.sync.update({"when": "behind", "hooks": [
+            {"name": "note", "command": [sys.executable, "-c", "open('hooked.txt', 'w').write('yes')"],
+             "stage": ["hooked.txt"]},
+            {"name": "gen", "from_base": ["tool.py"], "inputs": ["data.txt"],
+             "commands": [[sys.executable, "tool.py"], [sys.executable, "-c",
+                                                        "open('out.txt', 'w').write(open('data.txt').read().upper())"]],
+             "outputs": ["out.txt"]}]})
+        self.topic(9, {"ROADMAP.md": "# Roadmap" + NL + "- nine" + NL + "- base" + NL,
+                       "tool.py": "raise SystemExit('the pull request tool must not run')" + NL})
+        self.main_moves({"ROADMAP.md": "# Roadmap" + NL + "- main" + NL + "- base" + NL, "data.txt": "f" + NL})
+        config = self.config()
+        events = []
+        log = flow.EventLog("merge-line")
+        log.event = lambda name, **fields: events.append(dict(fields, event=name)) or fields
+        with mock.patch.object(common, "run_piece", self.fake_run_piece):
+            base_sha = line.fetch_for(config, [9])
+            head = line.prepare(config, log, self.pulls[9], base_sha, None, apply=False, keep_branch="merge-line-try-9")
+        self.assertIsNotNone(head, events)
+        show = lambda path: self.repos.git(self.repos.checkout, "show", f"merge-line-try-9:{path}")
+        self.assertEqual(show("hooked.txt"), "yes")
+        self.assertEqual(show("out.txt"), "F")
+        self.assertIn("- nine", show("ROADMAP.md"))
+        self.assertIn("- main", show("ROADMAP.md"))
+        self.assertTrue(any(event["event"] == "rehearsed" for event in events))
+
+    def test_a_merged_stack_syncs_with_the_squash_commit_as_merge_base(self):
+        # #1 was squash-merged; #2 was built on #1's commits. A plain merge of main conflicts (git
+        # sees #1's commits and the squash as two changes); with the squash commit as the merge
+        # base, only #2's own change is left.
+        lower = self.topic(1, {"app.py": "x = 2" + NL})
+        upper = self.topic(2, {"app.py": "x = 2" + NL + "y = 3" + NL}, start=lower, branch="topic2")
+        self.repos.git(self.repos.checkout, "checkout", "--quiet", "main")
+        squash = self.repos.commit({"app.py": "x = 2" + NL}, "change one (#1)", branch="main")
+        main = self.repos.commit({"data.txt": "z" + NL}, "later", branch="main")
+        self.assertIsNotNone(stack.merge_tree(upper, main)[1])
+        self.assertEqual(stack.stacked_merge_base(main, upper, 1, lower), squash)
+        tree, conflicts = stack.own_change_onto(main, upper, lower, merge_base=squash)
+        self.assertEqual(conflicts, [])
+        listing = self.repos.git(self.repos.checkout, "ls-tree", "-r", tree)
+        self.assertIn("app.py", listing)
+
+    def test_commands_edit_the_queue_and_the_hold_and_stop_files(self):
+        self.queue_up(20, 21)
+        config = self.config()
+        argv = ["merge-line.py", "--config", config["path"]]
+        with mock.patch("sys.stdout"):
+            for command in (["add", "22", "--top"], ["move", "20", "3"], ["remove", "21"], ["pause"], ["stop"]):
+                with mock.patch.object(sys, "argv", argv + command):
+                    self.assertEqual(line.main(), 0)
+        self.assertEqual([n for n, _ in linequeue.entries(self.queue)], [22, 20])
+        self.assertTrue(os.path.exists(config["hold"]) and os.path.exists(config["stop"]))
+        with mock.patch.object(sys, "argv", argv + ["resume"]), mock.patch("sys.stdout"):
+            line.main()
+        self.assertFalse(os.path.exists(config["hold"]))
+        events = self.run_line(config)
+        self.assertEqual([event["event"] for event in events], ["stopped"])
+        self.assertFalse(os.path.exists(config["stop"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

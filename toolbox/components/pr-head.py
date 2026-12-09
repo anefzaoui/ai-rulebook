@@ -4,9 +4,10 @@
 What it does
   For each pull request number, prints:
   {"number": 123, "state": "open", "draft": false, "head": "<full commit SHA>", "branch": "fix-x",
-   "head_repo": "someone/repo", "base": "main", "mergeable": true, "title": "..."}
+   "head_repo": "someone/repo", "base": "main", "mergeable": true, "title": "...", "stacked_on": [120]}
   "state" is open, closed or merged. "mergeable" is true, false (conflicts) or null (GitHub has not
-  computed it yet; ask again in a few seconds).
+  computed it yet; ask again in a few seconds). "stacked_on" lists the pull requests its description
+  says it is built on ("builds on #120", "stacked on #120"; see lib/stack.py), often empty.
 
 Why
   A review or a test run applies to one commit. Before anything is merged, someone has to compare
@@ -26,7 +27,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # find lib/ even under `python -I`
-from lib import common  # noqa: E402
+from lib import common, stack  # noqa: E402
 
 
 def head_of(number, repo):
@@ -39,7 +40,8 @@ def head_of(number, repo):
     head_repo = (pull["head"].get("repo") or {}).get("full_name")  # None when the fork was deleted
     return {"number": pull["number"], "state": state, "draft": pull.get("draft", False),
             "head": pull["head"]["sha"], "branch": pull["head"]["ref"], "head_repo": head_repo,
-            "base": pull["base"]["ref"], "mergeable": pull.get("mergeable"), "title": pull["title"]}
+            "base": pull["base"]["ref"], "mergeable": pull.get("mergeable"), "title": pull["title"],
+            "stacked_on": stack.refs_in_body(pull.get("body"))}
 
 
 def numbers_from(args):
