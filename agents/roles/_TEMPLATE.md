@@ -14,6 +14,7 @@
 | `{CONTEXT}` | Links to the issue/PR/files; what is already known or ruled out |
 | `{WORKSPACE}` | Where the agent works (its own checkout/folder), and what it must never touch |
 | `{DONE_WHEN}` | The observable result that ends the task |
+| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The project's overlay: its verify steps, review checklist, machine rules |
 
 ## The prompt

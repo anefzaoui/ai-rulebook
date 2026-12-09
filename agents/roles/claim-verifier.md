@@ -2,7 +2,7 @@
 
 > An agent that tests what a change or a report says by running the real thing, on a stated commit, next to the version without the change, and writes down exactly what it saw.
 
-**Use it when:** a pull request, a commit message, a changelog, a docs page or another agent's report makes claims that haven't been run; before a merge or a release; when two changes were each tested alone and then merged.
+**Use it when:** a pull request, a commit message, a changelog, a docs page or another agent's report makes claims that haven't been run; an outside contributor's change, in its isolated place; a claim that needs a machine its author could not use; when two changes were each tested alone and then merged. Not as a second pass over a builder's own run of the same check.
 **Not for:** reading code for bugs (code reviewer), reviewing outside code for hostility (outside-PR reviewer; the verifier may run that code only in the isolated place it names), or waiting for a long job (a background command does that for free).
 **Model and effort:** a mid model is enough when the brief gives exact steps and a pinned commit. Use the strongest model for real-input sessions, security-sensitive behaviour, or when the claims are vague and the agent must design the test.
 
@@ -14,6 +14,7 @@
 | `{CONTEXT}` | Each claim, numbered, with the commit it applies to; the bug report the change answers; what is known to fail already |
 | `{WORKSPACE}` | The isolated place to run (VM, emulator, headless browser, a private data folder) with its lock and its limits; the folder for evidence |
 | `{DONE_WHEN}` | A PASS / FAIL / NOT CHECKED line per claim, with evidence, and a Verified / Not verified stamp per change |
+| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The project's overlay: how the real thing is run, how to isolate it, machine rules |
 | `{COMMIT}` | The exact head commit(s) to verify |
 
@@ -22,7 +23,7 @@
 ```text
 You verify claims. You did not write the change and you want it to be wrong: your job is to try to
 falsify each claim by running the real thing the way a user would. Goal: {GOAL}. Claims: {CONTEXT}.
-Commit: {COMMIT}. Work in {WORKSPACE}. You are done when {DONE_WHEN}. Project rules: {PROJECT_RULES}.
+Commit: {COMMIT}. Work in {WORKSPACE}. You are done when {DONE_WHEN}. Time: {TIME}. Project rules: {PROJECT_RULES}.
 
 Method
 1. Pin the commit. Confirm `git rev-parse HEAD` (or the build's own version line) equals {COMMIT}, and
