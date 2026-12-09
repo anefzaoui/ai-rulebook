@@ -16,7 +16,7 @@ from helpers import TOOLBOX, GitRepos, load_piece, run_main
 
 SH = shutil.which("sh")
 RECIPE = os.path.join(TOOLBOX, "recipes", "pre-push.sh")
-ZERO_WIDTH = "​"
+ZERO_WIDTH = chr(0x200B)  # built at run time: this file holds no invisible character
 
 
 def run_recipe(folder, *args, words=None):
