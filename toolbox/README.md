@@ -71,7 +71,6 @@ does with `--apply`; "read-only" pieces change nothing at all.
 | [pr-files](docs/pr-files.md) | The files a pull request (or a git range) changes, with lines added and deleted. | a PR number, or `--git RANGE` | one record per file | read-only |
 | [files-by-kind](docs/files-by-kind.md) | Sorts changed files by kind (code, tests, CI, translations, generated, ...) and the check each needs. | file records (stdin) | records with a kind; text: a summary | read-only |
 | [pr-head](docs/pr-head.md) | The facts a merge depends on: state, draft, head, base, mergeable. | PR numbers, or records | one record per PR | read-only |
-| [pr-push](docs/pr-push.md) | Pushes a worktree's commit to a pull request's own branch (its fork when maintainers may edit); only adds commits, never forced. | a PR number, `--worktree DIR` | one record | `--apply`: pushes |
 | [pr-retarget](docs/pr-retarget.md) | Points a pull request at another base branch, optionally only if it is still on the one you expect. | a PR number, `--base` | one record | `--apply`: changes the base |
 | [heads-moved](docs/heads-moved.md) | Which pull requests are no longer at the commit that was reviewed? | pins: `NUMBER SHA` lines | one record per pin, `moved` | read-only |
 | [pr-wait-state](docs/pr-wait-state.md) | Waits until a pull request is merged, closed, or no longer open. | a PR number, `--until` | its final state | read-only |

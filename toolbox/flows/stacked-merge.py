@@ -19,7 +19,7 @@ What it does
         pull request's commits, already in the main branch as one squash commit, are not merged a
         second time. A conflict stops the stack here;
      c. points the pull request at the main branch (pr-retarget --from the branch below), then
-        pushes the merge commit to its branch (pr-push: a fast-forward, never forced);
+        pushes the merge commit to its branch (pr-push-fixes: a fast-forward, never forced);
      d. waits until GitHub shows the new head, waits for CI on it, merges it there, posts the stamp
         (with a note saying which commit it was synced to).
   5. Gives the lock back, also after an error. A step that fails stops the stack: the pull requests
@@ -54,7 +54,8 @@ Options
   --lock-wait SECONDS   how long to wait for the merge line's lock (default 3600).
   --lock-dir DIR        the locks folder (default: lock-take's).
   --head-wait SECONDS   how long to wait for GitHub to show a pushed head (default 120).
-  --push-url TEMPLATE   passed to pr-push, for pull requests from forks.
+  --push-url URL        where pr-push-fixes pushes (default: each pull request's own repository
+                        or fork on GitHub); a remote name works too.
   --allow-red-file FILE and --ci-args TEXT   passed to ci-wait.
   --repo OWNER/NAME     the GitHub repository (default: the current folder's).
 
@@ -64,7 +65,7 @@ branch of each pull request above the bottom (retargeted to the main branch) and
 pushed on top of its branch; a temporary worktree per push (removed). Also in a dry run: the fetched
 refs, and unreferenced commit objects of the simulation in the local repository (git gc removes them).
 Calls: pr-head, lock-take, lock-release, ci-wait, merge-at-commit, comment-stamp, pr-retarget,
-pr-push; git (fetch, merge-base, merge-tree, commit-tree, worktree).
+pr-push-fixes; git (fetch, merge-base, merge-tree, commit-tree, worktree).
 Exit codes: 0 every pull request merged (or the dry run found no problem), 1 a check failed, a
 conflict, a red CI, a refused merge or push: the stack stopped there, 2 bad command line, 3 the lock
 stayed taken for --lock-wait seconds, 4 a piece failed.
@@ -213,14 +214,17 @@ def sync_and_push(args, log, number, pin, branch, below):
         log.event("not-merged", number=number, head=pin, reason="it could not be pointed at the main branch",
                   detail=common.read_records(out.splitlines()))
         return None
-    push_argv = [str(number), "--remote", args.remote, "--apply"] + repo_options(args)
+    push_argv = [str(number), "--apply"] + repo_options(args)
     if args.push_url:
         push_argv += ["--push-url", args.push_url]
-    with worktree.temporary_worktree(head, prefix="stacked-merge-") as tree_folder:
-        code, out = common.run_piece("pr-push", push_argv + ["--worktree", tree_folder])
+    try:
+        with worktree.temporary_worktree(head, prefix="stacked-merge-") as tree_folder:
+            code, out = common.run_piece("pr-push-fixes", push_argv + ["--worktree", tree_folder])
+        refusal = common.read_records(out.splitlines())[0].get("reason") if code != common.OK else None
+    except common.ToolError as error:   # git rejected the push: the branch moved meanwhile
+        code, refusal = common.NO, str(error)
     if code != common.OK:
-        log.event("not-merged", number=number, head=pin, reason="the push was refused",
-                  detail=common.read_records(out.splitlines()))
+        log.event("not-merged", number=number, head=pin, reason=f"the push was refused: {refusal}")
         return None
     if not flow.wait_for_pull_head(number, head, repo_options(args), args.head_wait):
         log.event("not-merged", number=number, head=pin, reason=f"GitHub did not show {head[:12]} in time")
@@ -259,7 +263,7 @@ def main():
     parser.add_argument("--lock-wait", type=int, default=3600, metavar="SECONDS")
     parser.add_argument("--lock-dir", metavar="DIR")
     parser.add_argument("--head-wait", type=float, default=120, metavar="SECONDS")
-    parser.add_argument("--push-url", metavar="TEMPLATE")
+    parser.add_argument("--push-url", metavar="URL")
     parser.add_argument("--allow-red-file", metavar="FILE")
     parser.add_argument("--ci-args", metavar="TEXT")
     parser.add_argument("--repo", metavar="OWNER/NAME")

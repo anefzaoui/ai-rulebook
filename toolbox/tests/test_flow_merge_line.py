@@ -1,7 +1,7 @@
 """Tests for the merge-line flow. The queue, done, stamp and lock files are real (in a temporary
 folder); the merge-pinned recipe and the clock are faked, so nothing is merged and nothing waits.
 The sync step runs for real on temporary git repositories; only the pieces that ask GitHub
-(pr-head, pr-push) are faked, and the fake pr-push pushes to the local "origin"."""
+(pr-head, pr-push-fixes) are faked, and the fake pr-push-fixes pushes to the local "origin"."""
 import json
 import os
 import shutil
@@ -203,6 +203,7 @@ class MergeLineSync(LineBase):
         self.write(os.path.join(self.stamps, "7.md"), "Verified: tests.\n")
         self.heads = {7: self.pin}
         self.push_refused = None
+        self.push_rejected = False
         regen = os.path.join(self.folder, "regen.json")
         self.write(regen, json.dumps({"generators": [{
             "name": "catalogue", "command": ["{python}", "tools/gen.py"], "generator_files": ["tools/"],
@@ -219,19 +220,23 @@ class MergeLineSync(LineBase):
         super().tearDown()
 
     def main_moves(self, files):
-        sha = self.repos.commit(files, "main moves", branch="main")
+        self.main_sha = self.repos.commit(files, "main moves", branch="main")
         self.repos.git(self.repos.checkout, "push", "--quiet", "origin", "main")
-        return sha
+        return self.main_sha
 
     def fake_run_piece(self, name, args, stdin_text=None):
         if name == "pr-head":
             number = int(args[0])
             return 0, json.dumps({"number": number, "state": "open", "head": self.heads[number]}) + "\n"
-        if name == "pr-push":
+        if name == "pr-push-fixes":
             tree = args[args.index("--worktree") + 1]
             new_head = self.repos.git(tree, "rev-parse", "HEAD")
-            record = {"number": 7, "to": "origin", "old_head": self.heads[7], "new_head": new_head,
+            commits = self.repos.git(tree, "log", "--format=%s", f"{self.heads[7]}..HEAD").splitlines()
+            record = {"number": 7, "head_repo": "owner/repo", "branch": "topic", "pr_head": self.heads[7],
+                      "new_head": new_head, "commits": [{"subject": c} for c in commits],
                       "reason": self.push_refused, "action": "refused" if self.push_refused else "would-push"}
+            if self.push_rejected and "--apply" in args:
+                raise common.ToolError("pr-push-fixes failed: git push failed: rejected (fetch first)")
             if not self.push_refused and "--apply" in args:
                 self.repos.git(tree, "push", "--quiet", "origin", "HEAD:refs/heads/topic")
                 self.heads[7] = new_head
@@ -295,16 +300,30 @@ class MergeLineSync(LineBase):
         self.push_refused = "it comes from the fork someone/repo, which does not allow edits by maintainers"
         code, out, _ = self.run_sync("--apply")
         refused = [r for r in out if r["event"] == "sync-refused"][0]
-        self.assertEqual(refused["step"], "pr-push")
+        self.assertEqual(refused["step"], "pr-push-fixes")
         self.assertEqual(self.recipe_calls, [])
+
+    def test_a_push_git_rejects_stops_the_entry_not_the_line(self):
+        self.main_moves({"strings-main.txt": "main\n"})
+        self.push_rejected = True
+        self.heads[1] = "f" * 40   # entry 1 moved: no sync is tried, merge-pinned refuses it
+        self.write(self.queue, f"7 {self.pin}\n1 {A}\n")
+        code, out, _ = self.run_sync("--apply")
+        self.assertEqual(code, 0)
+        refused = [r for r in out if r["event"] == "sync-refused"][0]
+        self.assertIn("rejected", refused["reason"])
+        self.assertEqual(self.done_lines(), [f"7 {self.pin}", f"1 {A}"])
 
     def test_dry_run_tries_the_sync_and_throws_it_away(self):
         self.main_moves({"CHANGELOG.md": "# Changes\n- main\n- base\n"})
         code, out, err = self.run_sync()
         self.assertEqual(code, 0, err)
         dry = [r for r in out if r["event"] == "sync-dry-run"][0]
-        self.assertEqual(dry["would"], "would-merge")
         self.assertEqual(dry["keep_both"], ["CHANGELOG.md"])
+        self.assertEqual(dry["generators"], [["catalogue", "would-run"]])
+        # The sync merge commit, and the main branch's own commit it brings along.
+        self.assertIn(f"Merge origin/main ({self.main_sha[:12]}) into merge-line-sync-7", dry["would_push"])
+        self.assertEqual(dry["push_to"], "owner/repo:topic")
         self.assertEqual(self.merged_heads(), [self.pin])
         self.assertNotIn("--apply", self.recipe_calls[0][1])
         self.assertEqual(self.repos.git(self.repos.origin, "rev-parse", "refs/heads/topic"), self.pin)

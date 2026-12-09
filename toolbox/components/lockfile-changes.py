@@ -192,7 +192,10 @@ def main():
     args = parser.parse_args()
     records = changes(os.path.abspath(args.folder), args.base, args.head)
     if args.format == "changelog":
-        print(changelog_line(records, args.template, args.number, args.max))
+        if records:
+            print(changelog_line(records, args.template, args.number, args.max))
+        else:   # no line at all: a changelog entry for a change that moved nothing would mislead
+            print("no lock file changed: no changelog line", file=sys.stderr)
     elif args.format == "text":
         for record in records:
             what = "changed, not read by this piece" if record["change"] == "unread" else describe(record)

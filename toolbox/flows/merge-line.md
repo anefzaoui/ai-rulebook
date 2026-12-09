@@ -50,16 +50,18 @@ fetch). If it does: `sync-not-needed`, and the entry is merged at its pin as usu
 2. [regenerate-after-merge](../docs/regenerate-after-merge.md) runs the project's generators (only
    their base branch's copy), and what they wrote is committed. Generated files that conflict can be
    listed in `keep_both` too: the generator then rewrites them.
-3. [pr-push](../docs/pr-push.md) pushes the result to the pull request's branch: in its own
-   repository, or in its fork when the fork lets maintainers edit (otherwise `sync-refused`). Never
-   forced: the push only adds commits on top of the pin.
+3. [pr-push-fixes](../docs/pr-push-fixes.md) pushes the result to the pull request's branch: in its
+   own repository, or in its fork when the fork lets maintainers edit (otherwise `sync-refused`).
+   Never forced: the push only adds commits on top of the pin, and a push git rejects (the branch
+   moved meanwhile) stops this entry, not the line.
 4. The line waits until GitHub shows the new head (`synced`), then merge-pinned waits for CI on that
    new head and merges at it. The events name the new head; the done file keeps the queue's line.
 
 What is merged is the reviewed pin plus a merge of the main branch and regenerated files, nothing
-else. The temporary worktree and its branch are removed in every case. In a dry run the sync is
-tried in a temporary worktree and thrown away (`sync-dry-run`: would it merge, which files keep both
-sides, where it would push); the fetch is the only change it makes.
+else. The temporary worktree and its branch are removed in every case. In a dry run the sync merge
+is made in the temporary worktree and thrown away with it; regenerate-after-merge and pr-push-fixes
+run their dry runs on it (`sync-dry-run`: which files keep both sides, which generators would run,
+which commits would be pushed where). The fetch is the only change it makes.
 
 The config, a JSON file kept outside any branch:
 
@@ -67,7 +69,6 @@ The config, a JSON file kept outside any branch:
 {"base": "origin/main",
  "keep_both": ["credits.md", "locales/*.po"],
  "regenerate_config": "regen.json",
- "push_url": "https://github.com/{repo}.git",
  "head_wait": 120}
 ```
 
@@ -77,7 +78,7 @@ The config, a JSON file kept outside any branch:
 | `keep_both` | More append-only patterns for pr-sync (optional). |
 | `regenerate_config` | regenerate-after-merge's config, a file you trust (optional), or |
 | `regenerate_config_from_base` | that config as the base branch has it (a path in the repository). |
-| `push_url` | The URL of a fork, `{repo}` standing for `OWNER/NAME` (pr-push's default if left out). |
+| `push_url` | Where to push, for every entry: a URL or a remote name (optional; default: each pull request's own repository or fork on GitHub, pr-push-fixes' default). |
 | `head_wait` | Seconds to wait for GitHub to show the pushed head (default 120). |
 
 With `--sync`, run the line inside a clean checkout of the repository: the worktrees are made from it.
@@ -149,7 +150,7 @@ merge-line` in another terminal shows who holds the line and since when.
 - Changes, only with `--apply`: the lock folder (taken, then released); the done file and the log
   (appended); through merge-pinned, merges and stamp comments.
 - Calls: lock-take, queue-next, lock-release, the merge-pinned recipe (`gh` through its pieces).
-- With `--sync`: also pr-head, pr-sync, regenerate-after-merge, pr-push and `git` (fetch, temporary
+- With `--sync`: also pr-head, pr-sync, regenerate-after-merge, pr-push-fixes and `git` (fetch, temporary
   worktrees and branches, removed); changes, only with `--apply`, the pull requests' branches (sync
   commits pushed on top), and in every mode the fetched remote-tracking branch.
 

@@ -111,6 +111,12 @@ class LockfileChanges(unittest.TestCase):
         _, out, _ = self.changes(head)
         self.assertEqual({r["change"] for r in records(out)}, {"added"})
 
+    def test_no_lock_file_moved_means_no_changelog_line(self):
+        head = self.repos.commit({"README.md": "y\n"}, "docs", branch="d", start=self.base)
+        code, out, err = self.changes(head, "--format", "changelog", "--number", "5")
+        self.assertEqual((code, out), (0, ""))
+        self.assertIn("no lock file changed", err)
+
     def test_bad_revision(self):
         code, _, err = self.changes("no-such-ref")
         self.assertEqual(code, 4)

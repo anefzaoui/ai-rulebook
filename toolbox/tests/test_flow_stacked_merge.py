@@ -1,6 +1,6 @@
 """Tests for the stacked-merge flow, on temporary git repositories. git runs for real; the pieces
 that ask GitHub are faked: pr-head answers from a table, merge-at-commit squash-merges into the
-local "origin" the way GitHub would, pr-push pushes there, ci-wait answers green (or red)."""
+local "origin" the way GitHub would, pr-push-fixes pushes there, ci-wait answers green (or red)."""
 import json
 import os
 import shutil
@@ -41,6 +41,7 @@ class StackedMerge(unittest.TestCase):
         self.branches = {1: "one", 2: "two", 3: "three"}
         self.ci_codes = {}
         self.calls = []
+        self.push_rejected = False
         self.old_folder = os.getcwd()
         os.chdir(self.repos.checkout)
 
@@ -89,7 +90,9 @@ class StackedMerge(unittest.TestCase):
         if name == "pr-retarget":
             self.bases[int(args[0])] = args[args.index("--base") + 1]
             return 0, json.dumps({"action": "retargeted"}) + "\n"
-        if name == "pr-push":
+        if name == "pr-push-fixes" and self.push_rejected:
+            raise common.ToolError("pr-push-fixes failed: git push failed: rejected (fetch first)")
+        if name == "pr-push-fixes":
             number, tree = int(args[0]), args[args.index("--worktree") + 1]
             self.repos.git(tree, "push", "--quiet", "origin", f"HEAD:refs/heads/{self.branches[number]}")
             self.heads[number] = self.repos.git(tree, "rev-parse", "HEAD")
@@ -117,7 +120,7 @@ class StackedMerge(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual([r["clean"] for r in out if r["event"] == "simulated"], [True, True, True])
         self.assertEqual(out[-1]["event"], "dry-run")
-        self.assertEqual(self.called("merge-at-commit") + self.called("pr-push") + self.called("lock-take"), [])
+        self.assertEqual(self.called("merge-at-commit") + self.called("pr-push-fixes") + self.called("lock-take"), [])
         self.assertEqual(self.repos.git(self.repos.origin, "rev-parse", "main"), before)
 
     def test_apply_merges_bottom_first_and_never_rewrites_a_branch(self):
@@ -154,7 +157,7 @@ class StackedMerge(unittest.TestCase):
         refused = [r for r in out if r["event"] == "not-merged"][0]
         self.assertEqual((refused["number"], refused["conflicts"]), (2, ["b.txt"]))
         self.assertEqual(out[-1], dict(out[-1], event="stopped", merged=[1], not_merged=[2, 3]))
-        self.assertEqual(self.called("pr-push"), [])
+        self.assertEqual(self.called("pr-push-fixes"), [])
         self.assertEqual(os.listdir(self.locks), [])
 
     def test_the_dry_run_finds_the_conflict_too(self):
@@ -162,6 +165,16 @@ class StackedMerge(unittest.TestCase):
         code, out, _ = self.run_stack()
         self.assertEqual(code, 1)
         self.assertEqual([r["clean"] for r in out if r["event"] == "simulated"], [True, False])
+
+    def test_a_rejected_push_stops_the_stack_cleanly(self):
+        self.push_rejected = True
+        code, out, _ = self.run_stack("--apply")
+        self.assertEqual(code, 1)
+        refused = [r for r in out if r["event"] == "not-merged"][0]
+        self.assertEqual(refused["number"], 2)
+        self.assertIn("rejected", refused["reason"])
+        self.assertEqual(os.listdir(self.locks), [])
+        self.assertEqual(len(self.git("worktree", "list").splitlines()), 1)
 
     def test_red_ci_stops_before_merging(self):
         self.ci_codes[self.pins[1]] = 1

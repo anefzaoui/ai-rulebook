@@ -35,7 +35,7 @@ diff against the main branch is its own change again.
       main branch and this pin; a conflict stops the stack here;
    3. `git commit-tree` with parents `<pin>` and `<main>`;
    4. [pr-retarget](../docs/pr-retarget.md) `--base main --from <branch below>`, then
-      [pr-push](../docs/pr-push.md) of the merge commit (plain push, a fast-forward);
+      [pr-push-fixes](../docs/pr-push-fixes.md) of the merge commit (plain push, a fast-forward);
    5. waits until GitHub shows the new head, then ci-wait, merge-at-commit and comment-stamp on it,
       with a note: the reviewed head plus a merge of the main branch, nothing else.
 5. [lock-release](../docs/lock-take.md#lock-release), also after an error. A step that fails stops
@@ -50,7 +50,7 @@ a conflict shows up before anything is merged.
 ```text
 python toolbox/flows/stacked-merge.py NUMBER@SHA [NUMBER@SHA ...] --stamps DIR [--base NAME]
     [--remote NAME] [--method squash|merge|rebase] [--log FILE] [--lock-wait SECONDS] [--lock-dir DIR]
-    [--head-wait SECONDS] [--push-url TEMPLATE] [--allow-red-file FILE] [--ci-args TEXT]
+    [--head-wait SECONDS] [--push-url URL] [--allow-red-file FILE] [--ci-args TEXT]
     [--repo OWNER/NAME] [--apply]
 ```
 
@@ -64,7 +64,7 @@ temporary worktrees happen there.
 | `--base NAME` / `--remote NAME` | The main branch (default `main`) and its remote (default `origin`). |
 | `--method` | How each one is merged (default `squash`). |
 | `--head-wait SECONDS` | How long to wait for GitHub to show a pushed head (default 120). |
-| `--push-url TEMPLATE` | For pull requests from forks, passed to pr-push. |
+| `--push-url URL` | Where pr-push-fixes pushes (default: each pull request's own repository or fork on GitHub). |
 | `--allow-red-file`, `--ci-args` | Passed to ci-wait. |
 | `--lock-wait`, `--lock-dir`, `--log` | As in [merge-line](merge-line.md). |
 
@@ -83,7 +83,7 @@ WALKTHROUGH
   worktree per push (removed). Also in a dry run: fetched refs, and unreferenced commit objects of
   the simulation (`git gc` removes them).
 - Calls: pr-head, lock-take, lock-release, ci-wait, merge-at-commit, comment-stamp, pr-retarget,
-  pr-push; `git`.
+  pr-push-fixes; `git`.
 
 ## Exit codes
 
