@@ -1,0 +1,110 @@
+"""Tests for pr-sync, against temporary local git repositories (no network, nothing faked)."""
+import os
+import unittest
+
+from helpers import GitRepos, load_piece, records, run_main
+
+piece = load_piece("pr-sync")
+
+
+class PrSync(unittest.TestCase):
+    def setUp(self):
+        self.repos = GitRepos()
+        self.base = self.repos.commit({"CHANGELOG.md": "# Changes\n- base\n", "app.py": "x = 1\n",
+                                       "notes.txt": "a\n"}, "base")
+
+    def tearDown(self):
+        self.repos.cleanup()
+
+    def topic(self, files):
+        """A pull request's branch 'topic' with these changes, made from the base commit."""
+        return self.repos.commit(files, "topic", branch="topic", start=self.base)
+
+    def main_moves(self, files):
+        """The main branch gets a new commit; the checkout goes back to 'topic' afterwards."""
+        sha = self.repos.commit(files, "main moves", branch="main")
+        self.repos.git(self.repos.checkout, "checkout", "--quiet", "topic")
+        return sha
+
+    def sync(self, *argv):
+        code, out, err = run_main(piece, ["--worktree", self.repos.checkout, "--base", "main"] + list(argv))
+        return code, records(out)[0] if out.strip() else None, err
+
+    def head(self):
+        return self.repos.git(self.repos.checkout, "rev-parse", "HEAD")
+
+    def test_up_to_date(self):
+        self.topic({"app.py": "x = 2\n"})
+        code, record, _ = self.sync()
+        self.assertEqual(code, 0)
+        self.assertEqual(record["action"], "up-to-date")
+
+    def test_dry_run_of_a_clean_merge_changes_nothing(self):
+        before = self.topic({"app.py": "x = 2\n"})
+        base_sha = self.main_moves({"notes.txt": "b\n"})
+        code, record, _ = self.sync()
+        self.assertEqual(code, 0)
+        self.assertEqual(record["action"], "would-merge")
+        self.assertEqual(record["base_sha"], base_sha)
+        self.assertEqual(record["behind"], 1)
+        self.assertTrue(record["dry_run"])
+        self.assertEqual(self.head(), before)
+
+    def test_apply_merges_and_keeps_both_changelog_lines(self):
+        before = self.topic({"CHANGELOG.md": "# Changes\n- topic\n- base\n"})
+        base_sha = self.main_moves({"CHANGELOG.md": "# Changes\n- main\n- base\n"})
+        code, record, _ = self.sync("--apply")
+        self.assertEqual(code, 0, record)
+        self.assertEqual(record["action"], "merged")
+        self.assertEqual(record["keep_both"], ["CHANGELOG.md"])
+        self.assertNotEqual(record["new_head"], before)
+        parents = self.repos.git(self.repos.checkout, "rev-list", "--parents", "-n", "1", "HEAD").split()
+        self.assertEqual(parents[1:], [before, base_sha])
+        changelog = self.repos.git(self.repos.checkout, "show", "HEAD:CHANGELOG.md")
+        self.assertIn("- topic", changelog)
+        self.assertIn("- main", changelog)
+        self.assertNotIn("<<<<<<<", changelog)
+
+    def test_code_conflict_is_refused_and_nothing_changes(self):
+        before = self.topic({"app.py": "x = 2\n", "CHANGELOG.md": "# Changes\n- topic\n- base\n"})
+        self.main_moves({"app.py": "x = 3\n", "CHANGELOG.md": "# Changes\n- main\n- base\n"})
+        code, record, _ = self.sync("--apply")
+        self.assertEqual(code, 1)
+        self.assertEqual(record["action"], "refused")
+        self.assertEqual(record["refused"], ["app.py"])
+        self.assertEqual(record["keep_both"], ["CHANGELOG.md"])
+        self.assertEqual(self.head(), before)
+        self.assertFalse(os.path.exists(os.path.join(self.repos.checkout, ".git", "MERGE_HEAD")))
+        self.assertEqual(self.repos.git(self.repos.checkout, "status", "--porcelain"), "")
+
+    def test_allow_pattern_makes_a_file_append_only(self):
+        self.topic({"notes.txt": "a\ntopic\n"})
+        self.main_moves({"notes.txt": "a\nmain\n"})
+        code, record, _ = self.sync()
+        self.assertEqual(code, 1)
+        code, record, _ = self.sync("--allow", "notes.txt", "--apply")
+        self.assertEqual(code, 0, record)
+        notes = self.repos.git(self.repos.checkout, "show", "HEAD:notes.txt")
+        self.assertIn("topic", notes)
+        self.assertIn("main", notes)
+
+    def test_dirty_worktree_is_refused(self):
+        self.topic({"app.py": "x = 2\n"})
+        self.main_moves({"notes.txt": "b\n"})
+        with open(f"{self.repos.checkout}/app.py", "w", encoding="utf-8") as handle:
+            handle.write("x = 9\n")
+        code, record, _ = self.sync("--apply")
+        self.assertEqual(code, 1)
+        self.assertIn("uncommitted", record["reason"])
+
+    def test_text_format(self):
+        self.topic({"app.py": "x = 2\n"})
+        self.main_moves({"notes.txt": "b\n"})
+        code, out, _ = run_main(piece, ["--worktree", self.repos.checkout, "--base", "main", "--format", "text"])
+        self.assertEqual(code, 0)
+        self.assertIn("would merge main", out)
+        self.assertIn("Add --apply", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

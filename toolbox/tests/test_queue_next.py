@@ -29,6 +29,13 @@ class QueueNext(unittest.TestCase):
             handle.write(f"12 {A}\n13 {B}\n")
         self.assertEqual(run_main(piece, [self.queue, "--done", self.done])[0], 1)
 
+    def test_all_lists_every_pending_entry_in_order(self):
+        with open(self.done, "w", encoding="utf-8") as handle:
+            handle.write(f"99 {A}\n")
+        code, out, _ = run_main(piece, [self.queue, "--done", self.done, "--all", "--format", "text"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out.splitlines(), [f"12 {A}", f"13 {B}"])
+
     def test_a_new_head_for_the_same_number_is_a_new_entry(self):
         with open(self.done, "w", encoding="utf-8") as handle:
             handle.write(f"12 {B}\n")
