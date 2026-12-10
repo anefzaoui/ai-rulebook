@@ -269,6 +269,7 @@ class CarSync(TrainBase):
         self.own_refusal = None        # merge-at-commit's own refusal of car 2, instead of GitHub's
         self.push_refusal = None       # pr-push-fixes refuses (a fork without maintainer edits)
         self.carry_over_differs = False
+        self.origin_gone_after_car1 = False
         self.pushed_head = None
         self.old_folder = os.getcwd()
 
@@ -304,6 +305,9 @@ class CarSync(TrainBase):
                 self.repos.commit(self.car1_files, "car 1 (squash)", branch="main")
                 self.repos.git(self.repos.checkout, "push", "--quiet", "origin", "main")
                 self.repos.git(self.repos.checkout, "checkout", "--quiet", "--detach")
+                if self.origin_gone_after_car1:   # the next fetch of the base fails: git says no
+                    self.repos.git(self.repos.checkout, "remote", "set-url", "origin",
+                                   os.path.join(self.repos.root, "gone.git"))
                 return 0, json.dumps({"number": 1, "merged": True}) + "\n"
             if sha == self.heads[2]:
                 refused = self.own_refusal or NOT_MERGEABLE
@@ -398,6 +402,14 @@ class CarSync(TrainBase):
         self.assertEqual(self.events(out, "car-sync-refused"), [])
         self.assertEqual(self.called("pr-sync"), [])
         self.assertEqual(self.called("pr-push-fixes"), [])
+
+    def test_a_failing_sync_leaves_the_car_out_and_the_train_goes_on(self):
+        self.origin_gone_after_car1 = True
+        code, out, _ = self.run_cars()
+        self.assertEqual(code, 1)
+        self.assertIn("the sync failed", self.events(out, "car-sync-refused")[0]["reason"])
+        self.assertEqual([r["number"] for r in self.events(out, "not-merged")], [2])
+        self.assertEqual([r["number"] for r in self.events(out, "merged")], [1])
 
     def test_a_refusal_with_no_conflict_is_not_synced(self):
         self.car1_files = {"one.py": "one\n"}   # car 1 leaves the changelog alone: no conflict

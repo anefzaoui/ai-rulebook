@@ -230,6 +230,14 @@ def sync_conflicting_car(args, log, number, head, refused):
         log.event("car-sync-refused", number=number, head=head, reason=reason, **fields)
         return None   # the car is left out, as before
 
+    try:
+        return sync_steps(args, log, number, head, refused, give_up)
+    except common.ToolError as error:   # git or a piece failed: this car is left out, the train goes on
+        return give_up(f"the sync failed: {error}")
+
+
+def sync_steps(args, log, number, head, refused, give_up):
+    """sync_conflicting_car's steps: merge-tree, pr-sync, carry-over, pr-push-fixes, the head wait."""
     base_ref = f"origin/{args.base}"
     git_here("fetch", "--quiet", "--no-write-fetch-head", "origin",
              f"+refs/heads/{args.base}:refs/remotes/origin/{args.base}")
