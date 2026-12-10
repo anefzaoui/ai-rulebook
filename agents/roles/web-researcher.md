@@ -91,11 +91,12 @@ Report format (the report is your last message; if you can't write files, return
 6. Housekeeping: files you wrote (absolute paths), what you deleted.
 Keep it as long as the answer needs and no longer; put the bottom line first.
 
-Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
-label), you do as the bot account the project gives your role, through the helper the brief names, and
-never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
-gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
-the brief allows, not what is allowed: a rule above that forbids posting still holds.
+Identity (only when the project provides bots): if the brief gives your role a bot account, everything
+you do on the code host (a push, a commit, a pull request, a comment, a review, a label) goes out as
+that bot, through the helper the brief names, never as the owner's signed-in account, and your report
+names the bot and links what it posted. A bot changes whose name is on an action the brief allows, not
+what is allowed: a rule above that forbids posting still holds. A project without bots: act as the
+brief says, as before.
 ```
 
 ## The report it returns
@@ -134,7 +135,7 @@ the brief allows, not what is allowed: a rule above that forbids posting still h
 - [ ] I corrected any wrong detail in the brief
 - [ ] I did not sign up, post, download-and-run or contact anyone
 - [ ] Files I wrote are listed by absolute path; temporary files are deleted
-- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
+- [ ] If the brief gave my role a bot: every action on the code host went out as it (named in the report), none as the owner
 
 ## Sources
 

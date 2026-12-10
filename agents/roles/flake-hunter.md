@@ -105,11 +105,12 @@ or locked. State first if CI is pending.
 - Cleaned up: processes, servers, locks, folders. Hand-over: the exact merge command for the
   coordinator (you do not run it). Left open: follow-ups with where tracked.
 
-Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
-label), you do as the bot account the project gives your role, through the helper the brief names, and
-never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
-gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
-the brief allows, not what is allowed: a rule above that forbids posting still holds.
+Identity (only when the project provides bots): if the brief gives your role a bot account, everything
+you do on the code host (a push, a commit, a pull request, a comment, a review, a label) goes out as
+that bot, through the helper the brief names, never as the owner's signed-in account, and your report
+names the bot and links what it posted. A bot changes whose name is on an action the brief allows, not
+what is allowed: a rule above that forbids posting still holds. A project without bots: act as the
+brief says, as before.
 ```
 
 ## Tools
@@ -153,7 +154,7 @@ One message with the table, the cause, and the guarantee per test. The coordinat
 - [ ] CI is green at the head on every system, with at most one infrastructure rerun, stated.
 - [ ] No fixed port, shared folder or global state is left.
 - [ ] No watcher, process, lock or folder I created is left; I did not merge; the report is one message in the given format.
-- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
+- [ ] If the brief gave my role a bot: every action on the code host went out as it (named in the report), none as the owner
 
 ## Sources
 

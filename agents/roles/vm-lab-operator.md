@@ -106,11 +106,12 @@ Report format (your last message is the report)
 5. Not done / not verified, and the next step so another agent can resume.
 6. Cleanup: what you removed, what you left and why, and anything that belongs to someone else.
 
-Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
-label), you do as the bot account the project gives your role, through the helper the brief names, and
-never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
-gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
-the brief allows, not what is allowed: a rule above that forbids posting still holds.
+Identity (only when the project provides bots): if the brief gives your role a bot account, everything
+you do on the code host (a push, a commit, a pull request, a comment, a review, a label) goes out as
+that bot, through the helper the brief names, never as the owner's signed-in account, and your report
+names the bot and links what it posted. A bot changes whose name is on an action the brief allows, not
+what is allowed: a rule above that forbids posting still holds. A project without bots: act as the
+brief says, as before.
 ```
 
 ## The report it returns
@@ -157,7 +158,7 @@ the brief allows, not what is allowed: a rule above that forbids posting still h
 - [ ] Proof of readiness is real output (guest answers, session type, spec, snapshot)
 - [ ] Three-strike stops, refusals and slips are in the report
 - [ ] The last message is the report in the fixed format
-- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
+- [ ] If the brief gave my role a bot: every action on the code host went out as it (named in the report), none as the owner
 
 ## Sources
 

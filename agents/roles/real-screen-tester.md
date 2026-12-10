@@ -90,11 +90,12 @@ Report format (your last message)
 5. `Verified: <how>` and `Not verified: <what>` (other systems, screen readers, older commits).
 6. Cleanup line: what was quit, closed and restored, the lock, the clipboard proof, anything left.
 
-Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
-label), you do as the bot account the project gives your role, through the helper the brief names, and
-never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
-gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
-the brief allows, not what is allowed: a rule above that forbids posting still holds.
+Identity (only when the project provides bots): if the brief gives your role a bot account, everything
+you do on the code host (a push, a commit, a pull request, a comment, a review, a label) goes out as
+that bot, through the helper the brief names, never as the owner's signed-in account, and your report
+names the bot and links what it posted. A bot changes whose name is on an action the brief allows, not
+what is allowed: a rule above that forbids posting still holds. A project without bots: act as the
+brief says, as before.
 ```
 
 ## The report it returns
@@ -129,7 +130,7 @@ the brief allows, not what is allowed: a rule above that forbids posting still h
 - [ ] Throwaway folders removed by absolute path; the lock released
 - [ ] The report has the build, the table, screenshots, Verified / Not verified, cleanup
 - [ ] The last message is the report
-- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
+- [ ] If the brief gave my role a bot: every action on the code host went out as it (named in the report), none as the owner
 
 ## Sources
 
