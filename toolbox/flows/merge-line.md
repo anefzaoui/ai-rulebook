@@ -133,9 +133,19 @@ What it fixes, each from a real night of merges:
   merge-pinned once more on the same head; ci-wait itself also takes one last look past its limit.
   Only then: `not merged: CI wait timed out after N min; still running: CI / android`, naming the
   jobs, not "merge-pinned exit code 3".
+- **A head that moved while CI ran is superseded, not failed.** When merge-pinned does not merge, the
+  line first asks whether the commit it waited on is still the pull request's head. A bot once
+  pushed to a branch during the line's sync: the newer head cancelled the older runs, the summary
+  job failed, and the line logged `CI FAIL` for a change nothing was wrong with. Now a moved head
+  gives `#N superseded: head moved <old> -> <new>` (with the verdict at the old head), never `FAIL`.
+  The new head is never merged unchecked: with `carry_over` on, the queue is read again at once and
+  the same carry-over check as for any moved head decides (`CARRIED OVER` and merged at that exact
+  head, or `RE-CHECK NEEDED` and left queued). With `carry_over` off, no verified head, or a stacked
+  pull request, it is `RE-CHECK NEEDED` and the entry leaves the queue: verify the new head, then
+  `add N SHA`. A head that keeps moving goes round at most `rounds` times.
 - **A log of words** a monitor can grep: `start`, `exit`, `MERGED`, `FAIL`, `CONFLICT`, `stopped`,
   `refused`, `RED`, `not merged`, `idle`, `CARRIED OVER`, `RE-CHECK NEEDED`, `main RED`, `URGENT`,
-  `CI wait timed out`.
+  `CI wait timed out`, `superseded`.
 
 Four more checks around each merge, each off until the config turns it on:
 

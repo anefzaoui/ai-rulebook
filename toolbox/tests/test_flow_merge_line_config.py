@@ -86,6 +86,7 @@ class ConfigLine(unittest.TestCase):
         self.main_red, self.main_checks = [], []
         self.recipe_codes, self.recipe_settings, self.approvals = [], [], []
         self.running = {"verdict": "pending", "waiting": ["CI: in_progress"], "running": ["CI / android"]}
+        self.verdicts = {}   # sha -> ci-verdict's verdict (default green)
         cwd = os.getcwd()
         os.chdir(self.repos.checkout)
         self.addCleanup(os.chdir, cwd)
@@ -126,12 +127,14 @@ class ConfigLine(unittest.TestCase):
         if name == "ci-approve-for-commit":
             self.approvals.append(list(args))
             return 0, ""
-        if name in ("ci-runs-for-commit", "pr-retarget"):
+        if name == "ci-runs-for-commit":
+            return 0, args[0]   # the commit, so the faked ci-verdict below knows which one it judges
+        if name == "pr-retarget":
             return 0, ""
         if name == "ci-verdict":
             if "--running-jobs" in args:
                 return 3, json.dumps(self.running) + NL
-            return 0, json.dumps({"verdict": "green"}) + NL
+            return 0, json.dumps({"verdict": self.verdicts.get((stdin_text or "").strip(), "green")}) + NL
         if name == "pr-push-fixes":
             raise AssertionError("nothing is pushed in these tests")
         if name == "ci-first-red":
@@ -143,8 +146,9 @@ class ConfigLine(unittest.TestCase):
         self.recipe_settings.append(settings)
         if self.recipe_codes:
             code = self.recipe_codes.pop(0)
+            code = code() if callable(code) else code   # a callable: something happens during the CI wait
             if code != 0:
-                return code   # merge-pinned's CI wait ran out of time (3), nothing merged
+                return code   # merge-pinned's CI wait ran out of time (3) or CI was red (1), nothing merged
         self.merged.append((int(args[1]), args[2]))
         self.pulls[int(args[1])]["state"] = "merged"
         return 0
@@ -420,6 +424,80 @@ class ConfigLine(unittest.TestCase):
         self.assertIn("#21 not merged: CI wait timed out after 0 min; still running: CI / android",
                       open(self.log_path, encoding="utf-8").read())
         self.assertEqual(len(self.recipe_settings), 2)   # looked again once, not a third time
+
+    # A head that moves while the line waits on CI: superseded, never "CI FAIL" (the role trap
+    # "Red that was only cancelled"). The newer push cancels the older head's runs, so its verdict is
+    # red (ci-verdict counts a cancelled run as red); that red says nothing about the change.
+
+    def words(self):
+        with open(self.log_path, encoding="utf-8") as handle:
+            return handle.read()
+
+    def bot_pushes_during_the_ci_wait(self, number, files):
+        """A recipe step: a bot pushes a commit onto the pull request's branch, then CI is red at the old head."""
+        def step():
+            self.verdicts[self.pulls[number]["head"]] = "red"
+            new = self.repos.commit(files, "bot", branch=f"topic{number}")
+            self.repos.git(self.repos.checkout, "checkout", "--quiet", "--detach")
+            self.repos.publish_pull(number, new)
+            self.pulls[number]["head"] = new
+            return 1
+        return step
+
+    def test_red_at_a_head_that_moved_is_superseded_and_carries_over_when_the_change_is_the_same(self):
+        old = self.topic(30, {"app.py": "x = 30" + NL})
+        self.pin_queue((30, old))
+        self.recipe_codes = [self.bot_pushes_during_the_ci_wait(30, {"ROADMAP.md": "# Roadmap" + NL + "- bot" + NL})]
+        events = self.run_line(self.config(carry_over={"on": True, "ignore": ["ROADMAP.md"]}))
+        new = self.pulls[30]["head"]
+        self.assertNotEqual(old, new)
+        names = [event["event"] for event in events if event.get("number") == 30]
+        self.assertEqual(names, ["taken", "superseded", "carried-over", "taken", "merged"])
+        superseded = [event for event in events if event["event"] == "superseded"][0]
+        self.assertEqual((superseded["old"], superseded["new"], superseded["verdict"]), (old, new, "red"))
+        self.assertEqual(self.merged, [(30, new)])   # pinned to the exact new head, after the carry-over
+        words = self.words()
+        self.assertIn(f"#30 superseded: head moved {old[:12]} -> {new[:12]}", words)
+        self.assertNotIn("FAIL", words)
+        self.assertIn("CARRIED OVER", words)
+
+    def test_red_at_a_head_that_moved_with_a_new_change_needs_a_re_check_and_is_not_merged(self):
+        old = self.topic(31, {"app.py": "x = 31" + NL})
+        self.pin_queue((31, old))
+        self.recipe_codes = [self.bot_pushes_during_the_ci_wait(31, {"app.py": "x = 31 + 1" + NL})]
+        events = self.run_line(self.config(carry_over={"on": True}))
+        names = [event["event"] for event in events if event.get("number") == 31]
+        self.assertEqual(names, ["taken", "superseded", "recheck-needed"])
+        self.assertEqual(self.merged, [])
+        self.assertEqual(linequeue.entries(self.queue), [(31, old)])   # held for a renewed stamp (pin N SHA)
+        words = self.words()
+        self.assertIn("superseded: head moved", words)
+        self.assertIn("RE-CHECK NEEDED", words)
+        self.assertNotIn("FAIL", words)
+
+    def test_a_moved_head_without_carry_over_is_never_merged_unchecked(self):
+        old = self.topic(32, {"app.py": "x = 32" + NL})
+        self.pin_queue((32, old))
+        self.recipe_codes = [self.bot_pushes_during_the_ci_wait(32, {"ROADMAP.md": "# Roadmap" + NL + "- bot" + NL})]
+        events = self.run_line(self.config())
+        names = [event["event"] for event in events if event.get("number") == 32]
+        self.assertEqual(names, ["taken", "superseded", "recheck-needed"])
+        self.assertIn("carry-over is off", [e for e in events if e["event"] == "recheck-needed"][0]["reason"])
+        self.assertEqual(self.merged, [])
+        self.assertEqual(linequeue.entries(self.queue), [])   # left the queue: queue the new head once verified
+
+    def test_red_at_a_head_that_did_not_move_is_a_ci_fail(self):
+        head = self.topic(33, {"app.py": "x = 33" + NL})
+        self.pin_queue((33, head))
+        self.verdicts[head] = "red"
+        self.recipe_codes = [1]
+        events = self.run_line(self.config(carry_over={"on": True}))
+        names = [event["event"] for event in events if event.get("number") == 33]
+        self.assertEqual(names, ["taken", "ci-fail"])
+        self.assertEqual(self.merged, [])
+        words = self.words()
+        self.assertIn(f"#33 CI FAIL at {head[:12]}, not merged", words)
+        self.assertNotIn("superseded", words)
 
     def test_the_ci_wait_limit_is_given_once(self):
         with self.assertRaises(common.ToolError):

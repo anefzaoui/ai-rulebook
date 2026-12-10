@@ -149,6 +149,10 @@ The config mode: merge-line.py --config LINE.json COMMAND
         stamp and the new head is merged (pinned to that exact SHA); any difference -> "RE-CHECK
         NEEDED": it is not merged (left queued; `pin N SHA` once the stamp is renewed). Stacked
         syncs (the one below merged) are the stacked merge's own and are not compared.
+        A head that moves while the line waits on CI (a bot pushed during the sync; the newer head
+        cancelled the older runs) is "superseded", never "FAIL": the queue is read again at once and
+        this same check decides. Without carry-over (or a verified head, or for a stacked one):
+        "RE-CHECK NEEDED" and the entry leaves the queue; the new head is never merged unchecked.
      "main_red": {"wait": true, "exclude_workflows": ["Nightly probe"], "infra_waits": false}
         before each pass, main's own CI (ci-first-red, the named workflows left out). Red from a
         real failure (flow.triage_run: not every failed job infrastructure): "main RED, waiting",
@@ -165,7 +169,7 @@ The config mode: merge-line.py --config LINE.json COMMAND
     then copies its "outputs" back and stages them: a pull request's own copy never runs.
   The log file gets one "HH:MM sentence" per event, with fixed words a monitor can grep: start,
   exit, MERGED, FAIL, CONFLICT, stopped, refused, RED, not merged, idle, CARRIED OVER, RE-CHECK
-  NEEDED, main RED, URGENT, CI wait timed out; LOG.jsonl keeps the JSON.
+  NEEDED, main RED, URGENT, CI wait timed out, superseded; LOG.jsonl keeps the JSON.
 
 Reads: the queue, done and stamp files; through merge-pinned, the pull requests and their CI.
 Changes (only with --apply): the lock; the done file and the log (appended); through merge-pinned,
@@ -915,7 +919,8 @@ def run_merge_pinned(config, log, number, head):
 
 
 def merge_one(config, log, pull, below_pin, base_sha, below_number=None):
-    """Sync if needed, check, approve, wait for CI, merge at the head, stamp. True when merged."""
+    """Sync if needed, check, approve, wait for CI, merge at the head, stamp. True when merged;
+    "superseded" when the pull request's head moved away from the commit the line was merging."""
     number = pull["number"]
     for round_number in range(1, int(config["rounds"]) + 1):
         _, conflicts = stack.merge_tree(pull["head"], base_sha)
@@ -942,6 +947,13 @@ def merge_one(config, log, pull, below_pin, base_sha, below_number=None):
                 worktree.run_command([fill(part, {"number": number, "head": head}) for part in command], os.getcwd())
             return True
         pull = pull_record(config, number)
+        if pull["state"] == "open" and pull["head"] != head:
+            # Superseded, not failed: a newer push (a bot, a person) replaced the commit the line was
+            # waiting on, so its runs were cancelled or ran on code that is no longer the change.
+            # The caller decides what the new head needs (handle_queued, after_superseded).
+            verdict = ci_verdict(config, head)
+            log.event("superseded", number=number, old=head, new=pull["head"], verdict=verdict or "unknown")
+            return "superseded"
         if timed_out and pull["state"] == "open":
             log.event("not-merged", number=number, head=head, reason=timed_out)
             return False
@@ -1002,7 +1014,29 @@ def handle_queued(config, log, number, records, pin=None, urgent=False, memo=Non
     # The merge base for the sync is merge-base(below's head, this head) (lib/stack.py): the commit
     # of the one below that this branch was built on, even when the one below moved on afterwards.
     # A pull request named in the text only shares no such commit: then it is an ordinary sync.
-    merge_one(config, log, pull, below_pin, base_sha, below_number)
+    if merge_one(config, log, pull, below_pin, base_sha, below_number) == "superseded":
+        return after_superseded(config, log, number, pin, stacked=below is not None, memo=memo)
+    return "done"
+
+
+def after_superseded(config, log, number, pin, stacked, memo):
+    """The head moved while the line waited on CI. The new head is never merged unchecked. With
+    carry-over on, a known verified head and no stack below, "again": the queue is read again at
+    once and handle_queued's own moved-head check (carry-over) decides, the same path as a head
+    that moved before the line took it. Otherwise nothing can carry the verification over: RE-CHECK
+    NEEDED, and the entry leaves the queue until someone queues the new head again. A head that
+    keeps moving gets "again" at most `rounds` times."""
+    times = memo.setdefault("superseded", {})
+    times[number] = times.get(number, 0) + 1
+    can_carry = config["carry_over"]["on"] and verified_head(config, number, pin) and not stacked
+    if can_carry and times[number] <= int(config["rounds"]):
+        return "again"
+    new = pull_record(config, number)["head"]
+    why = ("stacked on another pull request" if stacked else
+           "carry-over is off" if not config["carry_over"]["on"] else
+           "no verified head is known" if not can_carry else f"it moved {times[number]} times")
+    log.event("recheck-needed", number=number, old=pin or "-", new=new,
+              reason=f"the head moved while CI ran and {why}: verify {new[:12]}, then add it again with that SHA")
     return "done"
 
 
@@ -1038,10 +1072,12 @@ def run_config_line(config, log):
             if main_red and not (number in urgent and "main_red" in relax):
                 continue
             write_state(config, current=number)
-            if handle_queued(config, log, number, records, pin, number in urgent, memo) == "done":
+            outcome = handle_queued(config, log, number, records, pin, number in urgent, memo)
+            if outcome == "done":
                 linequeue.remove(config["queue"], number)
+            if outcome in ("done", "again"):
                 worked = True
-                break   # the queue is read again from the top after every merge
+                break   # the queue is read again from the top after every merge (or superseded head)
         write_state(config, current=None)
         if worked:
             idle_since = None

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """nightly-sweep: once a day (or night), what happened in a repository since the last sweep, in one
-dated report: new issues and pull requests, comments that look like paste-and-run lures, and pull
-requests whose heads moved since they were reviewed. Writes the report and remembers where it
-stopped only with --apply.
+dated report: new issues and pull requests, comments that look like paste-and-run lures, pull
+requests whose heads moved since they were reviewed and, with --workflow-health, the default
+branch's workflows that need a look. Writes the report and remembers where it stopped only with
+--apply.
 
 What it does
   1. Reads its state file: the last issue or pull request number handled, and the time of the last
@@ -12,22 +13,30 @@ What it does
   3. Lures: comment-lure-scan --since <last sweep> over every issue and pull request comment.
   4. Moved heads: heads-moved over the pins file (--pins), "NUMBER SHA" per reviewed pull request:
      the ones whose head moved, or that were merged or closed since.
+  4b. With --workflow-health: workflow-health on the default branch (with --health-events,
+     --health-max-age, --health-expect-jobs): workflows whose latest run is red, too old, or green
+     without a job it exists for (release, scheduled and manual workflows never run on a pull
+     request, so nothing else watches them).
   5. The report, Markdown, with links: OUT/sweep-YYYY-MM-DD.md (a second sweep the same day gets
      -2, -3, ...). With --apply it is written, and the state file is updated to the highest number
      seen and this sweep's start time. Without --apply nothing is written: the events say what
      would be, and --format text prints the report itself.
-  Events (JSON Lines on standard output): new-items, lures, heads-moved, report, state-saved.
+  Events (JSON Lines on standard output): new-items, lures, heads-moved, workflow-health (with
+  --workflow-health), report, state-saved.
 
 Why
   A morning sweep that used a search filter missed an issue opened and closed overnight, and a
   lure ("paste this PowerShell to fix the freeze") sat under a crash report for hours before anyone
   saw it. Remembering the last number and the last time makes the sweep complete; one report makes
-  it quick to read; and the lure check runs every time, not when someone remembers.
+  it quick to read; and the lure check runs every time, not when someone remembers. A failed run of
+  a release workflow once sat red for days because only pull request checks were watched: hence the
+  workflow check.
 
 Usage
   nightly-sweep.py --state sweep.json --out reports/ --start-after 2290       first run, dry run
   nightly-sweep.py --state sweep.json --out reports/ --pins pins.txt --apply
   nightly-sweep.py --state sweep.json --out reports/ --format text           read the report now
+  nightly-sweep.py ... --workflow-health --health-events push,schedule,workflow_dispatch --health-max-age 8d
 
 Options
   --state FILE        {"last_number": N, "last_sweep": "2026-01-01T00:00:00Z"}; written with --apply.
@@ -35,13 +44,16 @@ Options
   --start-after N     the last number already handled, when there is no state file yet.
   --pins FILE         reviewed heads, for heads-moved (optional).
   --trust LOGIN       comment authors comment-lure-scan skips (repeat), for example your own account.
+  --workflow-health   also check the default branch's workflows (workflow-health).
+  --health-events LIST, --health-max-age AGE, --health-expect-jobs "WORKFLOW=job,job" (repeat)
+                      passed to workflow-health as --events, --max-age and --expect-jobs.
   --repo OWNER/NAME   the GitHub repository (default: the current folder's).
   --format            jsonl (default): the events; text: the report.
 
 Reads: the state and pins files; issues, comments, accounts and pull requests through gh.
 Changes (only with --apply): the report file and the state file. Never comments, labels or closes.
-Calls: issues-since, comment-lure-scan, heads-moved (gh through them).
-Exit codes: 0 swept, nothing needs a look; 1 swept, and a lure or a moved head needs a look;
+Calls: issues-since, comment-lure-scan, heads-moved, workflow-health (gh through them).
+Exit codes: 0 swept, nothing needs a look; 1 swept, and a lure, a moved head or a workflow needs a look;
 2 bad command line (no state file and no --start-after); 4 a piece failed.
 """
 import datetime
@@ -86,6 +98,21 @@ def moved_heads(args):
     return [r for r in common.read_records(out.splitlines()) if r.get("moved") or r.get("state") != "open"]
 
 
+def workflow_health(args):
+    """workflow-health's flagged records, or [] when --workflow-health is not given."""
+    if not args.workflow_health:
+        return []
+    argv = repo_options(args)
+    if args.health_events:
+        argv += ["--events", args.health_events]
+    if args.health_max_age:
+        argv += ["--max-age", args.health_max_age]
+    for pair in args.health_expect_jobs:
+        argv += ["--expect-jobs", pair]
+    _, out = common.run_piece("workflow-health", argv)
+    return [record for record in common.read_records(out.splitlines()) if record.get("problems")]
+
+
 def report_path(out_dir, day):
     """OUT/sweep-DAY.md, or -2, -3 ... when a sweep already wrote one that day."""
     path, count = os.path.join(out_dir, f"sweep-{day}.md"), 1
@@ -95,7 +122,7 @@ def report_path(out_dir, day):
     return path
 
 
-def report(day, last_number, since, items, found, moved):
+def report(day, last_number, since, items, found, moved, workflows=None):
     """The Markdown report. Titles are other people's text: shown as code, never as links or HTML."""
     lines = [f"# Sweep {day}", "", f"Since #{last_number} and {since}.", ""]
 
@@ -121,6 +148,15 @@ def report(day, last_number, since, items, found, moved):
                      f"now {(record.get('head') or '')[:12]}")
     if not moved:
         lines.append("None.")
+    if workflows is not None:
+        lines += ["", f"## Workflows on the default branch that need a look ({len(workflows)})", ""]
+        for record in workflows:
+            run = record.get("run") or {}
+            link = f"[run {run['id']}]({run['url']})" if run.get("url") else "no decisive run"
+            name = (record.get("workflow") or "").replace("`", "'")
+            lines.append(f"- `{name}` on {record['branch']}: {'; '.join(record['problems'])} ({link})")
+        if not workflows:
+            lines.append("None.")
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
@@ -132,6 +168,10 @@ def main():
     parser.add_argument("--pins", metavar="FILE")
     parser.add_argument("--trust", action="append", default=[], metavar="LOGIN")
     parser.add_argument("--repo", metavar="OWNER/NAME")
+    parser.add_argument("--workflow-health", action="store_true")
+    parser.add_argument("--health-events", metavar="LIST")
+    parser.add_argument("--health-max-age", metavar="AGE")
+    parser.add_argument("--health-expect-jobs", action="append", default=[], metavar='"WORKFLOW=job,job"')
     common.add_format_option(parser)
     common.add_apply_option(parser, "write the report and update the state file")
     args = parser.parse_args()
@@ -152,9 +192,12 @@ def main():
     event("lures", since=since, count=len(found), comments=[record["id"] for record in found])
     moved = moved_heads(args)
     event("heads-moved", count=len(moved), numbers=[record["number"] for record in moved])
+    flagged = workflow_health(args)
+    if args.workflow_health:
+        event("workflow-health", count=len(flagged), workflows=[record["workflow"] for record in flagged])
 
     day = started.strftime("%Y-%m-%d")
-    text = report(day, last_number, since, items, found, moved)
+    text = report(day, last_number, since, items, found, moved, flagged if args.workflow_health else None)
     path = report_path(args.out, day)
     if quiet:
         print(text, end="")
@@ -171,7 +214,7 @@ def main():
         event("state-saved", **state)
     else:
         event("report", path=path, written=False, note="dry run: nothing written; --format text shows it")
-    return common.NO if found or moved else common.OK
+    return common.NO if found or moved or flagged else common.OK
 
 
 if __name__ == "__main__":

@@ -3,16 +3,18 @@
 # nightly-sweep
 
 **Once a day, what happened in a repository since the last sweep, in one dated report: new issues
-and pull requests, comments that look like paste-and-run lures, and reviewed pull requests whose
-heads moved. It writes the report and remembers where it stopped only with `--apply`.**
+and pull requests, comments that look like paste-and-run lures, reviewed pull requests whose heads
+moved and, with `--workflow-health`, the default branch's workflows that need a look. It writes the
+report and remembers where it stopped only with `--apply`.**
 
 ## Why it exists
 
 A morning sweep that used a search filter missed an issue opened and closed overnight. A lure
 ("paste this PowerShell to fix the freeze") sat under a crash report for hours before anyone saw it.
 And a pull request reviewed in the evening had new commits by morning, which nobody noticed until
-the merge. Remembering the last number and the last time makes the sweep complete; the lure check
-and the head check run every time, not when someone remembers; one report makes it quick to read.
+the merge. A failed run of a release workflow sat red for days, because only pull request checks
+were watched. Remembering the last number and the last time makes the sweep complete; the lure, head
+and workflow checks run every time, not when someone remembers; one report makes it quick to read.
 
 ## What it runs
 
@@ -24,7 +26,11 @@ and the head check run every time, not when someone remembers; one report makes 
    comment.
 4. [heads-moved](../docs/heads-moved.md) over `--pins` (`NUMBER SHA` per reviewed pull request): the
    ones whose head moved, or that were merged or closed since.
-5. The report, `OUT/sweep-YYYY-MM-DD.md` (`-2`, `-3`, ... for a second sweep the same day). With
+5. With `--workflow-health`: [workflow-health](../docs/workflow-health.md) on the default branch,
+   the workflows whose latest run is red, too old (`--health-max-age`), or green without a job it
+   exists for (`--health-expect-jobs`). Release, scheduled and manual workflows never run on a pull
+   request, so nothing else watches them.
+6. The report, `OUT/sweep-YYYY-MM-DD.md` (`-2`, `-3`, ... for a second sweep the same day). With
    `--apply` it is written, and the state moves to the highest number seen and this sweep's start.
 
 ## Usage
@@ -32,6 +38,7 @@ and the head check run every time, not when someone remembers; one report makes 
 ```text
 python toolbox/flows/nightly-sweep.py --state FILE --out DIR [--start-after N] [--pins FILE]
     [--trust LOGIN ...] [--repo OWNER/NAME] [--format jsonl|text] [--apply]
+    [--workflow-health [--health-events LIST] [--health-max-age AGE] [--health-expect-jobs "W=job,job" ...]]
 ```
 
 | Option | What it does |
@@ -41,9 +48,12 @@ python toolbox/flows/nightly-sweep.py --state FILE --out DIR [--start-after N] [
 | `--start-after N` | The last number already handled, for the first run (no state file yet). |
 | `--pins FILE` | Reviewed heads, one `NUMBER SHA` per line (as [heads-moved](../docs/heads-moved.md) reads them). |
 | `--trust LOGIN` | Accounts whose comments the lure scan skips (repeat), such as your own. |
+| `--workflow-health` | Also check the default branch's workflows; the report gets a section for the flagged ones. |
+| `--health-events`, `--health-max-age`, `--health-expect-jobs` | Passed to workflow-health as `--events`, `--max-age`, `--expect-jobs` (the last one repeatable). For example `--health-events push,schedule,workflow_dispatch --health-max-age 8d --health-expect-jobs "Release=build,sign"`. |
 | `--format` | `jsonl` (default): one event per step. `text`: the report itself. |
 
-Events: `new-items`, `lures`, `heads-moved`, `report`, `state-saved`. Titles in the report are shown
+Events: `new-items`, `lures`, `heads-moved`, `workflow-health` (with `--workflow-health`), `report`,
+`state-saved`. Titles in the report are shown
 as code, never as links or HTML: they are other people's text. Lure comments are linked, never
 quoted.
 
@@ -90,11 +100,11 @@ None.
 - Reads: the state and pins files; issues, comments, accounts and pull requests through `gh`.
 - Changes, only with `--apply`: the report file and the state file. It never comments, labels,
   hides or closes anything.
-- Calls: issues-since, comment-lure-scan, heads-moved (`gh` through them).
+- Calls: issues-since, comment-lure-scan, heads-moved, workflow-health (`gh` through them).
 
 ## Exit codes
 
-`0` swept, nothing needs a look; `1` swept, and a lure or a moved head needs a look; `2` bad command
+`0` swept, nothing needs a look; `1` swept, and a lure, a moved head or a workflow needs a look; `2` bad command
 line (no state file and no `--start-after`); `4` a piece failed.
 
 ## Limits
