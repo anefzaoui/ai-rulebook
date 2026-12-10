@@ -63,6 +63,11 @@ Every piece here keeps these rules. If one doesn't, that is a bug.
   private words and invisible characters, and push only when clean.
   `toolbox/recipes/pre-push.sh --then-push origin my-branch`
 
+- **Learning from outcomes**: [outcome-log](docs/outcome-log.md) records what became of every merge
+  (reverted, fixed again, reported, main red); [daily-numbers](docs/daily-numbers.md) turns it into a
+  ten-line table for a daily look; the [risk-replay](recipes/risk-replay.md) recipe shows how a risk
+  policy ([risk-tier](docs/risk-tier.md)) would have split the same merges before it is switched on.
+
 `--repo OWNER/NAME` picks the GitHub repository; without it, `gh` uses the one the current folder
 belongs to. Every piece has `--help`.
 
@@ -119,6 +124,10 @@ does with `--apply`; "read-only" pieces change nothing at all.
 | [comment-post](docs/comment-post.md) | Posts a comment from a file, after scanning it. | a PR or issue number, `--body FILE` | the comment text it would post (dry run), `comment posted`, or `comment refused: why` | `--apply`: comments |
 | [pr-push-fixes](docs/pr-push-fixes.md) | Pushes a maintainer's fix commits onto a contributor's branch, only when they allow edits, never forced. | a PR number, `--worktree DIR` | one record | `--apply`: pushes |
 | [append-only-format-migration](docs/append-only-format-migration.md) | Moves a pull request's own entries of an old shared file (a changelog) into one file each; keeps the base's old file. | `--worktree DIR`, `--number`, a config | one record per entry, a summary | `--apply`: writes and stages files |
+| [carry-over](docs/carry-over.md) | Is a pull request's own change the same after a sync with main? Then its verification carries over to the new head; any difference: re-check. | two heads, `--base` | one record (`same`, `verdict`, what differs) | read-only |
+| [risk-tier](docs/risk-tier.md) | How much checking a change needs: high or low risk from a project's own list (in words and path/content rules); an outside author is high; an optional model call for what rules can't decide, else "undecided". | PR numbers, `--git RANGE` or records, a config | one record per change (tier, reasons, rule hit); `--format summary`: the split | read-only |
+| [outcome-log](docs/outcome-log.md) | What became of each merged pull request: reverted, a follow-up fix, a bug linked, main turned red, or clean; the row or brief that made it. Backfill and keep up. | `--since`, `--until` | one record per merged PR, or `--update FILE` | `--update`: the log file |
+| [daily-numbers](docs/daily-numbers.md) | From the outcome log: merges, reverts per 100, follow-up fixes, open-to-merge median and p90, main red time, per row, each urgent merge: a ten-line table. | the outcome log, optional line log | one record; text: a table | read-only |
 | [catalog-diff](docs/catalog-diff.md) | New untranslated texts per language, and changed protected rows, between a commit and the worktree. | `--worktree DIR`, a config | one record per catalog | read-only |
 
 ## Recipes
@@ -136,6 +145,8 @@ arguments and `REPO=owner/name`-style settings.
 | [ci-clog-clear](recipes/ci-clog-clear.md) | How clogged the runners are (queued, running), the runs of merged or closed pull requests and of replaced heads, cancelled with `--apply`; never the main branch. | the repository | counts, then what it cancels | `--apply`: cancels |
 | [dependency-bump-intake](recipes/dependency-bump-intake.md) | For a dependency bump: everything that moved in its lock files, your platform check on its head, a changelog line. | a PR number, a check config | text, step by step | a temporary worktree (removed) |
 | [pre-push](recipes/pre-push.md) | Scans what a branch adds over its base for secrets, private words and invisible characters; with `--then-push`, pushes only when clean. | `--base REF` (default `origin/main`), `--fetch`, or a git range; `--then-push REMOTE REF` | the range it scanned, findings, one summary line per scanner; exit 0 clean, 1 found, 2 usage or tool error | read-only; `--then-push`: pushes when clean |
+| [checks-before-coding](recipes/checks-before-coding.md) | The review checks a task will trigger, from the paths or globs it will touch, before any code: the brief's `{REVIEW_CHECKS}`. | paths or globs, a review-checks map | a Markdown checklist | read-only |
+| [risk-replay](recipes/risk-replay.md) | Risk tiers over the pull requests merged lately: the split, each high one with its reasons, bad outcomes per tier. | an outcome log or `--since`, a risk config | a text summary | read-only |
 | [fix-and-merge](recipes/fix-and-merge.md) | Pushes a maintainer's fixes onto a contributor's branch (if allowed), comments what changed and why, queues it for the merge line. | a PR number, a worktree, a comment file, the queue file | text, step by step | `--apply`: pushes, comments, the queue file |
 
 ## Flows
@@ -145,7 +156,7 @@ In [flows/](flows/), each a Python driver with its page beside it. They log one 
 
 | Flow | What it does | Inputs | Outputs | Changes |
 |---|---|---|---|---|
-| [merge-line](flows/merge-line.md) | A merge queue: one merge at a time through merge-pinned, a hold file that pauses it, an exit when idle; with `--sync`, brings each pull request up to date with main first. With `--config`, a whole project's line from one config: stacks wait for the one below, sync hooks, a merged-tree check before any push, code conflicts left for a human, and commands (`plan`, `run`, `rehearse`, `list`, `add`, `remove`, `top`, `move`, `status`, `pause`, `resume`, `stop`). | queue, done and stamp files and a sync config, or one line config | one event per line; with `--config`, also a log of words (`MERGED`, `CONFLICT`, `RED`, ...) | `--apply` / `run --apply`: merges, comments, the lock, the queue or done file; sync commits pushed |
+| [merge-line](flows/merge-line.md) | A merge queue: one merge at a time through merge-pinned, a hold file that pauses it, an exit when idle; with `--sync`, brings each pull request up to date with main first. With `--config`, a whole project's line from one config: stacks wait for the one below, sync hooks, a merged-tree check before any push, code conflicts left for a human, a verification carried over a sync only when the pull request's own change is unchanged, no sync or merge while main is red, an urgent lane with logged exceptions, each entry's risk tier, and commands (`plan`, `run`, `rehearse`, `list`, `add`, `remove`, `top`, `move`, `pin`, `status`, `pause`, `resume`, `stop`). | queue, done and stamp files and a sync config, or one line config | one event per line; with `--config`, also a log of words (`MERGED`, `CONFLICT`, `RED`, ...) | `--apply` / `run --apply`: merges, comments, the lock, the queue or done file; sync commits pushed |
 | [merge-train](flows/merge-train.md) | Holds the merge line, builds a train, runs an optional pre-check in the train's tree, one CI run, merges each car at its head; keeps the hold for a person when a step fails. | PR numbers or the line's queue, stamps | one event per line, the train record | `--apply`: the hold and lock, the train branch, merges, comments |
 | [nightly-sweep](flows/nightly-sweep.md) | Everything new since the last handled number, lure comments, reviewed pull requests whose heads moved, in a dated report. | a state file, pins (optional) | events; a Markdown report | `--apply`: writes the report and the state |
 | [outside-pr-intake](flows/outside-pr-intake.md) | A contributor's pull request: its shape, the review checks it triggers (from the default branch), the pinned head; after the review, CI approved for that commit only, the verdict, a stamp draft. Never merges. | a PR number, a checks map; later `--approve-reviewed SHA` | events; a checklist, the pinned head, a stamp draft | `--apply`: those files; approves CI runs of the reviewed commit |

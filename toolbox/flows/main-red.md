@@ -34,6 +34,15 @@ One look, or with `--watch` a look every `--poll` seconds until main is red or `
 The hold file names the first red run, its commit and time, the pull request, and each failing job
 with its failed steps and the infrastructure sort; the error lines stay in the events.
 
+
+### The line's own wait
+
+A merge line in config mode can watch main itself: with `"main_red": {"wait": true}` it checks
+main's CI before each pass (the same ci-first-red and failing-job sort as this flow), waits while it
+is red from a real failure, and goes on by itself once it is green, with no hold file to remove.
+Workflows that do not gate merges (a nightly probe) are left out by name (`exclude_workflows`). This
+flow stays for a hold with a reason written where people look, and for lines run without a config.
+
 ## Usage
 
 ```text

@@ -16,6 +16,7 @@ files. Network access happens only inside `git` and `gh`, which the pieces call 
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -67,6 +68,36 @@ def run_piece(name, args, stdin_text=None):
     if done.returncode in (USAGE, FAILED):
         raise ToolError(f"{name} failed: {done.stderr.strip() or 'exit code ' + str(done.returncode)}")
     return done.returncode, done.stdout
+
+
+# Where Git for Windows keeps its POSIX shell, relative to its install folder, and that folder when
+# git itself is not on PATH either. Used only when "sh" is not on PATH (a plain PowerShell or cmd).
+GIT_SHELLS = ("bin/sh.exe", "usr/bin/sh.exe", "bin/bash.exe", "usr/bin/bash.exe")
+GIT_HOMES = ("C:/Program Files/Git", "C:/Program Files (x86)/Git")
+
+
+def posix_shell(shell="sh"):
+    """The POSIX shell that runs the recipes: `shell` itself when it is a path or on PATH, else
+    (on Windows, started from PowerShell or cmd, where "sh" is not on PATH) Git for Windows' own
+    sh.exe, found next to the git on PATH or in its usual install folder. None when there is none.
+    No environment variable is read: only PATH lookups (shutil.which) and fixed folders."""
+    if os.path.isfile(shell):
+        return shell
+    found = shutil.which(shell)
+    if found or os.name != "nt" or shell not in ("sh", "bash"):
+        return found
+    homes = []
+    git = shutil.which("git")
+    if git:
+        # git.exe is in <home>/cmd, <home>/bin or <home>/mingw64/bin.
+        folder = os.path.dirname(os.path.abspath(git))
+        homes += [os.path.dirname(folder), os.path.dirname(os.path.dirname(folder))]
+    for home in homes + list(GIT_HOMES):
+        for relative in GIT_SHELLS:
+            candidate = os.path.join(home, relative)
+            if os.path.isfile(candidate):
+                return os.path.normpath(candidate)
+    return None
 
 
 def gh_api(path, method="GET", fields=None, query=None, paginate=False):

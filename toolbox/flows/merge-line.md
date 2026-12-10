@@ -94,7 +94,8 @@ are all named there. The full list of keys is in `merge-line.py --help`.
 | `plan` | The dry run: for each queued pull request, what the line would do now (stack wait, sync and why, how each conflict would be resolved, the hooks, the check, CI at its head, the merge). |
 | `run --apply` | The line itself: one pull request at a time, the queue read top-down at every step. |
 | `rehearse N` | The sync, the hooks and the merged-tree check for real in this checkout, kept on a local branch `merge-line-try-N`; nothing is pushed. |
-| `list`, `add N [--top \| --after M]`, `remove N`, `top N`, `move N POSITION` | Read or edit the queue while the line runs (each edit replaces the file in one step). |
+| `list`, `add N [SHA] [--top \| --after M] [--urgent]`, `remove N`, `top N`, `move N POSITION` | Read or edit the queue while the line runs (each edit replaces the file in one step). |
+| `pin N SHA` | Pin an entry to a head after its stamp was renewed for that head (after `RE-CHECK NEEDED`). |
 | `status` | The lock, paused or stopping, the entry in progress, the queue, the log's last lines. |
 | `pause`, `resume`, `stop` | The hold file (pause after the entry in progress), and the stop file (exit after it). |
 
@@ -116,7 +117,16 @@ What it fixes, each from a real night of merges:
   with the main branch's own tool (`from_base` hooks: the pull request's copy never runs).
 - **Code conflicts never stop the line:** "CODE CONFLICT (files), left for a human", then the next.
 - **A log of words** a monitor can grep: `start`, `exit`, `MERGED`, `FAIL`, `CONFLICT`, `stopped`,
-  `refused`, `RED`, `not merged`, `idle`.
+  `refused`, `RED`, `not merged`, `idle`, `CARRIED OVER`, `RE-CHECK NEEDED`, `main RED`, `URGENT`.
+
+Four more checks around each merge, each off until the config turns it on:
+
+| Key | What it does |
+|---|---|
+| `"carry_over": {"on": true, "ignore": [...]}` | The stamp was verified at one head (the queue line's pin, or a `Head: <sha>` line in the stamp) and the pull request is at another now, or the line's own sync made one. [carry-over](../docs/carry-over.md) compares its own change before and after, leaving out the `ignore` files (generated, append-only). The same: `CARRIED OVER`, a line saying so is added to the stamp, the merge is pinned to that exact new head. Any difference: `RE-CHECK NEEDED`, it is not merged; it stays queued until `pin N SHA` names the head the renewed stamp covers. Re-checking only when a change's intent or shape changed, not after every sync. |
+| `"main_red": {"wait": true, "exclude_workflows": [...]}` | Before each pass, main's own CI ([ci-first-red](../docs/ci-first-red.md), the named scheduled or probe workflows left out). Red from a real failure (not every failed job infrastructure, `flow.triage_run`): `main RED, waiting`, no sync and no merge until it is green (`main green again`). Branches never fix main; the fix goes in as its own change. Red from infrastructure only is logged and not waited on (`"infra_waits": true` waits anyway). |
+| `"urgent": {"label": "urgent", "relax": [...]}` | An entry marked `urgent` in the queue (`add N --urgent`) or carrying the label. Each check named in `relax` is skipped for it: `order` (taken first), `main_red` (goes while main is red: it may be the fix), `merged_tree_check`, `carry_over`. Every use is logged (`URGENT`) and listed by [daily-numbers](../docs/daily-numbers.md) for a look afterwards. A security fix uses it with the project's usual vague public wording. |
+| `"risk_config": "risk.json"` | [risk-tier](../docs/risk-tier.md) on each entry taken; the tier and the reasons go into the log (`risk`). |
 
 A real `plan` on a project's queue (trimmed; paths shortened):
 

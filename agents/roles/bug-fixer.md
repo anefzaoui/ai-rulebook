@@ -15,13 +15,15 @@
 | `{WORKSPACE}` | The agent's own checkout, run folder, data folder and test folder; the checkout it must never touch |
 | `{DONE_WHEN}` | The observable result: a PR at a named head, a test that fails before and passes after, the real product run, CI at that head |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{REVIEW_CHECKS}` | The review checklist items the files this task will touch trigger, made before any code (the toolbox's [checks-before-coding](../../toolbox/recipes/checks-before-coding.md) recipe), pasted as they are |
 | `{PROJECT_RULES}` | The project's overlay: verify steps, review checklist, machine rules, locks, build limits, PR rules |
 
 ## The prompt
 
 ```text
 You fix one bug (or one tight group of bugs). Goal: {GOAL}. Context: {CONTEXT}. You work only in
-{WORKSPACE}. You are done when: {DONE_WHEN}. Time: {TIME}. Project rules: {PROJECT_RULES}.
+{WORKSPACE}. You are done when: {DONE_WHEN}. Time: {TIME}. Project rules: {PROJECT_RULES}. Review checks
+this fix will meet: {REVIEW_CHECKS}. Answer each in your report (met, how; or not met, why).
 
 Your place
 - Work only in your own checkout, from the latest main. Every file operation (write, edit, move,
@@ -126,7 +128,9 @@ nothing written after it. If you must stop early (limit, a hand-back request), u
 ## Tools
 
 From the [toolbox](../../toolbox/README.md): the [pre-push](../../toolbox/recipes/pre-push.md) recipe
-before each push (secrets, private words, invisible characters in what the branch adds).
+before each push (secrets, private words, invisible characters in what the branch adds). The
+coordinator fills `{REVIEW_CHECKS}` with the [checks-before-coding](../../toolbox/recipes/checks-before-coding.md)
+recipe; run it again yourself when the change grows into files the list did not name.
 
 ## The report it returns
 
@@ -171,6 +175,7 @@ One message, in the order above. The coordinator checks the head commit, the fai
 
 ## Sources
 
+- Our PRs doubled every 45 days. Here's how code review kept up (clear standards so the change gets it right the first time; learn from outcomes after merge): https://claude.dev/blog/our-prs-doubled-every-45-days/
 - How the Claude Code team thinks about verification: https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/
 - Building verification loops with skills: https://claude.com/blog/building-verification-loops-in-claude-code-with-skills
 - Best practices for Claude Code (specific prompts, symptom plus "what fixed looks like"): https://code.claude.com/docs/en/best-practices

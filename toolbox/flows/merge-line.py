@@ -104,8 +104,9 @@ The config mode: merge-line.py --config LINE.json COMMAND
                          is merged, is synced the way stacked-merge does (lib/stack.py).
     rehearse N           the sync, hooks and check for real in this checkout, the result kept on a
                          local branch merge-line-try-N; nothing pushed or merged.
-    list, add N [--top | --after M], remove N, top N, move N POSITION
+    list, add N [SHA] [--top | --after M] [--urgent], remove N, top N, move N POSITION, pin N SHA
                          read or edit the queue (atomically; the running line sees it next step).
+                         pin N SHA: the stamp was renewed for that head (after "RE-CHECK NEEDED").
     status               the lock, paused or stopping, the entry in progress, the queue, the log's tail.
     pause, resume, stop  the hold file (pause after the entry in progress) and the stop file (exit
                          after it, "stopped").
@@ -127,12 +128,32 @@ The config mode: merge-line.py --config LINE.json COMMAND
                          "outputs": [...], "if_exists": "path"}],
               "commit_message": "...", "push_url": null, "head_wait": 120,
               "check": {"command": [...], "check_files": [...], "env": {...}, "tail": 15}}}
+    Four optional checks around each merge (all off by default):
+     "carry_over": {"on": true, "ignore": ["locales/**", "CHANGELOG.md"], "stamp_head": REGEX}
+        the stamp was verified at one head (the queue line's pin, or a "Head: <sha>" line in the
+        stamp); the pull request is at another now (someone synced it), or the line's own sync made
+        a new one. The carry-over component compares its own change before and after (ignoring the
+        listed generated or append-only files): the same -> "CARRIED OVER", a line is added to the
+        stamp and the new head is merged (pinned to that exact SHA); any difference -> "RE-CHECK
+        NEEDED": it is not merged (left queued; `pin N SHA` once the stamp is renewed). Stacked
+        syncs (the one below merged) are the stacked merge's own and are not compared.
+     "main_red": {"wait": true, "exclude_workflows": ["Nightly probe"], "infra_waits": false}
+        before each pass, main's own CI (ci-first-red, the named workflows left out). Red from a
+        real failure (flow.triage_run: not every failed job infrastructure): "main RED, waiting",
+        no sync and no merge until it is green again ("main green again"). Branches never fix main.
+     "urgent": {"label": "urgent", "relax": ["order", "main_red", "merged_tree_check", "carry_over"]}
+        an entry marked "urgent" in the queue (`add N --urgent`) or carrying the label: each check
+        named in "relax" is skipped for it ("order": taken first; "main_red": goes while main is
+        red, for the fix itself). Every use is logged ("URGENT"), for the daily numbers.
+     "risk_config": "risk.json"
+        the risk-tier component's config: each taken entry's tier and reasons are logged ("risk").
     A "command" hook runs in the tree after main is merged in, before the commit ({tree},
     {number}, {owner}, {branch}, {base}, {python} are filled in). A "from_base" hook runs the base
     branch's copy of a tool in a temporary folder holding only that tool and the tree's "inputs",
     then copies its "outputs" back and stages them: a pull request's own copy never runs.
   The log file gets one "HH:MM sentence" per event, with fixed words a monitor can grep: start,
-  exit, MERGED, FAIL, CONFLICT, stopped, refused, RED, not merged, idle; LOG.jsonl keeps the JSON.
+  exit, MERGED, FAIL, CONFLICT, stopped, refused, RED, not merged, idle, CARRIED OVER, RE-CHECK
+  NEEDED, main RED, URGENT; LOG.jsonl keeps the JSON.
 
 Reads: the queue, done and stamp files; through merge-pinned, the pull requests and their CI.
 Changes (only with --apply): the lock; the done file and the log (appended); through merge-pinned,
@@ -147,6 +168,7 @@ A refusal of one entry does not change the exit code: read the events.
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -394,12 +416,23 @@ def dry_run(args, log):
 # The config mode (--config FILE COMMAND): a whole merge line from one per-project config, with
 # commands to drive it. Everything project-specific (paths, hooks, the check) lives in the config.
 
-COMMANDS = ("run", "plan", "rehearse", "list", "add", "remove", "top", "move", "status", "pause", "resume", "stop")
+COMMANDS = ("run", "plan", "rehearse", "list", "add", "remove", "top", "move", "pin", "status", "pause", "resume",
+            "stop")
 
 LINE_DEFAULTS = {"repo": None, "base": "origin/main", "queue": None, "stamps": None, "log": None, "hold": None,
                  "stop": None, "state": None, "lock_dir": None, "lock_wait": 3600, "idle_exit": 1800, "poll": 60,
                  "method": "squash", "ci_args": None, "allow_red_file": None, "approve_runs": False,
-                 "rounds": 3, "after_merge": [], "shell": "sh", "sync": {}}
+                 "rounds": 3, "after_merge": [], "shell": "sh", "sync": {}, "carry_over": {}, "main_red": {},
+                 "urgent": {}, "risk_config": None}
+# Carry-over: a stamp verified at one head carries over to a synced head with the same own change.
+# "stamp_head" finds the verified head in a stamp when the queue line pins none.
+CARRY_DEFAULTS = {"on": False, "ignore": [],
+                  "stamp_head": r"(?im)^(?:head|verified at|reviewed head)\b[^:\n]*:\s*`?([0-9a-f]{40})"}
+# Main red: before any sync or merge, main's own CI (ci-first-red); red from a real failure waits.
+MAIN_RED_DEFAULTS = {"wait": False, "exclude_workflows": [], "infra_waits": False, "limit": 50}
+# The urgent lane: a queue line's "urgent" word or a label; "relax" names the checks it may skip.
+URGENT_DEFAULTS = {"label": None, "relax": []}
+URGENT_RELAXABLE = ("order", "main_red", "merged_tree_check", "carry_over")
 LINE_SYNC_DEFAULTS = {"when": "behind", "sync_if": [], "sync_in": "worktree", "keep_both": [],
                       "migration_markers": [], "take_theirs": [], "resolvers": [], "hooks": [],
                       "commit_message": None, "push_url": None, "head_wait": 120, "check": None}
@@ -413,6 +446,13 @@ def load_line_config(path):
         raise common.ToolError(f"the config {path} could not be read: {error}")
     config = dict(LINE_DEFAULTS, **{key: value for key, value in raw.items() if not key.startswith("_")})
     config["sync"] = dict(LINE_SYNC_DEFAULTS, **(raw.get("sync") or {}))
+    config["carry_over"] = dict(CARRY_DEFAULTS, **(raw.get("carry_over") or {}))
+    config["main_red"] = dict(MAIN_RED_DEFAULTS, **(raw.get("main_red") or {}))
+    config["urgent"] = dict(URGENT_DEFAULTS, **(raw.get("urgent") or {}))
+    unknown = [name for name in config["urgent"]["relax"] if name not in URGENT_RELAXABLE]
+    if unknown:
+        raise common.ToolError(f"urgent.relax: unknown check(s) {', '.join(unknown)}; "
+                               f"one of {', '.join(URGENT_RELAXABLE)}")
     config["path"] = os.path.abspath(path)
     for key in ("queue", "stamps"):
         if not config[key]:
@@ -669,6 +709,15 @@ def prepare(config, log, pull, base_sha, below_pin, apply, keep_branch=None, bel
                           tail=tail)
                 return None
             log.event("check-green", number=number, merged_tree=new_head)
+        carried = None
+        if config["carry_over"]["on"] and new_head != head and below_pin is None and (apply or keep_branch):
+            # The line's own sync, when it is pushed (or rehearsed): the pull request's own change must
+            # come out of it unchanged (ignored generated and append-only files aside), or it goes back
+            # for a new check. A merged tree built only for the check is never pushed: not compared.
+            carried = carry_over_check(config, head, new_head, base_sha)
+            if not carried["same"]:
+                log.event("recheck-needed", number=number, old=head, new=new_head, reason=carried["reason"])
+                return None
         if keep_branch:
             git_here("branch", "--force", keep_branch, new_head)   # kept for a look; nothing is pushed
             log.event("rehearsed", number=number, head=head, merged_tree=new_head, branch=keep_branch,
@@ -691,7 +740,113 @@ def prepare(config, log, pull, base_sha, below_pin, apply, keep_branch=None, bel
         log.event("not-merged", number=number, head=head, reason=f"GitHub did not show {new_head[:12]} in time")
         return None
     log.event("synced", number=number, head=head, new_head=new_head, base_sha=base_sha)
+    if carried is not None:
+        log.event("carried-over", number=number, old=head, new=new_head, reason=carried["reason"])
+        note_carry_over(config, number, head, new_head, carried["reason"])
     return new_head
+
+
+# Carry-over, main red, the urgent lane and the risk tier: the line's checks around each merge.
+
+def verified_head(config, number, queued_sha):
+    """The head the stamp was verified at: the queue line's pin, else a "Head: <sha>" line of the stamp."""
+    if queued_sha:
+        return queued_sha
+    try:
+        with open(cfg_stamp(config, number), encoding="utf-8") as handle:
+            text = handle.read()
+    except OSError:
+        return None
+    match = re.search(config["carry_over"]["stamp_head"], text)
+    return match.group(1) if match else None
+
+
+def carry_over_check(config, old, new, base_sha):
+    """The carry-over component's record for OLD -> NEW (fetching OLD when this checkout lacks it)."""
+    if not contains_object(old + "^{commit}"):
+        git_here("fetch", "--quiet", config["base"].split("/", 1)[0], old, allowed_codes=(0, 1, 128))
+    argv = [old, new, "--base", base_sha]
+    for pattern in config["carry_over"]["ignore"]:
+        argv += ["--ignore", pattern]
+    try:
+        _, out = common.run_piece("carry-over", argv)
+        return common.read_records(out.splitlines())[0]
+    except (common.ToolError, IndexError) as error:
+        return {"same": False, "verdict": "re-check needed", "reason": f"could not compare: {error}"}
+
+
+def note_carry_over(config, number, old, new, reason):
+    """Add one line to the stamp saying the verification was carried over (once per new head)."""
+    path = cfg_stamp(config, number)
+    line_text = (f"Carried over: verified at {old[:12]}; {new[:12]} holds the same own change after a sync "
+                 f"with main ({reason}).")
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    if line_text not in text:
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(("" if text.endswith("\n") or not text else "\n") + line_text + "\n")
+
+
+def main_red_state(config, log, memo):
+    """The main branch's red workflows that hold the line (red from a real failure), or []. Logs
+    "main-red" / "main-green" / "main-red-infra" only when the state changes."""
+    settings = config["main_red"]
+    if not settings["wait"]:
+        return []
+    argv = ["--branch", config["base"].split("/", 1)[1], "--limit", str(settings["limit"])] + cfg_repo(config)
+    for name in settings["exclude_workflows"]:
+        argv += ["--exclude-workflow", name]
+    try:
+        _, out = common.run_piece("ci-first-red", argv)
+    except common.ToolError as error:
+        log.event("not-merged", number=0, reason=f"main's CI could not be read: {error}")
+        return [{"workflow": "unknown"}]   # unknown is not green: wait
+    real, infra = [], []
+    for record in [r for r in common.read_records(out.splitlines()) if r.get("state") == "red"]:
+        if settings["infra_waits"]:
+            real.append(record)
+            continue
+        run_id = record["latest"]["id"]
+        if run_id not in memo.setdefault("triage", {}):
+            memo["triage"][run_id] = flow.triage_run(run_id, cfg_repo(config))
+        jobs = memo["triage"][run_id]
+        (infra if jobs and all(job["infra"] for job in jobs) else real).append(record)
+    key = tuple(sorted((r["workflow"], (r.get("latest") or {}).get("id")) for r in real))
+    if real and memo.get("red") != key:
+        first = real[0].get("first_red") or {}
+        pull = real[0].get("pull_request") or {}
+        log.event("main-red", workflows=", ".join(r["workflow"] for r in real), first_red_sha=first.get("sha"),
+                  after_pull_request=pull.get("number"))
+    elif not real and memo.get("red"):
+        log.event("main-green")
+    infra_key = tuple(sorted(r["workflow"] for r in infra))
+    if infra and memo.get("infra") != infra_key:
+        log.event("main-red-infra", workflows=", ".join(infra_key))
+    memo["red"], memo["infra"] = (key or None), (infra_key or None)
+    return real
+
+
+def urgent_numbers(config, entries, records):
+    """The queued numbers in the urgent lane: marked "urgent" in the queue, or carrying the label."""
+    numbers = linequeue.urgent(config["queue"])
+    label = config["urgent"]["label"]
+    if label:
+        for number, _ in entries:
+            record = records.get(number) or records.setdefault(number, pull_record(config, number))
+            if label in (record.get("labels") or []):
+                numbers.add(number)
+    return numbers
+
+
+def risk_tier(config, number):
+    """The risk-tier component's record for one pull request, or None (no risk config, or it failed)."""
+    if not config["risk_config"]:
+        return None
+    try:
+        _, out = common.run_piece("risk-tier", [str(number), "--config", config["risk_config"]] + cfg_repo(config))
+        return (common.read_records(out.splitlines()) or [None])[0]
+    except common.ToolError as error:
+        return {"tier": "unknown", "reasons": [str(error)]}
 
 
 def stack_state(config, pull, records):
@@ -753,8 +908,10 @@ def merge_one(config, log, pull, below_pin, base_sha, below_number=None):
     return False
 
 
-def handle_queued(config, log, number, records):
-    """One queue entry. Returns "done" (taken off the queue) or "wait" (left, stacked)."""
+def handle_queued(config, log, number, records, pin=None, urgent=False, memo=None):
+    """One queue entry. Returns "done" (taken off the queue) or "wait" (left: stacked, or its head
+    moved since the stamp and its own change differs: re-check needed)."""
+    memo = {} if memo is None else memo
     pull = records[number] = pull_record(config, number)
     if pull["state"] != "open":
         log.event("refused", number=number, reason=f"it is {pull['state']}")
@@ -766,8 +923,30 @@ def handle_queued(config, log, number, records):
     if below is not None and below["state"] == "open":
         log.event("stack-wait", number=number, below=below_number)
         return "wait"
-    log.event("taken", number=number, head=pull["head"])
+    if urgent:
+        relaxed = [name for name in config["urgent"]["relax"] if name in URGENT_RELAXABLE]
+        if (number, pull["head"]) not in memo.setdefault("urgent", set()):
+            memo["urgent"].add((number, pull["head"]))
+            log.event("urgent", number=number, head=pull["head"], relaxed=", ".join(relaxed) or "nothing")
+        if "merged_tree_check" in relaxed:
+            config = dict(config, sync=dict(config["sync"], check=None))
+        if "carry_over" in relaxed:
+            config = dict(config, carry_over=dict(config["carry_over"], on=False))
     base_sha = fetch_for(config, [number] + ([below_number] if below else []))
+    verified = verified_head(config, number, pin) if config["carry_over"]["on"] else None
+    if verified and verified != pull["head"] and below is None:
+        record = carry_over_check(config, verified, pull["head"], base_sha)
+        if not record["same"]:
+            if (number, pull["head"]) not in memo.setdefault("recheck", set()):
+                memo["recheck"].add((number, pull["head"]))
+                log.event("recheck-needed", number=number, old=verified, new=pull["head"], reason=record["reason"])
+            return "wait"
+        log.event("carried-over", number=number, old=verified, new=pull["head"], reason=record["reason"])
+        note_carry_over(config, number, verified, pull["head"], record["reason"])
+    log.event("taken", number=number, head=pull["head"])
+    tier = risk_tier(config, number)
+    if tier:
+        log.event("risk", number=number, tier=tier.get("tier"), reasons="; ".join(tier.get("reasons") or []) or "-")
     below_pin = below["head"] if below is not None and below["state"] == "merged" else None
     # The merge base for the sync is merge-base(below's head, this head) (lib/stack.py): the commit
     # of the one below that this branch was built on, even when the one below moved on afterwards.
@@ -784,7 +963,7 @@ def write_state(config, **fields):
 
 def run_config_line(config, log):
     """The loop: the first queue entry not waiting on a stack, one at a time, until idle or stopped."""
-    idle_since, paused = None, False
+    idle_since, paused, memo = None, False, {}
     while True:
         if config["stop"] and os.path.exists(config["stop"]):
             log.event("stopped")
@@ -799,9 +978,19 @@ def run_config_line(config, log):
                 log.event("resumed")
                 paused = False
             worked, records = False, {}
-            for number, _ in linequeue.entries(config["queue"]):
+            entries = linequeue.entries(config["queue"])
+            urgent = urgent_numbers(config, entries, records) if entries else set()
+            relax = config["urgent"]["relax"]
+            if "order" in relax:
+                entries = sorted(entries, key=lambda entry: entry[0] not in urgent)   # urgent first, stable
+            # Main red from a real failure: no sync or merge (branches never fix main), but an urgent
+            # entry allowed to pass ("main_red" relaxed) still goes: it may be the fix.
+            main_red = bool(entries) and bool(main_red_state(config, log, memo))
+            for number, pin in entries:
+                if main_red and not (number in urgent and "main_red" in relax):
+                    continue
                 write_state(config, current=number)
-                if handle_queued(config, log, number, records) == "done":
+                if handle_queued(config, log, number, records, pin, number in urgent, memo) == "done":
                     linequeue.remove(config["queue"], number)
                     worked = True
                     break   # the queue is read again from the top after every merge
@@ -817,7 +1006,7 @@ def run_config_line(config, log):
         flow.sleep(min(config["poll"], max(config["idle_exit"] - idle, 0)))
 
 
-def plan_entry(config, number, records, base_sha):
+def plan_entry(config, number, records, base_sha, pin=None):
     """What the line would do with one entry, from what GitHub and git say now. Changes nothing."""
     pull = records[number] = pull_record(config, number)
     plan = {"number": number, "state": pull["state"], "head": pull["head"], "title": pull["title"]}
@@ -833,6 +1022,12 @@ def plan_entry(config, number, records, base_sha):
             return dict(plan, would=f"wait until #{below_number} is merged, then sync onto main and merge")
     below_pin = below["head"] if below is not None and below["state"] == "merged" else None
     fetch_for(config, [number] + ([below_number] if below_pin else []))
+    verified = verified_head(config, number, pin) if config["carry_over"]["on"] else None
+    if verified and verified != pull["head"] and below is None:
+        record = carry_over_check(config, verified, pull["head"], base_sha)
+        plan["carry_over"] = f"{record['verdict']}: {record['reason']}"
+        if not record["same"]:
+            return dict(plan, would=f"wait: re-check needed (verified at {verified[:12]}, head {pull['head'][:12]})")
     if below_pin:
         base = stack.stacked_merge_base(base_sha, pull["head"], below_number, below_pin)
         _, conflicts = stack.own_change_onto(base_sha, pull["head"], below_pin, merge_base=base)
@@ -873,8 +1068,16 @@ def config_command(args, rest):
     if command == "add":
         top = "--top" in rest
         after = rest[rest.index("--after") + 1] if "--after" in rest else None
+        sha = next((word for word in rest[1:] if re.fullmatch(r"[0-9a-f]{40}", word)), None)
         for number in [n for n in numbers if after is None or n != int(after.lstrip("#"))]:
-            print(linequeue.add(queue, number, top=top, after=int(after.lstrip("#")) if after else None))
+            print(linequeue.add(queue, number, sha=sha, top=top, after=int(after.lstrip("#")) if after else None,
+                                urgent_flag="--urgent" in rest))
+        return common.OK
+    if command == "pin":
+        sha = next((word for word in rest[1:] if re.fullmatch(r"[0-9a-f]{40}", word)), None)
+        if not numbers or sha is None:
+            raise common.ToolError("usage: pin N FULL_SHA (after the stamp was renewed for that head)")
+        print(linequeue.pin(queue, numbers[0], sha))
         return common.OK
     if command == "remove":
         for number in numbers:
@@ -915,8 +1118,16 @@ def config_command(args, rest):
     if command == "plan":
         base_sha = fetch_for(config, [])
         records = {}
-        for number, _ in linequeue.entries(queue):
-            events.event("plan", **plan_entry(config, number, records, base_sha))
+        if config["main_red"]["wait"]:
+            red = main_red_state(config, events, {})
+            events.event("plan-main", state="red: the line would wait" if red else "not red: the line goes on",
+                         workflows=", ".join(record["workflow"] for record in red))
+        urgent = urgent_numbers(config, linequeue.entries(queue), records)
+        for number, pin in linequeue.entries(queue):
+            entry = plan_entry(config, number, records, base_sha, pin)
+            if number in urgent:
+                entry["urgent"] = config["urgent"]["relax"] or "marked, nothing relaxed"
+            events.event("plan", **entry)
         return common.OK
     if command == "rehearse":
         # The sync, the hooks and the check for real, in this checkout, kept on a local branch for a

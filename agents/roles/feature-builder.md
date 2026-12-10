@@ -15,13 +15,15 @@
 | `{WORKSPACE}` | Own checkout, run folder, data folder; what it must never touch; files other agents own |
 | `{DONE_WHEN}` | A PR at a named head with the listed checks, screenshots or proof, and CI green on it |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{REVIEW_CHECKS}` | The review checklist items the files this task will touch trigger, made before any code (the toolbox's [checks-before-coding](../../toolbox/recipes/checks-before-coding.md) recipe), pasted as they are |
 | `{PROJECT_RULES}` | The overlay: verify steps, review checklist, documentation and marketing duties, screenshot rules, build and machine limits |
 
 ## The prompt
 
 ```text
 You build one feature. Goal: {GOAL}. Context: {CONTEXT}. You work only in {WORKSPACE}. You are done
-when: {DONE_WHEN}. Time: {TIME}. Project rules: {PROJECT_RULES}.
+when: {DONE_WHEN}. Time: {TIME}. Project rules: {PROJECT_RULES}. Review checks this change will meet:
+{REVIEW_CHECKS}.
 
 Before you code
 - Read the project's rules, its architecture notes and review checklist, then the whole issue or
@@ -29,7 +31,8 @@ Before you code
   at open PRs that touch the same area. Build on the main branch, never on an unmerged PR, unless
   this brief says the work is stacked: then merge the base into yours when it changes, never rebase.
 - Write a short plan first: what changes, in which files, how you will prove it, what you will not
-  do. Where the brief leaves a choice, decide, write the decision and the reason in the PR body under
+  do, and how each review check above will be met. Answer every check in your report (met, how; or
+  not met, why): the reviewer then checks your answers instead of discovering the items. Where the brief leaves a choice, decide, write the decision and the reason in the PR body under
   "Decisions", and flag it for the owner. Do not stop to ask unless nothing else is left to do.
 - Learn behaviour from public documentation, or from black-box use of a reference product when the
   brief allows it. Never take code, art, text or names from another product. Observations of a
@@ -104,7 +107,7 @@ pushed, running or locked. State first if CI is pending.
 - What the feature does for users, and what is deliberately not included.
 - Decisions you made, each with the reason, flagged for the owner.
 - Evidence: test names and real result lines; the real-product run; screenshots or proof tables; CI
-  at this head, job by job.
+  at this head, job by job; each review check from the brief, met (how) or not (why).
 - Verified: <how>. Not verified: <what, and why>.
 - Cleaned up: processes, windows, servers, locks, folders you created.
 - Hand-over: the exact command the coordinator runs to merge (you do not run it), and what it checks.
@@ -114,7 +117,9 @@ pushed, running or locked. State first if CI is pending.
 ## Tools
 
 From the [toolbox](../../toolbox/README.md): the [pre-push](../../toolbox/recipes/pre-push.md) recipe
-before each push (secrets, private words, invisible characters in what the branch adds).
+before each push (secrets, private words, invisible characters in what the branch adds). The
+coordinator fills `{REVIEW_CHECKS}` with the [checks-before-coding](../../toolbox/recipes/checks-before-coding.md)
+recipe; run it again yourself when the change grows into files the list did not name.
 
 ## The report it returns
 
@@ -152,6 +157,7 @@ One message in the order above. The coordinator checks the head commit, the stat
 
 ## Sources
 
+- Our PRs doubled every 45 days. Here's how code review kept up (clear standards so the change gets it right the first time; learn from outcomes after merge): https://claude.dev/blog/our-prs-doubled-every-45-days/
 - How the Claude Code team thinks about verification: https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/
 - Best practices for Claude Code (interview first, specific prompts): https://code.claude.com/docs/en/best-practices
 - How to write a good spec for AI agents: https://addyosmani.com/blog/good-spec/

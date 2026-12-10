@@ -35,9 +35,15 @@ overlay, the way yours will.
    (when the run starts, the real budget, and whether to finish fast or take what the job needs).
 3. **Add your project's overlay** as `{PROJECT_RULES}`: how to build and verify, the review checklist,
    machine rules (locks, data folders, what never to touch). Keep it as a file, and link it or paste it.
+   For a row that changes code, fill `{REVIEW_CHECKS}` too: the toolbox's
+   [checks-before-coding](../toolbox/recipes/checks-before-coding.md) recipe turns the files the task
+   will touch into the review checklist items they trigger, before anyone writes code.
 4. **Start the agent** with the model the row recommends.
-5. **Check its report against the row's report format.** When something slips through, fix the row (or
-   your overlay), not only that one brief.
+5. **Check its report against the row's report format.** When something slips through (a revert, a
+   follow-up fix, a bug report, a red main branch: the toolbox's
+   [outcome-log](../toolbox/docs/outcome-log.md) finds them), fix the cause in this order: a design
+   change that removes the risk, a test or lint rule, a review-checklist line, and only then the row's
+   prose (or your overlay). Not only that one brief.
 
 **Tools.** Mechanical steps go through the [toolbox](../toolbox/README.md), not through model reading. A
 brief names the toolbox pieces and recipes the agent may run, and each row says at which step it uses

@@ -27,10 +27,13 @@ Usage
   ci-first-red.py                                   the main branch of the current repository
   ci-first-red.py --branch develop --format text
   ci-first-red.py --workflow CI --limit 100
+  ci-first-red.py --exclude-workflow "Nightly probe" --format text
 
 Options
   --branch NAME     the branch (default main).
   --workflow NAME   only this workflow (repeat for several).
+  --exclude-workflow NAME   leave this workflow out (repeat): scheduled or probe workflows that do
+                    not gate merges, whose red says nothing about the code being merged.
   --limit N         how many finished runs to read, newest first (default 50, at most 100).
 
 Reads: the branch's runs and one commit's pull requests through GitHub's API. Changes nothing.
@@ -43,10 +46,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # find lib/ even under `python -I`
 from lib import common  # noqa: E402
-
-# Runs that say nothing about the code: a newer push cancelled them, or a condition skipped them.
-NOT_DECISIVE = ("cancelled", "skipped", "stale")
-PULL_REQUEST_EVENTS = ("pull_request", "pull_request_target")
+# Runs that say nothing about the code (a newer push cancelled them, or a condition skipped them),
+# and the events of pull request runs: the same rules as outcome-log and daily-numbers (lib/cistreaks.py).
+from lib.cistreaks import NOT_DECISIVE, PULL_REQUEST_EVENTS  # noqa: E402,F401
 
 
 def run_brief(raw):
@@ -109,6 +111,7 @@ def main():
     parser = common.new_parser(__doc__)
     parser.add_argument("--branch", default="main", metavar="NAME")
     parser.add_argument("--workflow", action="append", default=[], metavar="NAME")
+    parser.add_argument("--exclude-workflow", action="append", default=[], metavar="NAME")
     parser.add_argument("--limit", type=int, default=50, metavar="N")
     common.add_repo_option(parser)
     common.add_format_option(parser)
@@ -118,6 +121,7 @@ def main():
     by_workflow = branch_runs(args.repo, args.branch, args.limit)
     if args.workflow:
         by_workflow = {name: runs for name, runs in by_workflow.items() if name in args.workflow}
+    by_workflow = {name: runs for name, runs in by_workflow.items() if name not in args.exclude_workflow}
     if not by_workflow:
         print(f"no finished run on {args.branch}", file=sys.stderr)
         return common.NOT_YET

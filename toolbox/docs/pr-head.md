@@ -27,7 +27,9 @@ python toolbox/components/pr-head.py NUMBER [NUMBER ...] [--repo OWNER/NAME] [--
 
 Each record: `number`, `state` (`open`, `closed` or `merged`), `draft`, `head` (full SHA), `branch`,
 `head_repo` (`null` when the fork was deleted), `base`, `mergeable` (`true`, `false` for a conflict,
-`null` while GitHub is still computing it), `title`.
+`null` while GitHub is still computing it), `title`, `stacked_on` (the pull requests its description
+says it builds on), `labels` (names), `author` (login) and `author_association` (`OWNER`, `MEMBER`,
+`COLLABORATOR`, `CONTRIBUTOR`, ...: what risk-tier and the merge line's urgent lane read).
 
 ## Examples
 

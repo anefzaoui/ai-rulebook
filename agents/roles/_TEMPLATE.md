@@ -16,6 +16,7 @@
 | `{DONE_WHEN}` | The observable result that ends the task |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The project's overlay: its verify steps, review checklist, machine rules |
+| `{REVIEW_CHECKS}` | (Rows that change code.) The review checklist items the files the task will touch trigger, made before any code with the toolbox's checks-before-coding recipe |
 
 ## The prompt
 
