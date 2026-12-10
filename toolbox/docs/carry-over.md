@@ -45,10 +45,10 @@ with the main commit it was synced with? Then the sync added nothing of its own 
 A real pull request of another project, its last four syncs (commits shortened):
 
 ```text
-$ carry-over.py <c1> <c2> --base origin/main --ignore CHANGELOG.md --ignore 'changes/**' --ignore 'i18n/po/**' --format text
-<c1> -> <c2>: CARRIED OVER: its own change is the same (92 ignored file(s) left out)
+$ carry-over.py <c1> <c2> --base origin/main --ignore CHANGELOG.md --ignore 'changes/**' --ignore 'i18n/po/**' --ignore 'extension/_locales/**' --format text
+<c1> -> <c2>: CARRIED OVER: its own change is the same (88 ignored file(s) left out)
 $ carry-over.py <c2> <c3> ...
-<c2> -> <c3>: CARRIED OVER: its own change is the same (94 ignored file(s) left out)
+<c2> -> <c3>: CARRIED OVER: its own change is the same (90 ignored file(s) left out)
 $ carry-over.py <c3> <c4> ...
 <c3> -> <c4>: RE-CHECK NEEDED: its own change differs in Cargo.lock, src/app/videodlg.rs
 ```
