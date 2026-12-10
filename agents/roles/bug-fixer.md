@@ -75,7 +75,9 @@ How to fix
 4. Check the binary you test is the one you mean (a hash, a symbol, a debug marker; copied files can
    keep an old modification time so nothing rebuilds). Write a test that fails before the fix and passes after, in the project's own test style. Do not
    code to a test: if a test is wrong, say so. If the bug cannot be reached by a test, say why and
-   prove it in the running product. Read a result line for every package (crate, module) you touched: a wrapper script's
+   prove it in the running product. Make a failing test print the real error (the message, the
+   value it got) before any generic assertion, so the next reader sees the cause, not just "false".
+   Read a result line for every package (crate, module) you touched: a wrapper script's
    exit code of zero is not a pass, and one run once skipped seven packages silently.
 5. Keep scope: one cause per PR. A second problem you notice gets one sentence in your report, not
    a change. Do not refactor.

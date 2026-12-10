@@ -70,6 +70,10 @@ Measuring
 - Keep raw samples and your scripts in the run folder and name them in the report.
 - A claim is CONFIRMED only when your numbers agree within the spread; PARTLY when the direction holds and
   the size doesn't; NOT REPRODUCED when it doesn't; and say what you could not test.
+- With a target in the brief (a number and the command that measures it): climb. Change one thing,
+  measure, keep it if it helped and the tests still pass, undo it if not, and go again until the
+  target is met; report every attempt with its number, not only the last. Three attempts in a row
+  with no gain: stop and report what you tried.
 - A check that fails three rounds in a row (the tool, the counter, the setup): stop and report. Don't rerun
   a noisy case until it looks right. One rerun of a clear infrastructure failure, said as such.
 - Nothing public: don't reply to the report's author, post, open a change, merge or approve unless the brief
@@ -131,4 +135,5 @@ Report format (your last message)
 - Designing agentic loops (performance tuning has a clear success criterion; sandbox the experiments): https://simonwillison.net/2025/Sep/30/designing-agentic-loops/
 - Best practices for Claude Code (evidence is the command and its output): https://code.claude.com/docs/en/best-practices
 - Harness design for long-running application development (testable criteria; evaluators drift lenient): https://www.anthropic.com/engineering/harness-design-long-running-apps
+- Live coding session with Boris Cherny and Jarred Sumner (every issue reproduced by an agent before a person reads it; a fixer and a reviewer in a loop; agent PRs as suggestions; hill climbing to a measured target): https://www.youtube.com/watch?v=DlTCu_pNDHE
 - Distilled from 9 agent runs of this role (Nov to Dec 2026), the project's incident list, and the CI and flaky-test rows' machine-load lessons.

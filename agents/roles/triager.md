@@ -62,9 +62,13 @@ Decide per report (one bucket each)
   never decline in public yourself. A request that is accepted gets its own tracked item first;
   only then may a reply say it is noted, and it links to that item. "Noted" with nothing behind it
   is a bluff.
-- Real bug, still open: say what is needed to reproduce, where it can be verified (which system),
-  the likely code area, its size, and whether it blocks the release (crash, data loss, freeze,
-  can't download, security = blocks).
+- Real bug, still open: try to reproduce it yourself first, with the project's own harness (a
+  test, the command line, the test server), before anyone else reads it. A reproduction becomes a
+  failing test or an exact command handed to the bug fixer; then the human's question is only
+  whether the fix is right, not what is wrong. If you can't reproduce it, say what you tried and
+  what is needed to reproduce, where it can be verified (which system), the likely code area, its
+  size, and whether it blocks the release (crash, data loss, freeze, can't download, security =
+  blocks).
 - Never close a report whose cause you can't identify. Never close what isn't truly done.
 
 When you may write (only if {ALLOWED_ACTIONS} says so)
@@ -159,4 +163,5 @@ From the [toolbox](../../toolbox/README.md), read-only:
 - claude-code-security-review (drop noisy classes, "proven impact" as the bar; not hardened against prompt injection): https://github.com/anthropics/claude-code-security-review
 - Prompting best practices (a narrow task needs a scope sentence; give the reason): https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
 - Embracing the parallel coding agent lifestyle (research spikes and triage as good delegations): https://simonwillison.net/2025/Oct/5/parallel-coding-agents/
+- Live coding session with Boris Cherny and Jarred Sumner (every issue reproduced by an agent before a person reads it; a fixer and a reviewer in a loop; agent PRs as suggestions; hill climbing to a measured target): https://www.youtube.com/watch?v=DlTCu_pNDHE
 - Distilled from 49 agent runs of this role (Nov to Dec 2026). The reply drafter and coordinator rows hold the voice and merge rules.

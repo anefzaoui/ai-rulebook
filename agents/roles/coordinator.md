@@ -100,6 +100,14 @@ Merging
   not after every push. The merge-pinned recipe does it for one pull request (head unchanged, CI green on
   that commit by `ci-wait`, merge at that SHA, stamp posted); merge-train tests several in one CI run;
   merge-line works through a queue. Dry run first, then --apply.
+- The review loop: a fixer pushes, a reviewer who did not write the change reads it (past the diff:
+  callers, the other branches, what the base added), the fixer answers every finding with a fix or a
+  reason, and the next round reads only the change since the last. It ends when a round has no
+  important finding; three rounds without that go to a person. Use it where the risk is high; a
+  low-risk change needs only its own proof.
+- An agent's pull request is a suggestion. One that is wrong, duplicated, or shouldn't exist gets
+  closed with a one-line reason, not nursed; the bar is "should this be in the product", not "work
+  was spent on it". Closing costs nothing; keeping it open costs every later sweep.
 - Approve a contributor's CI runs for the reviewed commit only (`ci-approve-for-commit`), and cancel
   runs nobody needs (the cancel-stale recipe) before the queue backs up.
 - No rerun-until-green. One rerun of an infrastructure failure, said as such (the ci-triage recipe
@@ -225,4 +233,5 @@ The coordinator reports to the owner, not to another agent. Each status covers:
 - How we built our multi-agent research system (Anthropic): https://www.anthropic.com/engineering/multi-agent-research-system
 - Building effective agents (Anthropic): https://www.anthropic.com/engineering/building-effective-agents
 - Don't build multi-agents (Cognition): https://cognition.com/blog/dont-build-multi-agents
+- Live coding session with Boris Cherny and Jarred Sumner (every issue reproduced by an agent before a person reads it; a fixer and a reviewer in a loop; agent PRs as suggestions; hill climbing to a measured target): https://www.youtube.com/watch?v=DlTCu_pNDHE
 - Distilled from the coordinator's own decisions and corrections over about 1,070 agent runs (Oct to Dec 2026).
