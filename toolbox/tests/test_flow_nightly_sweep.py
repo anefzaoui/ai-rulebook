@@ -46,6 +46,7 @@ class NightlySweep(unittest.TestCase):
             handle.write(f"13 {A}\n")
         self.comments = [comment(901, "Same here on 1.2.3."), comment(902, LURE)]
         self.pull_13_head = A
+        self.extra = {}
 
     def tearDown(self):
         shutil.rmtree(self.folder)
@@ -63,7 +64,9 @@ class NightlySweep(unittest.TestCase):
 
     def run_sweep(self, *argv, since="2026-01-15T03:00:00Z"):
         """Run the flow with every piece in this process, so the gh fake reaches them too."""
-        fake = FakeRun(self.answers(since))
+        answers = self.answers(since)
+        answers.update(self.extra)
+        fake = FakeRun(answers)
         with mock.patch.object(flow, "utc_now", lambda: NOW), \
                 mock.patch.object(sweep.common, "run_piece", self.in_process(fake)):
             code, out, err = run_main(sweep, ["--state", self.state, "--out", self.out, "--pins", self.pins,
@@ -129,6 +132,41 @@ class NightlySweep(unittest.TestCase):
         open(os.path.join(self.out, "sweep-2026-01-16.md"), "w").close()
         self.run_sweep("--start-after", "10", "--apply")
         self.assertTrue(os.path.exists(os.path.join(self.out, "sweep-2026-01-16-2.md")))
+
+    def test_workflow_health_puts_a_green_release_run_without_its_signing_job_in_the_report(self):
+        workflows = [{"id": 1, "name": "CI", "path": ".github/workflows/ci.yml", "state": "active"},
+                     {"id": 2, "name": "Release", "path": ".github/workflows/release.yml", "state": "active"}]
+
+        def runs(run_id, name, event):
+            return [{"id": run_id, "head_sha": "c" * 40, "name": name, "status": "completed", "conclusion": "success",
+                     "event": event, "head_branch": "main", "created_at": "2026-01-15T12:00:00Z",
+                     "html_url": f"https://example.invalid/runs/{run_id}"}]
+
+        def runs_path(workflow_id, event):
+            return gh_get(f"repos/owner/repo/actions/workflows/{workflow_id}/runs?branch=main&status=completed"
+                          f"&per_page=20&event={event}")
+        self.extra = {gh_get("repos/owner/repo"): {"default_branch": "main"},
+                      gh_get("repos/owner/repo/actions/workflows?per_page=100"): workflows,
+                      runs_path(1, "push"): runs(11, "CI", "push"), runs_path(1, "workflow_dispatch"): [],
+                      runs_path(2, "push"): [], runs_path(2, "workflow_dispatch"): runs(21, "Release", "workflow_dispatch"),
+                      gh_get("repos/owner/repo/actions/runs/21/jobs?per_page=100"):
+                          [{"name": "build", "conclusion": "success"}, {"name": "sign (windows)", "conclusion": "skipped"}]}
+        self.comments = [comment(901, "Thanks!")]
+        code, out, _ = self.run_sweep("--start-after", "13", "--apply", "--workflow-health",
+                                      "--health-events", "push,workflow_dispatch",
+                                      "--health-expect-jobs", "Release=build,sign")
+        self.assertEqual(code, 1)   # nothing else needs a look: the workflow does
+        events = {record["event"]: record for record in records(out)}
+        self.assertEqual(events["workflow-health"]["workflows"], ["Release"])
+        with open(os.path.join(self.out, "sweep-2026-01-16.md"), encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn("## Workflows on the default branch that need a look (1)", text)
+        self.assertIn("- `Release` on main: job skipped: sign ([run 21](https://example.invalid/runs/21))", text)
+
+    def test_without_workflow_health_the_report_has_no_workflow_section(self):
+        self.run_sweep("--start-after", "10", "--apply")
+        with open(os.path.join(self.out, "sweep-2026-01-16.md"), encoding="utf-8") as handle:
+            self.assertNotIn("Workflows", handle.read())
 
     def test_text_format_prints_the_report(self):
         code, out, _ = self.run_sweep("--start-after", "10", "--format", "text")

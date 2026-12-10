@@ -136,6 +136,7 @@ WORDS = {
     "merged": "#{number} MERGED at {head:.12}, stamped",
     "not-merged": "#{number} not merged: {reason}",
     "ci-fail": "#{number} CI FAIL at {head:.12}, not merged",
+    "superseded": "#{number} superseded: head moved {old:.12} -> {new:.12} (CI {verdict} at the old head: not a failure)",
     "ci-wait-again": "#{number}: CI wait timed out after {minutes} min at {head:.12}, looking once more",
     "round": "#{number}: main moved, round {round}",
     "held-exit": "line held (hold file): exit, lock freed; start it again once the hold is gone",
