@@ -51,6 +51,13 @@ class CiFirstRed(unittest.TestCase):
         code, out, _ = self.first_red(runs)
         self.assertEqual(code, 0)
 
+    def test_github_s_own_dynamic_jobs_are_ignored(self):
+        # A Dependabot update run on main, named after its update: not main's health.
+        runs = [run(9, "failure", 9, event="dynamic", workflow="npm_and_yarn in /tools for x - Update #1"),
+                run(3, "success", 3)]
+        code, out, _ = self.first_red(runs)
+        self.assertEqual((code, [r["workflow"] for r in out]), (0, ["CI"]))
+
     def test_each_workflow_on_its_own_and_text(self):
         runs = [run(6, "success", 6, workflow="Docs"), run(5, "failure", 5), run(4, "success", 4)]
         code, out, _ = self.first_red(runs, pulls_of(5, 9))
