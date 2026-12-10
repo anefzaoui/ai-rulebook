@@ -8,8 +8,8 @@ What it does
   The cars: the pull requests you name (NUMBER or NUMBER@SHA), or every entry of the merge line's
   queue not done yet (--queue and --done). A car without a stamp (STAMPS/NUMBER.md) is left out.
   With --apply:
-  1. Holds the queue: creates the hold file (--hold), so a running merge line pauses and takes no
-     new entry. A hold file that was already there is left alone, and kept at the end.
+  1. Holds the queue: creates the hold file (--hold), so a running merge line takes no new entry and
+     exits, freeing its lock. A hold file that was already there is left alone, and kept at the end.
   2. Waits for the line to be free: takes the "merge-line" lock (lock-take --wait), the same lock
      the merge-line flow holds while it runs.
   3. Builds the train (train-build --apply): one branch from the cars' heads, pushed; conflicting
@@ -44,7 +44,7 @@ Why
   base under the next. A train tests them together once. Two lessons shaped this flow: the merge
   step once got the list of candidates instead of the list the train held (so it reads train-holds,
   never its own list), and a train and a merge line once merged at the same time onto a base neither
-  had tested (so the train takes the merge line's lock and pauses the line first). Later, a
+  had tested (so the train takes the merge line's lock and holds the line first). Later, a
   pre-check copied out of the main branch into another folder looked for a sibling tool next to
   itself, found nothing and stopped a good train (so the check runs inside the train's tree); and
   after that failure the held cars went straight back into the line and nearly started a parallel
@@ -223,7 +223,7 @@ def hold_for_a_person(args, log, reason, cars, merged):
         with open(args.hold, "w", encoding="utf-8") as handle:
             handle.write(f"held by merge-train {args.branch}: {reason}.\n"
                          f"Not merged: {', '.join('#' + str(n) for n in left)}.\n"
-                         "Delete this file to let the merge line go on.\n")
+                         "Delete this file, then start the merge line again.\n")
     log.event("kept-hold", hold=args.hold, reason=reason, numbers=left)
 
 

@@ -4,8 +4,8 @@
 
 **A merge queue that runs for hours: it merges reviewed pull requests one at a time, each through the
 [merge-pinned](../recipes/merge-pinned.md) recipe, from a queue file you can append to while it runs.
-A hold file pauses it; it exits when it has been idle long enough. A dry run unless you add
-`--apply`.**
+A hold file ends it after the merge in progress, freeing its lock; it exits when it has been idle
+long enough. A dry run unless you add `--apply`.**
 
 ## Why it exists
 
@@ -14,8 +14,10 @@ a pull request; the other, a minute later, merged the next one onto a base its C
 the base went red for an hour. Another time a merge line stopped at the first refusal and the rest of
 the queue sat for a night. And a line that never ends holds its lock forever, so nothing else can
 merge. This flow gives the queue one owner at a time (a lock), reads the queue from a data file,
-goes on past a refusal after saying so, can be paused without killing it, and exits when there is
-nothing left to do. Later, many pull requests in the queue were behind the main branch, with their
+goes on past a refusal after saying so, can be held without killing it, and exits when there is
+nothing left to do. A held line once waited for its hold to go with the lock still taken, so the
+merge train that had held it waited half an hour for that very lock; a held line now exits at once.
+Later, many pull requests in the queue were behind the main branch, with their
 generated translation files out of date; syncing each one by hand, in the middle of the line, was
 the step most often forgotten or done on the wrong branch. The sync step does it the same way each
 time.
@@ -25,13 +27,17 @@ time.
 1. [lock-take](../docs/lock-take.md) `merge-line --wait`: one merge line (or merge train) per
    machine. Only with `--apply`.
 2. Over and over:
-   - if the hold file exists, no new entry is taken (event `paused`, then `resumed`);
+   - if the hold file exists, no new entry is taken and the line exits at once (event
+     `held-exit`), giving the lock back. The hold is looked at between entries, so no entry is in
+     progress then; a merge in progress when the file appears finishes first. Start the line again
+     once the hold is gone (a line started while it exists exits at once too);
    - otherwise [queue-next](../docs/queue-next.md) gives the first entry not in the done file, and
      [merge-pinned](../recipes/merge-pinned.md) `--apply` merges it (head still at its pin, stamp
      ready, CI green on that commit, merge at that commit, stamp posted). The entry is added to the
      done file, merged or not;
-   - with nothing to do (queue finished, or held), it looks again every `--poll` seconds until it has
-     been idle `--idle-exit` seconds, then exits.
+   - with nothing to do (queue finished), it looks again every `--poll` seconds until it has been
+     idle `--idle-exit` seconds, then exits. An idle line sees a new hold file at its next look, so
+     it frees the lock within `--poll` seconds.
 3. [lock-release](../docs/lock-take.md), also after an error or Ctrl+C.
 
 Without `--apply`, it runs merge-pinned's dry run on the first entry only, takes no lock and writes
@@ -96,8 +102,8 @@ are all named there. The full list of keys is in `merge-line.py --help`.
 | `rehearse N` | The sync, the hooks and the merged-tree check for real in this checkout, kept on a local branch `merge-line-try-N`; nothing is pushed. |
 | `list`, `add N [SHA] [--top \| --after M] [--urgent]`, `remove N`, `top N`, `move N POSITION` | Read or edit the queue while the line runs (each edit replaces the file in one step). |
 | `pin N SHA` | Pin an entry to a head after its stamp was renewed for that head (after `RE-CHECK NEEDED`). |
-| `status` | The lock, paused or stopping, the entry in progress, the queue, the log's last lines. |
-| `pause`, `resume`, `stop` | The hold file (pause after the entry in progress), and the stop file (exit after it). |
+| `status` | The lock, held (`paused`) or stopping, the entry in progress, the queue, the log's last lines. |
+| `pause`, `resume`, `stop` | The hold file (the line exits after the entry in progress, `held-exit`, and frees its lock; `resume` removes the file, then start the line again), and the stop file (exit after it, `stopped`). |
 
 What it fixes, each from a real night of merges:
 
@@ -177,9 +183,9 @@ python toolbox/flows/merge-line.py --queue FILE --done FILE --stamps DIR [--hold
 | `--queue FILE` | One `NUMBER FULL_SHA` line per pull request, in merge order; `#` lines are skipped. Append to it while the line runs. |
 | `--done FILE` | The entries handled so far; the flow appends to it. Delete a line to run that entry again. |
 | `--stamps DIR` | One stamp per pull request, `NUMBER.md`. An entry with no stamp is skipped and marked done. |
-| `--hold FILE` | The pause file. While it exists, the line takes no new entry; the merge in progress finishes. |
+| `--hold FILE` | The hold file. While it exists, the line takes no new entry and exits (`held-exit`), freeing its lock; the merge in progress finishes first. |
 | `--log FILE` | Also append every event to this file. |
-| `--idle-exit SECONDS` | Exit after this long with nothing to do. Default `0`: as soon as the queue is finished. A held line counts as idle, so a long hold ends the line and frees its lock; a [merge train](merge-train.md) waiting for the lock relies on that. |
+| `--idle-exit SECONDS` | Exit after this long with nothing to do. Default `0`: as soon as the queue is finished. A held line does not wait for it: it exits at once and frees its lock, which a [merge train](merge-train.md) waiting for the lock relies on. |
 | `--poll SECONDS` | How often an idle line looks again (default 30). |
 | `--lock-wait SECONDS` | How long to wait for another holder of the lock (default 3600). |
 | `--lock-dir DIR` | The locks folder (default: lock-take's, in the system's temporary folder). |
@@ -187,8 +193,7 @@ python toolbox/flows/merge-line.py --queue FILE --done FILE --stamps DIR [--hold
 | `--shell PATH` | The POSIX shell that runs the recipe (default `sh`; on Windows, Git for Windows' one). |
 | `--sync CONFIG` | Turn the sync step on (see above). |
 
-Events, one JSON line each on standard output: `started`, `lock-taken`, `paused`, `resumed`,
-`merging`, `merged`, `not-merged`, `skipped`, `idle-exit`, `lock-released`, `lock-busy`, `dry-run`;
+Events, one JSON line each on standard output: `started`, `lock-taken`, `held-exit`, `merging`, `merged`, `not-merged`, `skipped`, `idle-exit`, `lock-released`, `lock-busy`, `dry-run`;
 with `--sync`: `sync-not-needed`, `synced`, `sync-refused`, `sync-dry-run`.
 Each has `time` (UTC), `flow` and `event`, and the entry's `number` and `head` where there is one.
 merge-pinned's own output goes to standard error.
@@ -215,14 +220,24 @@ seconds for entries, exits, and gives the lock back.
 
 ```text
 $ python toolbox/flows/merge-line.py --queue empty-queue.txt --done queue.done --stamps stamps --lock-dir locks --hold line.hold --idle-exit 3 --poll 1 --log line.log --apply
-{"time": "2026-12-09T01:52:05Z", "flow": "merge-line", "event": "started", "queue": "empty-queue.txt"}
-{"time": "2026-12-09T01:52:05Z", "flow": "merge-line", "event": "lock-taken"}
-{"time": "2026-12-09T01:52:08Z", "flow": "merge-line", "event": "idle-exit", "idle_seconds": 3, "held": false}
-{"time": "2026-12-09T01:52:08Z", "flow": "merge-line", "event": "lock-released"}
+{"time": "2026-12-10T18:35:00Z", "flow": "merge-line", "event": "started", "queue": "empty-queue.txt"}
+{"time": "2026-12-10T18:35:01Z", "flow": "merge-line", "event": "lock-taken"}
+{"time": "2026-12-10T18:35:04Z", "flow": "merge-line", "event": "idle-exit", "idle_seconds": 3}
+{"time": "2026-12-10T18:35:04Z", "flow": "merge-line", "event": "lock-released"}
 ```
 
-While a line runs, `touch line.hold` pauses it after the merge in progress, and `lock-status
-merge-line` in another terminal shows who holds the line and since when.
+While a line runs, `touch line.hold` ends it after the merge in progress, and `lock-status
+merge-line` in another terminal shows who holds the line and since when. A real run: a line started
+to wait 30 minutes for entries (`--idle-exit 1800 --poll 5`); a merge train's hold file appeared
+after 3 seconds, and the train's `lock-take merge-line --wait 120` got the lock 10 seconds later,
+not 30 minutes:
+
+```text
+{"time": "2026-12-10T18:35:11Z", "flow": "merge-line", "event": "started", "queue": "empty-queue.txt"}
+{"time": "2026-12-10T18:35:11Z", "flow": "merge-line", "event": "lock-taken"}
+{"time": "2026-12-10T18:35:16Z", "flow": "merge-line", "event": "held-exit", "hold": "line.hold", "note": "the hold file exists: the line exits and frees its lock; start it again once the hold is gone"}
+{"time": "2026-12-10T18:35:16Z", "flow": "merge-line", "event": "lock-released"}
+```
 
 A real dry run with `--sync`, on an open pull request that already contained the main branch (this
 repository has no CI, so merge-pinned's CI wait ends "none", exit code 3, and nothing is merged):

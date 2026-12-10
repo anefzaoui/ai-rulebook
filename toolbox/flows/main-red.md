@@ -27,7 +27,7 @@ One look, or with `--watch` a look every `--poll` seconds until main is red or `
    a first sort, infrastructure or real (ci-failed-jobs | ci-log-errors | ci-is-infra): event
    `failing-jobs`; then the hold:
    - with `--apply`, the hold file is written (event `held`), and the [merge line](merge-line.md)
-     that watches it takes no new entry. A hold file that is already there is left as it is
+     that watches it takes no new entry and exits, freeing its lock (`held-exit`). A hold file that is already there is left as it is
      (`already-held`): someone else holds the line, maybe for this same reason;
    - without `--apply`, event `would-hold` carries the text it would write.
 
@@ -78,7 +78,7 @@ the hold file:
 held by main-red: CI on main is red.
 CI: red for 3 run(s) since run 800 at aaaaaaaaaaaa (2026-01-01T00:00:00Z), first red after #42 (https://example.invalid/pull/42).
   failing: test (linux) (Run tests); looks real
-Delete this file when main is green again, to let the merge line go on.
+Delete this file when main is green again, then start the merge line again.
 ```
 
 ## What it touches

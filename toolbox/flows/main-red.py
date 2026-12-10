@@ -15,8 +15,8 @@ What it does
      - the failing jobs of the newest red run, with their error lines and a first sort into
        infrastructure or real (ci-failed-jobs | ci-log-errors | ci-is-infra): event "failing-jobs";
      - with --apply, the hold file (--hold) is written with the reason, and the merge line, which
-       watches it, takes no new entry: event "held". A hold file that is already there is left as
-       it is ("already-held"): someone else holds the line, maybe for this same reason.
+       watches it, takes no new entry and exits: event "held". A hold file that is already there
+       is left as it is ("already-held"): someone else holds the line, maybe for this same reason.
        Without --apply: event "would-hold" and the text it would write.
   Events (JSON Lines): green, red, failing-jobs, held, already-held, would-hold, no-runs, watching,
   watch-ended.
@@ -87,7 +87,7 @@ def hold_text(args, reds, jobs_by_workflow):
             steps = ", ".join(job["failed_steps"]) or "no step named"
             kind = "looks like infrastructure" if job["infra"] else "looks real"
             lines.append(f"  failing: {job['job']} ({steps}); {kind}\n")
-    lines.append(f"Delete this file when {args.branch} is green again, to let the merge line go on.\n")
+    lines.append(f"Delete this file when {args.branch} is green again, then start the merge line again.\n")
     return "".join(lines)
 
 

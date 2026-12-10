@@ -138,24 +138,35 @@ class MergeLine(LineBase):
         self.run_line("--apply")
         self.assertEqual([call[1][1] for call in self.recipe_calls], [1, 2, 3])
 
-    def test_hold_file_pauses_until_it_is_removed(self):
-        self.write(self.hold, "a merge train is running\n")
-        self.time.on_sleep = lambda: os.path.exists(self.hold) and os.remove(self.hold)
-        code, out, _ = self.run_line("--apply", "--hold", self.hold, "--idle-exit", "120", "--poll", "30")
+    def test_a_held_line_exits_at_once_and_frees_the_lock(self):
+        # A merge train holds the line, then waits for its lock: the line must not sit on the lock
+        # until its idle timeout (30 minutes here), it exits at once.
+        self.write(self.hold, "held by merge-train\n")
+        code, out, _ = self.run_line("--apply", "--hold", self.hold, "--idle-exit", "1800", "--poll", "30")
         self.assertEqual(code, 0)
-        self.assertEqual(self.events(out)[2:5], ["paused", "resumed", "merging"])
-        self.assertEqual(len(self.recipe_calls), 2)
-        self.assertEqual(self.events(out)[-2], "idle-exit")
-
-    def test_a_long_hold_ends_the_line_and_frees_the_lock(self):
-        self.write(self.hold, "held\n")
-        code, out, _ = self.run_line("--apply", "--hold", self.hold, "--idle-exit", "90", "--poll", "30")
-        self.assertEqual(code, 0)
+        self.assertEqual(self.events(out), ["started", "lock-taken", "held-exit", "lock-released"])
+        self.assertEqual(out[2]["hold"], self.hold)
+        self.assertEqual(self.time.sleeps, [])
         self.assertEqual(self.recipe_calls, [])
-        exit_event = [r for r in out if r["event"] == "idle-exit"][0]
-        self.assertTrue(exit_event["held"])
-        self.assertEqual(self.time.sleeps, [30, 30, 30])
+        self.assertEqual(self.done_lines(), [])
         self.assertEqual(os.listdir(self.locks), [])
+        # The waiting train gets the lock with no wait at all.
+        self.assertEqual(run_main(lock_take, ["merge-line", "--dir", self.locks, "--wait", "0", "--apply"])[0], 0)
+
+    def test_a_hold_made_during_a_merge_ends_the_line_after_that_merge(self):
+        self.during_merge = lambda number: number == 1 and self.write(self.hold, "held\n")
+        code, out, _ = self.run_line("--apply", "--hold", self.hold, "--idle-exit", "1800", "--poll", "30")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.events(out), ["started", "lock-taken", "merging", "merged", "held-exit",
+                                            "lock-released"])
+        self.assertEqual(self.done_lines(), [f"1 {A}"])   # 2 stays in the queue for the next start
+        self.assertEqual(self.time.sleeps, [])
+        self.assertEqual(os.listdir(self.locks), [])
+
+    def test_the_dry_run_says_a_held_line_would_exit(self):
+        self.write(self.hold, "held\n")
+        _, out, _ = self.run_line("--hold", self.hold)
+        self.assertIn("exit at once", out[0]["note"])
 
     def test_waits_for_new_entries_until_idle_exit(self):
         def append_at_first_sleep():

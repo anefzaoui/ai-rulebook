@@ -28,10 +28,10 @@ base under the next. A train tests them together once. Its rules come from real 
 The cars: the pull requests you name (`NUMBER` or `NUMBER@SHA`), or every entry of the line's queue
 not done yet ([queue-next](../docs/queue-next.md) `--all`). A car without a stamp is left out.
 
-1. Hold: creates the hold file, so a running merge line takes no new entry. (A hold file that was
-   already there is left alone and kept.)
+1. Hold: creates the hold file, so a running merge line takes no new entry and exits. (A hold file
+   that was already there is left alone and kept.)
 2. Wait for the line: [lock-take](../docs/lock-take.md) `merge-line --wait`, the lock the line holds
-   while it runs. A held line exits when idle and frees it.
+   while it runs. A held line exits at once (between entries) and frees it.
 3. Build: [train-build](../docs/train-build.md) `--apply`, one branch from the cars' heads, pushed;
    conflicting cars are left out. The record goes to `STAMPS/train.jsonl`.
 4. Pre-check (with `--pre-check`): your command, run in a temporary worktree of the train's head with
@@ -107,7 +107,7 @@ conflicted and was left out; the line stays held, and the hold file says why:
 $ cat tmp/line.hold
 held by merge-train merge-train: CI is not green on the train head dddddddddddd.
 Not merged: #1, #2, #3.
-Delete this file to let the merge line go on.
+Delete this file, then start the merge line again.
 ```
 
 The `--apply` run was not made against a real repository for this page: it merges other people's
@@ -134,4 +134,6 @@ failed (the hold stays).
 ## Limits
 
 - One train at a time per locks folder, the same lock as the merge line.
-- A kept hold waits for a person. The merge line, if it runs, stays paused and then exits when idle.
+- A kept hold waits for a person. The merge line, if it runs, exits at once (`held-exit`); start it
+  again once the hold is gone. After a train that went well, the cars it put back wait for the next
+  start of the line too.
