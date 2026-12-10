@@ -23,7 +23,16 @@ What it does
   5. Waits for CI on the train's head (ci-wait). Not green: nothing is merged.
   6. Merges each car the train really holds (train-holds), at its own head (merge-at-commit), and
      posts its stamp with a note naming the train (comment-stamp). Each merged car is added to the
-     done file (in queue mode).
+     done file (in queue mode). A car GitHub refuses (not merge-at-commit's own refusals: closed,
+     draft, head moved) is looked at with git merge-tree against the base as it is now: when every
+     conflicting file is append-only (keep-both patterns: changelogs, roadmaps, --keep-both), the
+     cars merged before it moved the base there. Then, in a temporary worktree: pr-sync merges the
+     base in keeping both sides; carry-over proves the car's own change outside those files is the
+     one tested; pr-push-fixes pushes (the same repository, or a fork that lets maintainers edit;
+     never forced); once GitHub shows the new head, merge-at-commit merges at it and the stamp gets
+     a "Carried over: tested at ..." line saying so ("car-synced"). Any other conflict, a refusal
+     with no conflict, a changed own change or a branch it may not push to: the car is left out as
+     before ("car-sync-refused", then "not-merged").
   7. Always, even after an error, gives the lock back. Then:
      - all went well: the cars it did not merge (left out for conflicts) are put back: they stay in
        the queue, not done, for the merge line or the next train ("put-back"), and the hold file it
@@ -36,8 +45,8 @@ What it does
   pushed, nothing written.
 
   Every event is one JSON line on standard output (and in --log FILE): started, held, lock-taken,
-  train-built, pre-check, ci, merged, not-merged, lock-released, put-back, released-hold, kept-hold,
-  dry-run.
+  train-built, pre-check, ci, car-synced, car-sync-refused, merged, not-merged, lock-released,
+  put-back, released-hold, kept-hold, dry-run.
 
 Why
   Merging many reviewed pull requests one at a time costs a CI round each, and every merge moves the
@@ -48,7 +57,10 @@ Why
   pre-check copied out of the main branch into another folder looked for a sibling tool next to
   itself, found nothing and stopped a good train (so the check runs inside the train's tree); and
   after that failure the held cars went straight back into the line and nearly started a parallel
-  merge (so a failure keeps the hold until a person decides).
+  merge (so a failure keeps the hold until a person decides). And after a green train, GitHub
+  refused two cars as conflicting, each only in a roadmap and a changelog that the train itself
+  had resolved by keeping both sides: the cars merged before them had moved the base. So such a
+  car is synced the same way, proved unchanged, and merged at its new head.
 
 Usage
   merge-train.py --branch merge-train --stamps stamps/ 121 122@<sha> 125                  dry run
@@ -73,15 +85,20 @@ Options
                         without one; "{python}" is this Python).
   --pre-check-file PATH the files the check is made of (repeat; a folder ends in /). Required with
                         --pre-check.
+  --head-wait SECONDS   after a car's sync is pushed, how long to wait for GitHub to show the new
+                        head (default 120).
   --repo OWNER/NAME     the GitHub repository (default: the current folder's).
   Run it inside a clean checkout of the repository (train-build needs one).
 
 Reads: the queue, done and stamp files; the pull requests, the train branch and its CI.
 Changes (only with --apply): the hold file (removed at the end, or kept with the reason when a step
 failed) and the lock (taken, then given back); a temporary worktree for the pre-check (removed); the train branch
-(pushed); merges and stamp comments; the done file and the log (appended); STAMPS/train.jsonl.
+(pushed); merges and stamp comments; the done file and the log (appended); STAMPS/train.jsonl; for a
+car refused only for append-only conflicts: a merge commit of the base pushed to its branch (from a
+temporary worktree and branch, removed) and the fetched base and pull request head.
 Calls: lock-take, lock-release, queue-next, train-build, ci-wait, train-holds, merge-at-commit,
-comment-stamp (git and gh through them); git worktree and your pre-check command, if given.
+comment-stamp, pr-sync, carry-over, pr-push-fixes, pr-head (git and gh through them); git fetch,
+merge-tree and worktree; your pre-check command, if given.
 Exit codes: 0 every car the train held was merged (or the dry run passed), 1 the pre-check or CI
 failed, a car was not merged, or the train held nothing, 2 bad command line, 3 the lock stayed taken for --lock-wait seconds, 4 a piece
 failed.
@@ -93,8 +110,12 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "components"))
 from lib import common, flow, worktree  # noqa: E402
+from lib.appendonly import is_allowed  # noqa: E402  (the same append-only rule as train-build and pr-sync)
 
 LOCK_NAME = "merge-line"
+# merge-at-commit's own refusals, made before it asks GitHub (closed, merged, draft, head moved):
+# a car refused for one of these is never synced.
+OWN_REFUSALS = ("it is ", "its head moved")
 
 
 def repo_options(args):
@@ -141,26 +162,114 @@ def wait_for_ci(args, head):
     return code
 
 
+def merge_at(args, number, sha):
+    """merge-at-commit --apply; (exit code, its record or {})."""
+    code, out = common.run_piece("merge-at-commit", [str(number), "--sha", sha, "--method", args.method,
+                                                     "--apply"] + repo_options(args))
+    found = common.read_records(out.splitlines()) if out.strip() else []
+    return code, (found[0] if found else {})
+
+
 def merge_held(args, log, record_path, branch_head):
-    """Merge each car the train holds, at its own head; return the numbers merged."""
+    """Merge each car the train holds, at its own head; return the numbers merged.
+
+    A car GitHub refuses as conflicting, only because the cars merged before it moved the base into
+    append-only files, is synced and merged at its new head (sync_conflicting_car)."""
     _, out = common.run_piece("train-holds", [record_path] + repo_options(args))
     merged = []
     for car in common.read_records(out.splitlines()):
         number, head = car["number"], car["head"]
-        code, _ = common.run_piece("merge-at-commit", [str(number), "--sha", head, "--method", args.method,
-                                                       "--apply"] + repo_options(args))
+        code, record = merge_at(args, number, head)
+        merged_at, carried = head, None
         if code != common.OK:
-            log.event("not-merged", number=number, head=head, exit_code=code)
+            synced = sync_conflicting_car(args, log, number, head, record.get("refused"))
+            if synced:
+                merged_at, carried = synced
+                code, record = merge_at(args, number, merged_at)
+        if code != common.OK:
+            log.event("not-merged", number=number, head=merged_at, exit_code=code, reason=record.get("refused"))
             continue
         note = f"Tested together with the other pull requests of branch {args.branch} at {branch_head[:12]}."
+        if carried:
+            note += "\n" + carried
         common.run_piece("comment-stamp", [str(number), "--stamp", stamp_path(args, number), "--merged-at",
-                                           head, "--note", note, "--apply"] + repo_options(args))
-        log.event("merged", number=number, head=head)
+                                           merged_at, "--note", note, "--apply"] + repo_options(args))
+        log.event("merged", number=number, head=merged_at, **({"tested_head": head} if carried else {}))
         merged.append(number)
         if args.done:
             with open(args.done, "a", encoding="utf-8") as handle:
-                handle.write(f"{number} {head}\n")
+                handle.write(f"{number} {head}\n")   # the queue's own line, as the merge line writes it
     return merged
+
+
+def git_here(*argv, allowed_codes=(0,)):
+    """git in the checkout the train runs in (its worktrees are made from it)."""
+    return common.run(["git"] + list(argv), allowed_codes=allowed_codes)
+
+
+def conflicts_with_base(head, base_ref):
+    """The files a merge of the base into `head` would leave conflicted (git merge-tree; no file is
+    touched). Empty when it merges cleanly."""
+    out = git_here("merge-tree", "--write-tree", "--name-only", "--no-messages", head, base_ref,
+                   allowed_codes=(0, 1))
+    return sorted({line for line in out.splitlines()[1:] if line.strip()})
+
+
+def sync_conflicting_car(args, log, number, head, refused):
+    """A car the train held and tested, refused by GitHub. When the only conflicts with today's base
+    are in append-only files (the cars merged before it added lines there too), merge the base in
+    keeping both sides, prove the car's own change outside those files is the one tested, push and
+    wait for GitHub to show the new head. Returns (new head, the stamp's line) or None (logged).
+
+    Only where the flow may push (pr-push-fixes: the same repository, or a fork that lets
+    maintainers edit). Any other conflict, or a refusal for another reason, leaves the car out."""
+    if not refused or refused.startswith(OWN_REFUSALS):
+        return None   # not GitHub's refusal (or no record at all): nothing a sync could fix
+
+    def give_up(reason, **fields):
+        log.event("car-sync-refused", number=number, head=head, reason=reason, **fields)
+        return None   # the car is left out, as before
+
+    base_ref = f"origin/{args.base}"
+    git_here("fetch", "--quiet", "--no-write-fetch-head", "origin",
+             f"+refs/heads/{args.base}:refs/remotes/origin/{args.base}")
+    git_here("fetch", "--quiet", "--no-write-fetch-head", "origin", f"refs/pull/{number}/head")
+    files = conflicts_with_base(head, base_ref)
+    if not files:
+        return give_up(f"no conflict with {base_ref}: GitHub refused it for another reason ({refused})")
+    code_files = [name for name in files if not is_allowed(name, args.keep_both)]
+    if code_files:
+        return give_up("conflicts outside the append-only files, left for a person", files=code_files)
+    with worktree.temporary_worktree(head, branch=f"merge-train-sync-{number}", prefix="merge-train-sync-") as tree:
+        sync_argv = ["--worktree", tree, "--base", base_ref, "--apply"]
+        for pattern in args.keep_both:
+            sync_argv += ["--allow", pattern]
+        code, out = common.run_piece("pr-sync", sync_argv)
+        synced = (common.read_records(out.splitlines()) or [{}])[0]
+        if code != common.OK or synced.get("action") != "merged":
+            return give_up(f"pr-sync: {synced.get('reason') or synced.get('action')}", files=files)
+        new_head = synced["new_head"]
+        # The car's own change, outside the files whose both sides were kept, must be the tested one.
+        carry_argv = [head, new_head, "--base", base_ref]
+        for name in files:
+            carry_argv += ["--ignore", name]
+        code, out = common.run_piece("carry-over", carry_argv)
+        compared = (common.read_records(out.splitlines()) or [{}])[0]
+        if code != common.OK:
+            return give_up(f"its own change differs after the sync: {compared.get('reason')}",
+                           differs=compared.get("differs"))
+        code, out = common.run_piece("pr-push-fixes", [str(number), "--worktree", tree, "--apply"] + repo_options(args))
+        pushed = (common.read_records(out.splitlines()) or [{}])[0]
+        if code != common.OK or pushed.get("action") != "pushed":
+            return give_up(f"not pushed: {pushed.get('reason')}")
+    if not flow.wait_for_pull_head(number, new_head, repo_options(args), args.head_wait):
+        return give_up(f"GitHub did not show {new_head[:12]} as the head within {args.head_wait} s",
+                       new_head=new_head)
+    log.event("car-synced", number=number, head=head, new_head=new_head, files=files)
+    line = (f"Carried over: tested at {head[:12]} in the train; GitHub then refused it as conflicting "
+            f"(the pull requests merged before it moved {args.base}), so {args.base} was merged in keeping "
+            f"both sides in {', '.join(files)}; {new_head[:12]} holds the same own change outside those files.")
+    return new_head, line
 
 
 def pre_check(args, log, train):
@@ -245,6 +354,7 @@ def main():
     parser.add_argument("--ci-args", metavar="TEXT")
     parser.add_argument("--pre-check", metavar="COMMAND")
     parser.add_argument("--pre-check-file", action="append", default=[], metavar="PATH")
+    parser.add_argument("--head-wait", type=int, default=120, metavar="SECONDS")
     parser.add_argument("--repo", metavar="OWNER/NAME")
     common.add_apply_option(parser, "hold the line, push the train, wait for CI and merge")
     args = parser.parse_args()

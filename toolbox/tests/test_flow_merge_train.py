@@ -249,5 +249,162 @@ class PreCheck(TrainBase):
         self.assertFalse(os.path.exists(self.hold))
 
 
+
+NOT_MERGEABLE = "gh api failed: gh: Pull Request is not mergeable (HTTP 405)"
+
+
+class CarSync(TrainBase):
+    """After a green train, GitHub refuses a car because the cars merged before it moved the base.
+    git, pr-sync, keep-both-sides and carry-over run for real on temporary repositories; GitHub
+    (merge-at-commit, pr-head, pr-push-fixes, comment-stamp) is faked."""
+
+    def setUp(self):
+        super().setUp()
+        self.repos = GitRepos()
+        self.base_sha = self.repos.commit({"app.py": "x = 1\n", "CHANGELOG.md": "# Changes\n\n- base\n"}, "base")
+        self.repos.git(self.repos.checkout, "push", "--quiet", "origin", "main")
+        # What car 1's merge puts on main (a squash merge); car 2 then conflicts in the changelog.
+        self.car1_files = {"one.py": "one\n", "CHANGELOG.md": "# Changes\n\n- base\n- one\n"}
+        self.car2_files = {"two.py": "two\n", "CHANGELOG.md": "# Changes\n\n- base\n- two\n"}
+        self.own_refusal = None        # merge-at-commit's own refusal of car 2, instead of GitHub's
+        self.push_refusal = None       # pr-push-fixes refuses (a fork without maintainer edits)
+        self.carry_over_differs = False
+        self.pushed_head = None
+        self.old_folder = os.getcwd()
+
+    def tearDown(self):
+        os.chdir(self.old_folder)
+        self.repos.cleanup()
+        super().tearDown()
+
+    def make_cars(self):
+        car1 = self.repos.commit(self.car1_files, "car 1", branch="topic1", start=self.base_sha)
+        car2 = self.repos.commit(self.car2_files, "car 2", branch="topic2", start=self.base_sha)
+        self.repos.publish_pull(1, car1)
+        self.repos.publish_pull(2, car2)
+        self.repos.git(self.repos.checkout, "checkout", "--quiet", "--detach", self.base_sha)
+        self.heads = {1: car1, 2: car2}
+        os.chdir(self.repos.checkout)
+        return car1, car2
+
+    def fake_run_piece(self, name, args, stdin_text=None):
+        if name in ("train-build", "train-holds"):
+            self.calls.append((name, list(args)))
+            cars = [1, 2]
+            if name == "train-holds":
+                return 0, "".join(json.dumps({"number": n, "head": self.heads[n]}) + "\n" for n in cars)
+            lines = [{"number": n, "head": self.heads[n], "held": True} for n in cars]
+            lines.append({"train": "merge-train", "head": self.train_head, "base_sha": self.base_sha, "held": cars})
+            return 0, "".join(json.dumps(line) + "\n" for line in lines)
+        if name == "merge-at-commit":
+            self.calls.append((name, list(args)))
+            number, sha = int(args[0]), args[2]
+            if number == 1:   # car 1 is squash-merged: main moves
+                self.repos.git(self.repos.checkout, "checkout", "--quiet", "main")
+                self.repos.commit(self.car1_files, "car 1 (squash)", branch="main")
+                self.repos.git(self.repos.checkout, "push", "--quiet", "origin", "main")
+                self.repos.git(self.repos.checkout, "checkout", "--quiet", "--detach")
+                return 0, json.dumps({"number": 1, "merged": True}) + "\n"
+            if sha == self.heads[2]:
+                refused = self.own_refusal or NOT_MERGEABLE
+                return 1, json.dumps({"number": 2, "merged": False, "refused": refused}) + "\n"
+            return 0, json.dumps({"number": 2, "sha": sha, "merged": True}) + "\n"
+        if name == "carry-over" and self.carry_over_differs:
+            self.calls.append((name, list(args)))
+            return 1, json.dumps({"same": False, "reason": "app.py differs", "differs": ["app.py"]}) + "\n"
+        if name == "pr-push-fixes":
+            self.calls.append((name, list(args)))
+            if self.push_refusal:
+                return 1, json.dumps({"action": "refused", "reason": self.push_refusal}) + "\n"
+            tree = args[args.index("--worktree") + 1]
+            self.pushed_head = self.repos.git(tree, "rev-parse", "HEAD")
+            return 0, json.dumps({"action": "pushed", "new_head": self.pushed_head}) + "\n"
+        if name == "pr-head":
+            number = int(args[0])
+            head = self.pushed_head if number == 2 and self.pushed_head else self.heads[number]
+            return 0, json.dumps({"number": number, "state": "open", "head": head}) + "\n"
+        if name in ("pr-sync", "carry-over", "keep-both-sides"):
+            self.calls.append((name, list(args)))
+            return REAL_RUN_PIECE(name, args, stdin_text)
+        return super().fake_run_piece(name, args, stdin_text)
+
+    def run_cars(self):
+        car1, car2 = self.make_cars()
+        return self.run_train(f"1@{car1}", f"2@{car2}", "--apply", queue=False)
+
+    def events(self, out, name):
+        return [record for record in out if record["event"] == name]
+
+    def test_append_only_conflicts_are_synced_and_the_car_merged_at_its_new_head(self):
+        code, out, err = self.run_cars()
+        self.assertEqual(code, 0, err)
+        car2 = self.heads[2]
+        synced = self.events(out, "car-synced")[0]
+        new_head = synced["new_head"]
+        self.assertEqual(synced["files"], ["CHANGELOG.md"])
+        self.assertEqual([args[2] for args in self.called("merge-at-commit") if args[0] == "2"], [car2, new_head])
+        # The new head is a merge of main into the car, with both sides of the changelog.
+        parents = self.repos.git(self.repos.checkout, "rev-list", "--parents", "-n", "1", new_head).split()[1:]
+        self.assertEqual(parents[0], car2)
+        changelog = self.repos.git(self.repos.checkout, "show", f"{new_head}:CHANGELOG.md")
+        self.assertIn("- one", changelog)
+        self.assertIn("- two", changelog)
+        merged = [record for record in self.events(out, "merged") if record["number"] == 2][0]
+        self.assertEqual((merged["head"], merged["tested_head"]), (new_head, car2))
+        stamp = [args for args in self.called("comment-stamp") if args[0] == "2"][0]
+        self.assertEqual(stamp[stamp.index("--merged-at") + 1], new_head)
+        note = stamp[stamp.index("--note") + 1]
+        self.assertIn(f"Carried over: tested at {car2[:12]}", note)
+        self.assertIn("both sides in CHANGELOG.md", note)
+        self.assertIn(f"{new_head[:12]} holds the same own change", note)
+        # The carry-over check left out only the files whose both sides were kept.
+        carry = self.called("carry-over")[0]
+        self.assertEqual(carry[:2], [car2, new_head])
+        self.assertEqual(carry[carry.index("--ignore") + 1], "CHANGELOG.md")
+        # The temporary worktree and its branch are gone.
+        self.assertEqual(len(self.repos.git(self.repos.checkout, "worktree", "list").splitlines()), 1)
+        self.assertEqual(self.repos.git(self.repos.checkout, "branch", "--list", "merge-train-sync-2"), "")
+
+    def test_a_code_conflict_leaves_the_car_out_as_before(self):
+        self.car1_files["app.py"] = "x = 'one'\n"
+        self.car2_files["app.py"] = "x = 'two'\n"
+        code, out, _ = self.run_cars()
+        self.assertEqual(code, 1)
+        refused = self.events(out, "car-sync-refused")[0]
+        self.assertEqual(refused["files"], ["app.py"])
+        self.assertEqual(self.called("pr-sync"), [])
+        self.assertEqual(self.called("pr-push-fixes"), [])
+        self.assertEqual([r["number"] for r in self.events(out, "not-merged")], [2])
+
+    def test_a_branch_the_flow_may_not_push_to_is_left_out(self):
+        self.push_refusal = "the contributor did not allow edits by maintainers"
+        code, out, _ = self.run_cars()
+        self.assertEqual(code, 1)
+        self.assertIn("not pushed: the contributor did not allow edits", self.events(out, "car-sync-refused")[0]["reason"])
+        self.assertEqual(len([args for args in self.called("merge-at-commit") if args[0] == "2"]), 1)
+        self.assertEqual(self.events(out, "car-synced"), [])
+
+    def test_an_own_change_that_differs_after_the_sync_is_not_pushed(self):
+        self.carry_over_differs = True
+        code, out, _ = self.run_cars()
+        self.assertEqual(code, 1)
+        self.assertIn("its own change differs", self.events(out, "car-sync-refused")[0]["reason"])
+        self.assertEqual(self.called("pr-push-fixes"), [])
+
+    def test_a_refusal_made_before_asking_github_is_never_synced(self):
+        self.own_refusal = "its head moved: it is now 0123456789ab, not the reviewed one"
+        code, out, _ = self.run_cars()
+        self.assertEqual(code, 1)
+        self.assertEqual(self.events(out, "car-sync-refused"), [])
+        self.assertEqual(self.called("pr-sync"), [])
+        self.assertEqual(self.called("pr-push-fixes"), [])
+
+    def test_a_refusal_with_no_conflict_is_not_synced(self):
+        self.car1_files = {"one.py": "one\n"}   # car 1 leaves the changelog alone: no conflict
+        code, out, _ = self.run_cars()
+        self.assertEqual(code, 1)
+        self.assertIn("no conflict with origin/main", self.events(out, "car-sync-refused")[0]["reason"])
+        self.assertEqual(self.called("pr-sync"), [])
+
 if __name__ == "__main__":
     unittest.main()
