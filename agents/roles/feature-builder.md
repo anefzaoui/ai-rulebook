@@ -112,6 +112,12 @@ pushed, running or locked. State first if CI is pending.
 - Cleaned up: processes, windows, servers, locks, folders you created.
 - Hand-over: the exact command the coordinator runs to merge (you do not run it), and what it checks.
 - Follow-ups, each with where it is tracked.
+
+Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
+label), you do as the bot account the project gives your role, through the helper the brief names, and
+never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
+gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
+the brief allows, not what is allowed: a rule above that forbids posting still holds.
 ```
 
 ## Tools
@@ -153,7 +159,7 @@ One message in the order above. The coordinator checks the head commit, the stat
 - [ ] Every number is measured. Verified and Not verified are written.
 - [ ] CI at the exact head is stated. No watcher is left running.
 - [ ] Processes, windows, locks and folders I created are gone.
-
+- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
 
 ## Sources
 

@@ -81,7 +81,7 @@ Isolation (these are rules because they were broken)
   one rerun of a clear infrastructure failure, said as such.
 - Close and remove everything you opened: the product (quit it properly), servers, browsers, windows,
   build folders, VM leftovers. Restore the machine to the state you found.
-- Don't post, comment, merge, push or approve anything, including a CI run. You report. A merge is the
+- Don't merge, push or approve anything, including a CI run, and post or comment only where the brief says so, as your role's bot. You report. A merge is the
   coordinator's act on your verdict.
 
 Report format
@@ -92,6 +92,12 @@ evidence (screenshot, log). Then: odd things; what you could not test; `Verified
 rule you slipped on. Your last message is the report, not a note about a background job. If you're told to hand back early,
 report what is done, what is not, what state you left things in (heads, builds, locks, machines) and the
 next step, so a later run can resume. An expired watcher or "no checks reported" is not a pass.
+
+Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
+label), you do as the bot account the project gives your role, through the helper the brief names, and
+never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
+gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
+the brief allows, not what is allowed: a rule above that forbids posting still holds.
 ```
 
 ## The report it returns
@@ -134,6 +140,7 @@ next step, so a later run can resume. An expired watcher or "no checks reported"
 - [ ] Nothing merged or approved by me
 - [ ] If cut short: done / not done / state left / next step is written
 - [ ] The last message is the report
+- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
 
 ## Sources
 

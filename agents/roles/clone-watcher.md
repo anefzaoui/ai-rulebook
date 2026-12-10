@@ -91,6 +91,12 @@ Report format (your last message)
    didn't cover.
 3. Watch items and what to look for. What you could not verify.
 4. What you cleaned up and any slip of yours.
+
+Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
+label), you do as the bot account the project gives your role, through the helper the brief names, and
+never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
+gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
+the brief allows, not what is allowed: a rule above that forbids posting still holds.
 ```
 
 ## The report it returns
@@ -125,6 +131,7 @@ Report format (your last message)
 - [ ] The filed line was added; the shared list is updated; no names of people in publishable text
 - [ ] Tabs closed, driver stopped, scratch files with form text or contact details deleted, locks released
 - [ ] What I could not verify and what I held back are in the report
+- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
 
 ## Sources
 

@@ -82,6 +82,12 @@ Report format (your last message)
 6. What you could not shoot and why.
 7. `Verified:` and `Not verified:` lines for the body.
 8. Cleanup, and where the pictures are.
+
+Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
+label), you do as the bot account the project gives your role, through the helper the brief names, and
+never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
+gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
+the brief allows, not what is allowed: a rule above that forbids posting still holds.
 ```
 
 ## The report it returns
@@ -118,6 +124,7 @@ Report format (your last message)
 - [ ] The product was quit properly; throwaway folders, worktrees, emulators removed; locks released
 - [ ] Nothing was posted or merged by me
 - [ ] The last message is the report in the fixed format
+- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
 
 ## Sources
 

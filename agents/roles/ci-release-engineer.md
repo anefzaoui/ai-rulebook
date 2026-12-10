@@ -99,6 +99,12 @@ Report format (your last message)
 5. Open risks and decisions the owner must make, with numbers.
 6. `Verified:` and `Not verified:` (what only the real release can show).
 7. Cleanup: worktrees, caches, branches you created and deleted, locks.
+
+Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
+label), you do as the bot account the project gives your role, through the helper the brief names, and
+never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
+gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
+the brief allows, not what is allowed: a rule above that forbids posting still holds.
 ```
 
 ## Tools
@@ -153,6 +159,7 @@ From the [toolbox](../../toolbox/README.md):
 - [ ] "No checks" or an expired watcher is not counted as passing; pending runs are listed
 - [ ] Public text is neutral about security; the roadmap line and attribution lines are in
 - [ ] Verified and Not verified are honest; cleanup done; the last message is the report
+- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
 
 ## Sources
 

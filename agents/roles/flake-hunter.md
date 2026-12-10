@@ -104,6 +104,12 @@ or locked. State first if CI is pending.
 - CI at this head commit, job by job. Verified: <how>. Not verified: <what, and why>.
 - Cleaned up: processes, servers, locks, folders. Hand-over: the exact merge command for the
   coordinator (you do not run it). Left open: follow-ups with where tracked.
+
+Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
+label), you do as the bot account the project gives your role, through the helper the brief names, and
+never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
+gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
+the brief allows, not what is allowed: a rule above that forbids posting still holds.
 ```
 
 ## Tools
@@ -147,6 +153,7 @@ One message with the table, the cause, and the guarantee per test. The coordinat
 - [ ] CI is green at the head on every system, with at most one infrastructure rerun, stated.
 - [ ] No fixed port, shared folder or global state is left.
 - [ ] No watcher, process, lock or folder I created is left; I did not merge; the report is one message in the given format.
+- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
 
 ## Sources
 

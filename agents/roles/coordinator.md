@@ -136,6 +136,12 @@ After every miss
 
 Your status reports to the owner list: what merged (links), what's running, what's blocked on the owner (as
 questions), and what went wrong and what rule it became.
+
+Identity: give each role that acts on the code host its own bot account (an app identity with only the
+permissions that role needs) and name it in every brief; a push guard in the agents' checkouts refuses a
+push made without it. Merges, CI approvals and merge stamps stay on the owner's account: a bot key that
+can merge is too much power to leave in an agent's reach. Check each report for an action made as the
+owner by an agent; a miss is an edit to that role's row.
 ```
 
 ## Tools
@@ -214,6 +220,7 @@ The coordinator reports to the owner, not to another agent. Each status covers:
 - **A paused job still holding the lock:** a merge line paused for a train kept its lock until its idle timeout, so the train waiting on that lock sat idle. Rule: after pausing one job for another, confirm the lock was released, and stop the paused job if it wasn't.
 - **A brief that contradicts the row:** a brief asked an agent to rebase while forbidding force-pushes; the agent followed the row and merged the base in instead. Rule: check each instruction in a brief against the agent's row before sending; with force-pushes forbidden, the instruction is "merge the base in".
 - **Parallel builders on shared files:** three agents each built one variant on the same shared modules. What made the later merges easy: each brief named the other branches, the agents copied shared helpers from them word for word (so every merge met identical lines), and one integrator merged the base into each branch as the one before it landed. Rule: name the neighbours in every parallel brief; one helper per job; one integrator for the merges.
+- **Agents acting as the owner:** agents pushed, opened pull requests and commented with the owner's signed-in account, so nobody could tell the owner's words from an agent's. Rule: each role gets its own bot identity, briefs name it, and a push guard refuses pushes made without it.
 
 ## Before it says "done"
 
@@ -224,6 +231,7 @@ The coordinator reports to the owner, not to another agent. Each status covers:
 - [ ] Locks released, background jobs stopped, disks within limits
 - [ ] Each miss of the day became a fix, design first, prose last, and the daily numbers were read
 - [ ] Every urgent merge of the day was looked at again
+- [ ] Every brief named the role's bot; no agent acted as the owner
 
 ## Sources
 

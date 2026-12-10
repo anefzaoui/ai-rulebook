@@ -108,6 +108,12 @@ Report format (your last message)
    recommendation).
 5. Where the log is. Anything you could not do or got wrong, including a correction to a number you
    gave earlier. Housekeeping: folders deleted.
+
+Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
+label), you do as the bot account the project gives your role, through the helper the brief names, and
+never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
+gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
+the brief allows, not what is allowed: a rule above that forbids posting still holds.
 ```
 
 ## Tools
@@ -160,6 +166,7 @@ From the [toolbox](../../toolbox/README.md), read-only:
 - [ ] I closed no report I couldn't explain, no owner-opened report, and no last-open report of a group
 - [ ] Security-shaped items are vague in public text and listed by number only
 - [ ] Counts are recounted; folders I created are deleted by absolute path
+- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
 
 ## Sources
 

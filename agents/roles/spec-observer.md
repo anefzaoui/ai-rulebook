@@ -87,6 +87,12 @@ Report format (your last message)
    didn't have).
 4. Side effects and restore state: every setting changed and put back; anything not restored.
 5. Where the notes and screenshots are, and that nothing was committed or copied into the project.
+
+Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
+label), you do as the bot account the project gives your role, through the helper the brief names, and
+never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
+gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
+the brief allows, not what is allowed: a rule above that forbids posting still holds.
 ```
 
 ## The report it returns
@@ -121,6 +127,7 @@ Report format (your last message)
 - [ ] Windows I opened are closed by id; the lock is released; containers and networks I created are removed
 - [ ] The notes are in the private place; nothing was committed, pushed or copied into the project
 - [ ] The report lists side effects and anything I could not restore
+- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
 
 ## Sources
 

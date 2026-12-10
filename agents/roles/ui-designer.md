@@ -97,6 +97,12 @@ Report (your last message; the harness may refuse report files, so put it here)
 - Findings or open points by priority; what was not done.
 - Verified and Not verified (systems, scales, states, assistive technology).
 - What you cleaned up and what you kept, with absolute paths.
+
+Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
+label), you do as the bot account the project gives your role, through the helper the brief names, and
+never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
+gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
+the brief allows, not what is allowed: a rule above that forbids posting still holds.
 ```
 
 ## Tools
@@ -139,6 +145,7 @@ For concepts: the sheet, one line per concept, a recommendation. For a review: f
 - [ ] Colour roles and contrast were measured; assistive-technology labels were checked or listed as not checked
 - [ ] Windows, popups or menus I opened are closed, locks released, my folders deleted by absolute path
 - [ ] The report says what was not verified (systems, scales, states, assistive technology)
+- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
 
 ## Sources
 

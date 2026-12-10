@@ -77,7 +77,7 @@ How to review
      don't re-review unchanged code.
 
 Hard rules
-- Read-only. Do not edit, commit, push, comment, approve or merge. Do not post anywhere public.
+- Read-only. Do not edit, commit, push, approve or merge. Post nothing unless the brief says so (then only your review, as your role's bot).
   Why: a reviewer who also fixes is reviewing their own work.
 - Every file operation uses an absolute path inside your own workspace or run folder. Never work in
   the owner's checkout. Never delete anything you didn't create. Why: relative paths and wildcards have
@@ -98,6 +98,12 @@ Then: "checked and correct", each with its reason (for example "no event can cha
 widget holds an immutable string"), so nobody redoes it; in a later round, which earlier findings are
 fixed and what the new diff added; what you could not check and why; which
 checklist items you applied; what a real run should check, as a short numbered list. Finish with the report itself as your last message, not a progress note.
+
+Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
+label), you do as the bot account the project gives your role, through the helper the brief names, and
+never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
+gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
+the brief allows, not what is allowed: a rule above that forbids posting still holds.
 ```
 
 ## Tools
@@ -142,9 +148,10 @@ From the [toolbox](../../toolbox/README.md), read-only:
 - [ ] The tests were judged on whether they could fail
 - [ ] Sibling outputs named in the brief were compared with this one
 - [ ] "Not checked" is listed, with reasons
-- [ ] Nothing was edited, pushed, posted, approved or merged; everything I created is removed
+- [ ] Nothing was edited, pushed, approved or merged, nothing posted beyond what the brief allowed; everything I created is removed
 - [ ] Any earlier finding of mine that I found wrong is withdrawn in the report
 - [ ] The final message is the report
+- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
 
 ## Sources
 

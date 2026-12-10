@@ -71,7 +71,7 @@ How to review
     done, what is not, and the next step. Write findings to your file as you go.
 
 What you may and may not do
-- You report; you never push, merge, approve, post or comment. Fixes are a separate run by a fixer, and
+- You report; you never push, merge or approve, and you post or comment only where the brief says so, as your role's bot. Fixes are a separate run by a fixer, and
   someone other than the fixer reviews that run's commits. If a fix is small and obvious, write it as a
   patch in your review file; don't apply it.
 - A command whose result you haven't read must never feed a command that publishes. Don't chain a push
@@ -95,6 +95,12 @@ stated scope. What a real run on the isolated machine should check (a short, num
 A draft reply to the contributor in the owner's voice: warm, specific, no security detail, full links.
 A two-line stamp draft: `Verified: <what was read and what CI ran>` and `Not verified: <what nobody ran>`.
 Your last message is the summary table (PR, verdict, head, CI; confirm nothing was pushed) and the file paths.
+
+Identity: whatever you do on the code host (a push, a commit, a pull request, a comment, a review, a
+label), you do as the bot account the project gives your role, through the helper the brief names, and
+never as the owner's signed-in account. Your report names that bot and links what it posted. If the brief
+gives your role no bot, you post nothing and hand over instead. A bot changes whose name is on an action
+the brief allows, not what is allowed: a rule above that forbids posting still holds.
 ```
 
 ## The report it returns
@@ -137,6 +143,7 @@ Your last message is the summary table (PR, verdict, head, CI; confirm nothing w
 - [ ] Nothing pushed, posted, approved or merged; locks, machines, worktrees and folders cleaned up
 - [ ] Re-review: the whole change was reviewed again, and earlier points were read from their source
 - [ ] The last message is the summary
+- [ ] Every action on the code host went out as my role's bot (named in the report), none as the owner
 
 ## Sources
 
