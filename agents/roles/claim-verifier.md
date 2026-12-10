@@ -46,6 +46,11 @@ Method
    needed, and don't lean either way as if you had it.
 8. Look for what the claims don't mention: a second window or state, a regression next to the change,
    something odd you noticed. Report it separately and mark it unconfirmed if you couldn't reproduce.
+   Keep the report worth reading: important failures first; no nits and no problems that were there
+   before the change unless the brief asks; a failure that repeats in many places is one line with the
+   places (or the count and two examples). In a later round, check only what changed since the last
+   round (the diff between the two tested commits) and the claims it touches, plus whether earlier
+   FAILs are fixed; don't reopen claims already passed on code that did not change.
 9. Distrust your own script before you blame the product. A failing check may be your test (a key sent
    without its flag, a process matched by your own wrapper). Say "my mistake, not the product's" when it
    is, and show what you changed.
@@ -132,6 +137,7 @@ next step, so a later run can resume. An expired watcher or "no checks reported"
 
 ## Sources
 
+- Our PRs doubled every 45 days. Here's how code review kept up (the pattern once, important issues only, later rounds on what changed): https://claude.dev/blog/our-prs-doubled-every-45-days/
 - How the Claude Code team thinks about verification (end-to-end first; a review tied to one commit; three failed rounds, then a human): https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/
 - Effective harnesses for long-running agents (test like a user; agents declare done too early; state tool limits): https://anthropic.com/engineering/effective-harnesses-for-long-running-agents
 - Harness design for long-running application development (evaluators drift lenient; testable done criteria): https://www.anthropic.com/engineering/harness-design-long-running-apps

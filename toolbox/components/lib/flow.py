@@ -72,11 +72,15 @@ def recipe(name, args, settings=None, shell="sh"):
     if settings:
         env = dict(os.environ)
         env.update({key: str(value) for key, value in settings.items() if value is not None})
-    argv = [shell, os.path.join(RECIPES, name + ".sh")] + [str(arg) for arg in args]
+    found = common.posix_shell(shell)
+    if found is None:
+        raise common.ToolError(f"'{shell}' was not found: recipes need a POSIX shell (on PATH, Git for Windows' "
+                               "sh.exe next to git or in C:/Program Files/Git, or pass --shell PATH / \"shell\")")
+    argv = [found, os.path.join(RECIPES, name + ".sh")] + [str(arg) for arg in args]
     try:
         return run_to_stderr(argv, env=env)
     except FileNotFoundError:
-        raise common.ToolError(f"'{shell}' was not found: recipes need a POSIX shell (pass --shell PATH)")
+        raise common.ToolError(f"'{found}' could not be started: recipes need a POSIX shell (pass --shell PATH)")
 
 
 def run_to_stderr(argv, cwd=None, env=None):

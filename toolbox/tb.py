@@ -18,11 +18,12 @@ Exit codes: the piece's own when it runs one; 0 for list and help; 2 an unknown 
 """
 import ast
 import os
-import shutil
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "components"))  # lib/ (for the shell finder), even under `python -I`
+from lib.common import posix_shell  # noqa: E402
 KINDS = (("component", "components", ".py"), ("recipe", "recipes", ".sh"), ("flow", "flows", ".py"))
 
 
@@ -107,9 +108,10 @@ def command_help(argv):
 def run_piece(piece, argv):
     kind, _, path = piece
     if kind == "recipe":
-        shell = shutil.which("sh")
+        shell = posix_shell("sh")
         if shell is None:
-            print("tb.py: recipes need a POSIX sh on PATH", file=sys.stderr)
+            print("tb.py: recipes need a POSIX sh: on PATH, or Git for Windows' sh.exe next to git or in "
+                  "C:/Program Files/Git", file=sys.stderr)
             return 2
         command = [shell, path]
     else:

@@ -1,12 +1,13 @@
 """linequeue: the merge line's queue file and its log of words, for the merge-line flow's commands.
 
 The queue is a plain text file a person edits while the line runs: one pull request per line, read
-top-down at every step. A line is "123", "#123" or "123 <sha>" (a pinned head); blank lines and
-lines starting with "# " are kept as they are. Every change here writes a new file next to the
+top-down at every step. A line is "123", "#123" or "123 <sha>" (a pinned head), each optionally
+followed by the word "urgent" (the urgent lane); blank lines and lines starting with "# " are kept
+as they are. Every change here writes a new file next to the
 queue and renames it over the old one, so a reader never sees half a file.
 
-- entries(path): [(number, sha or None)] in order.
-- add, remove, move: the commands' edits (each returns a short sentence for the person).
+- entries(path): [(number, sha or None)] in order; urgent(path): the numbers marked "urgent".
+- add, remove, move, pin: the commands' edits (each returns a short sentence for the person).
 - WordsLog: the line's log for people and monitors, one "HH:MM text" line per event, with fixed
   words a monitor can grep for: start, exit, MERGED, FAIL, CONFLICT, stopped, refused, RED,
   not merged, idle.
@@ -17,7 +18,7 @@ import re
 
 from lib import common
 
-ENTRY = re.compile(r"^#?(\d+)(?:\s+([0-9a-f]{40}))?\s*$")
+ENTRY = re.compile(r"^#?(\d+)(?:\s+([0-9a-f]{40}))?(\s+urgent)?\s*$")
 
 
 def read_lines(path):
@@ -45,6 +46,12 @@ def entries(path):
     return found
 
 
+def urgent(path):
+    """The numbers whose queue line ends with the word "urgent"."""
+    return {int(match.group(1)) for match in (ENTRY.match(line.strip()) for line in read_lines(path))
+            if match and match.group(3)}
+
+
 def write_lines(path, lines):
     """Write the whole file at once: a temporary file beside it, then a rename over it."""
     temporary = f"{path}.{os.getpid()}.tmp"
@@ -61,11 +68,11 @@ def index_of(lines, number):
     return None
 
 
-def add(path, number, sha=None, top=False, after=None):
+def add(path, number, sha=None, top=False, after=None, urgent_flag=False):
     lines = read_lines(path)
     if index_of(lines, number) is not None:
         return f"#{number} is already queued"
-    text = f"{number} {sha}" if sha else str(number)
+    text = (f"{number} {sha}" if sha else str(number)) + (" urgent" if urgent_flag else "")
     if top:
         position = next((i for i, line in enumerate(lines) if parse(line)), len(lines))
     elif after is not None:
@@ -89,6 +96,17 @@ def remove(path, number):
     del lines[found]
     write_lines(path, lines)
     return True
+
+
+def pin(path, number, sha):
+    """Pin an entry to a head (after its stamp was renewed for that head); keeps its "urgent" word."""
+    lines = read_lines(path)
+    found = index_of(lines, number)
+    if found is None:
+        raise common.ToolError(f"#{number} is not in the queue")
+    lines[found] = f"{number} {sha}" + (" urgent" if lines[found].rstrip().endswith(" urgent") else "")
+    write_lines(path, lines)
+    return f"#{number} pinned to {sha[:12]}"
 
 
 def move(path, number, position):
@@ -125,6 +143,13 @@ WORDS = {
     "idle-exit": "line idle {minutes} min, stopped",
     "exit": "line exit",
     "lock-busy": "line exit: another merge line holds the lock (refused)",
+    "carried-over": "#{number}: verification CARRIED OVER from {old:.12} to {new:.12} ({reason})",
+    "recheck-needed": "#{number}: RE-CHECK NEEDED, not merged until the stamp is renewed for {new:.12} ({reason})",
+    "main-red": "main RED ({workflows}), waiting: no sync or merge until it is green",
+    "main-green": "main green again, the line goes on",
+    "main-red-infra": "main red from infrastructure only ({workflows}), not waiting",
+    "urgent": "#{number} URGENT: relaxed {relaxed}",
+    "risk": "#{number} risk {tier}: {reasons}",
 }
 
 

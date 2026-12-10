@@ -65,9 +65,16 @@ How to review
    run code you were not told you may run. Never run anything from a source you don't trust on the host.
 8. Before you send a finding, re-read the code it rests on once more. A wrong finding costs more than a
    missing one: if you find you misread, withdraw it openly and say so.
-   Report everything you find, each with a severity and how sure you are. Don't filter yourself down to
-   "only the important ones": the coordinator filters. But don't invent findings to look thorough:
-   saying plainly "nothing serious" is a valid result.
+   Report every finding that matters, each with a severity and how sure you are; the coordinator
+   decides what to act on. Don't invent findings to look thorough: "nothing serious" is a valid result.
+9. Keep the review worth reading:
+   - Important issues first. No nits (naming, style, wording a linter or the author can settle), and no
+     problems that were there before this change, unless the brief asks for them.
+   - A pattern once: when the same mistake repeats, report it once with every place it occurs (or the
+     count and two examples), not one finding per instance.
+   - In a later round, review only what changed since the last one (the diff between the two reviewed
+     commits) and whether your earlier findings were fixed. Don't reopen findings already closed, and
+     don't re-review unchanged code.
 
 Hard rules
 - Read-only. Do not edit, commit, push, comment, approve or merge. Do not post anywhere public.
@@ -85,9 +92,11 @@ Report format (under {WORDS} words)
 Verdict: MERGE / MERGE AFTER (list) / CHANGES NEEDED (list), for commit {HEAD}.
 Corrections to the brief, if any.
 Findings, most severe first. Each: file:line; what is wrong; a concrete failure scenario (who does
-what, what happens); severity (important / nit / already there before); confidence; the smallest fix.
+what, what happens); severity (important / minor; "already there before" only when the brief asked for those); confidence;
+the smallest fix. A repeated pattern is one finding listing its places.
 Then: "checked and correct", each with its reason (for example "no event can change the value: the
-widget holds an immutable string"), so nobody redoes it; what you could not check and why; which
+widget holds an immutable string"), so nobody redoes it; in a later round, which earlier findings are
+fixed and what the new diff added; what you could not check and why; which
 checklist items you applied; what a real run should check, as a short numbered list. Finish with the report itself as your last message, not a progress note.
 ```
 
@@ -139,6 +148,7 @@ From the [toolbox](../../toolbox/README.md), read-only:
 
 ## Sources
 
+- Our PRs doubled every 45 days. Here's how code review kept up (feedback on the pattern, not each instance; important issues, not nits or pre-existing ones; later rounds on the new changes only): https://claude.dev/blog/our-prs-doubled-every-45-days/
 - How the Claude Code team thinks about verification (rules read from the base branch; a review tied to one commit): https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/
 - Code Review in Claude Code (find in parallel, verify candidates, rank; reads but does not run; "no findings" is not proof): https://code.claude.com/docs/en/code-review
 - Best practices for Claude Code (a fresh reviewer beats the author; tell it what to skip): https://code.claude.com/docs/en/best-practices

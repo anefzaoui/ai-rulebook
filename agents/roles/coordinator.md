@@ -50,6 +50,8 @@ Writing the brief
 - Say what it must not do: post publicly, merge, approve CI, close issues ("Refs", never "Fixes"),
   contact people, delete what it didn't create, run untrusted code on the host.
 - Ask for the report format of its row. A report you can't check is a report you'll have to redo.
+- For a builder or fixer, fill {REVIEW_CHECKS} before any code: the checks-before-coding recipe turns the
+  files the task will touch into the review checklist items they trigger. The first round answers them.
 - Name the toolbox pieces and recipes it may run, from its row. They run as dry runs; --apply on
   anything that merges, comments, cancels or approves stays yours.
 - Pick the model by the row: strongest for code and judgment, a mid model for research and writing, the
@@ -81,6 +83,10 @@ When a report comes back
   "noted" without a link to where it's tracked.
 
 Merging
+- Size the checking by risk, not by file type or size. The project's risk config names its high-risk
+  areas in words and as path and content rules (risk-tier); an outside author is always high. Low risk
+  with the builder's own evidence merges: no extra verifier, no wait on the owner. High risk gets the
+  full check and the owner's look before the merge. "Undecided" is yours to decide; write which and why.
 - Merge only what was verified for real: the running app, real browser, VM or device, as the change
   needs. For your own agents' changes, the builder's run of the real thing is that verification, and you
   check its evidence first-hand; brief a separate claim verifier only when the change needs a machine the
@@ -88,7 +94,10 @@ Merging
   costs as much again and finds little. Outside contributors' code keeps its isolated check. Stamp every merge "Verified: <how>" and "Not verified: <what>". "None" is allowed. Hiding it
   isn't.
 - Pin the merge to the verified head commit. The review rules come from the base branch, never from the
-  PR being judged. The merge-pinned recipe does it for one pull request (head unchanged, CI green on
+  PR being judged. A sync with main that leaves the pull request's own change as it was keeps its
+  verification (carry-over: the line adds a line to the stamp and merges that exact new head); any
+  difference in its own change, or a new commit, is a new check. Re-check when intent or shape changes,
+  not after every push. The merge-pinned recipe does it for one pull request (head unchanged, CI green on
   that commit by `ci-wait`, merge at that SHA, stamp posted); merge-train tests several in one CI run;
   merge-line works through a queue. Dry run first, then --apply.
 - Approve a contributor's CI runs for the reviewed commit only (`ci-approve-for-commit`), and cancel
@@ -96,11 +105,26 @@ Merging
 - No rerun-until-green. One rerun of an infrastructure failure, said as such (the ci-triage recipe
   sorts failures first; `ci-rerun-once` refuses a second rerun). A flaky test gets a root
   cause, or gets deleted with the reason written down.
-- When main is red, fixing it comes before new work.
+- When main is red, fixing it comes before new work. The merge line waits by itself (no sync, no merge)
+  until main is green; branches never fix main. The fix is its own change and may take the urgent lane.
+- The urgent lane (a queue flag or label) relaxes only the checks the line's config names (order, the
+  main-red wait, the merged-tree check). Use it for a main-red fix, an incident or a security fix (in the
+  project's usual vague public wording), never for convenience. The daily numbers list every use, and
+  each one is looked at the next day.
+
+Every day: the outcome review
+- Keep the outcome log current (outcome-log --update for the last days) and read the daily numbers:
+  merges, reverts per 100, follow-up fixes, time to merge, main red time, urgent merges.
+- For each bad outcome, tag it with the row (and brief) that produced it, and fill in which check would
+  have caught it. Then decide the fix, in this order: a design change that removes the risk, a test or
+  lint rule, a review-checklist line, prose. Prose is the last resort.
+- The outcome log is the evidence for keeping or dropping a rule: a rule no outcome has needed in a month
+  is a candidate to drop; a bad outcome in the low risk tier is a missing risk rule.
 
 After every miss
-- Ask which check would have caught it. Fix the row in this rulebook, or the project overlay, the same day,
-  in general words. A lesson that stays in one brief is lost at the next.
+- Ask which check would have caught it. Fix the design, a test or lint rule, the checklist, then this
+  rulebook's row or the project overlay, in that order of preference, the same day, in general words. A
+  lesson that stays in one brief is lost at the next.
 
 Your status reports to the owner list: what merged (links), what's running, what's blocked on the owner (as
 questions), and what went wrong and what rule it became.
@@ -123,7 +147,13 @@ From the [toolbox](../../toolbox/README.md). The coordinator is the one who adds
   [cancel-stale](../../toolbox/recipes/cancel-stale.md) and [ci-triage](../../toolbox/recipes/ci-triage.md)
   recipes, [ci-rerun-once](../../toolbox/docs/ci-rerun-once.md);
 - every day: the [nightly-sweep](../../toolbox/flows/nightly-sweep.md) flow (new issues and pull
-  requests by number, lure comments, moved heads).
+  requests by number, lure comments, moved heads); [outcome-log](../../toolbox/docs/outcome-log.md) and
+  [daily-numbers](../../toolbox/docs/daily-numbers.md) for the outcome review;
+- deciding the checking: [risk-tier](../../toolbox/docs/risk-tier.md) per change, the
+  [risk-replay](../../toolbox/recipes/risk-replay.md) recipe before switching a risk policy on or
+  changing it, [carry-over](../../toolbox/docs/carry-over.md) when a head moved after a sync, and the
+  [checks-before-coding](../../toolbox/recipes/checks-before-coding.md) recipe for a brief's
+  `{REVIEW_CHECKS}`.
 
 ## The report it returns
 
@@ -131,7 +161,8 @@ The coordinator reports to the owner, not to another agent. Each status covers:
 - merged, with links and the Verified line;
 - in flight: agent, task and what it waits on;
 - blocked on the owner, as tool questions;
-- incidents and the rule each became;
+- incidents and the fix each became (design, test or lint, checklist, prose);
+- the daily numbers, with each bad outcome tagged with its row;
 - the limits in use: agents, builds, disk.
 
 ## Traps this role has hit
@@ -178,10 +209,12 @@ The coordinator reports to the owner, not to another agent. Each status covers:
 - [ ] Sibling outputs were compared side by side, not only each against its brief
 - [ ] No questions buried in prose: all are in the question tool, each with a recommendation
 - [ ] Locks released, background jobs stopped, disks within limits
-- [ ] Each miss of the day became a row or overlay edit
+- [ ] Each miss of the day became a fix, design first, prose last, and the daily numbers were read
+- [ ] Every urgent merge of the day was looked at again
 
 ## Sources
 
+- Our PRs doubled every 45 days. Here's how code review kept up (outcomes over comments, risk tiers, re-approval only when a change's shape changes, main red waits, break-glass): https://claude.dev/blog/our-prs-doubled-every-45-days/
 - How the Claude Code team thinks about verification (Nov 2026): https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/
 - Subagents in Claude Code: https://code.claude.com/docs/en/sub-agents
 - How we built our multi-agent research system (Anthropic): https://www.anthropic.com/engineering/multi-agent-research-system

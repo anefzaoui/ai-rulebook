@@ -83,6 +83,7 @@ class ConfigLine(unittest.TestCase):
         self.pulls = {}
         self.merged = []
         self.sync = {"when": "needed", "sync_in": "worktree"}
+        self.main_red, self.main_checks = [], []
         cwd = os.getcwd()
         os.chdir(self.repos.checkout)
         self.addCleanup(os.chdir, cwd)
@@ -126,6 +127,9 @@ class ConfigLine(unittest.TestCase):
             return 0, json.dumps({"verdict": "green"}) + NL
         if name == "pr-push-fixes":
             raise AssertionError("nothing is pushed in these tests")
+        if name == "ci-first-red":
+            self.main_checks.append(list(args))
+            return (1 if self.main_red else 0), "".join(json.dumps(record) + NL for record in self.main_red)
         return REAL_RUN_PIECE(name, args, stdin_text)
 
     def fake_recipe(self, name, args, settings=None, shell="sh"):
@@ -262,6 +266,94 @@ class ConfigLine(unittest.TestCase):
         events = self.run_line(config)
         self.assertEqual([event["event"] for event in events], ["stopped"])
         self.assertFalse(os.path.exists(config["stop"]))
+
+
+    # Carry-over, main red and the urgent lane.
+
+    def stamp_text(self, number):
+        return open(os.path.join(self.run_folder, "stamps", f"{number}.md"), encoding="utf-8").read()
+
+    def pin_queue(self, *entries):
+        with open(self.queue, "w", encoding="utf-8") as handle:
+            handle.write("".join(" ".join(str(part) for part in entry) + NL for entry in entries))
+        for entry in entries:
+            with open(os.path.join(self.run_folder, "stamps", f"{entry[0]}.md"), "w", encoding="utf-8") as handle:
+                handle.write("Verified: tests" + NL)
+
+    def test_a_head_synced_after_the_stamp_carries_over_and_merges_that_exact_head(self):
+        old = self.topic(11, {"app.py": "x = 11" + NL})
+        main = self.main_moves({"data.txt": "g" + NL})
+        self.repos.git(self.repos.checkout, "checkout", "--quiet", "topic11")
+        self.repos.git(self.repos.checkout, "merge", "--quiet", "--no-edit", main)
+        new = self.repos.git(self.repos.checkout, "rev-parse", "HEAD")
+        self.repos.git(self.repos.checkout, "checkout", "--quiet", "--detach")
+        self.repos.publish_pull(11, new)
+        self.pulls[11]["head"] = new
+        self.pin_queue((11, old))
+        events = self.run_line(self.config(carry_over={"on": True}))
+        self.assertEqual(self.merged, [(11, new)])
+        self.assertTrue(any(event["event"] == "carried-over" for event in events))
+        self.assertIn(f"Carried over: verified at {old[:12]}; {new[:12]} holds the same own change", self.stamp_text(11))
+        self.assertIn("CARRIED OVER", open(self.log_path, encoding="utf-8").read())
+
+    def test_a_head_with_a_new_change_waits_for_a_new_stamp_then_pin_releases_it(self):
+        old = self.topic(12, {"app.py": "x = 12" + NL})
+        new = self.repos.commit({"data.txt": "more" + NL}, "more", branch="topic12")
+        self.repos.git(self.repos.checkout, "checkout", "--quiet", "--detach")
+        self.repos.publish_pull(12, new)
+        self.pulls[12]["head"] = new
+        self.pin_queue((12, old))
+        config = self.config(carry_over={"on": True})
+        events = self.run_line(config)
+        self.assertEqual(self.merged, [])
+        self.assertEqual([event["event"] for event in events if event.get("number") == 12], ["recheck-needed"])
+        self.assertEqual(linequeue.entries(self.queue), [(12, old)])
+        self.assertIn("RE-CHECK NEEDED", open(self.log_path, encoding="utf-8").read())
+        with mock.patch.object(sys, "argv", ["merge-line.py", "--config", config["path"], "pin", "12", new]), \
+                mock.patch("sys.stdout"):
+            line.main()
+        self.run_line(config)
+        self.assertEqual(self.merged, [(12, new)])
+
+    def test_main_red_holds_every_entry_but_an_urgent_one_allowed_through(self):
+        self.topic(13, {"app.py": "x = 13" + NL})
+        self.topic(14, {"data.txt": "h" + NL})
+        self.pin_queue((13,), (14, "urgent"))
+        self.main_red = [{"workflow": "CI", "state": "red", "latest": {"id": 77}, "first_red": {"sha": "f" * 40},
+                          "pull_request": {"number": 10}}]
+        config = self.config(main_red={"wait": True, "exclude_workflows": ["Nightly"]},
+                             urgent={"relax": ["main_red"]})
+        with mock.patch.object(flow, "triage_run", lambda run_id, repo_args=(): [{"infra": False}]):
+            events = self.run_line(config)
+        self.assertEqual(self.merged, [(14, self.pulls[14]["head"])])
+        self.assertEqual(linequeue.entries(self.queue), [(13, None)])
+        self.assertIn(["--exclude-workflow", "Nightly"], [args[-2:] for args in self.main_checks])
+        names = [event["event"] for event in events]
+        self.assertEqual(names.count("main-red"), 1)
+        self.assertIn("urgent", names)
+        words = open(self.log_path, encoding="utf-8").read()
+        self.assertIn("main RED (CI), waiting", words)
+        self.assertIn("#14 URGENT: relaxed main_red", words)
+
+    def test_main_red_from_infrastructure_only_does_not_wait(self):
+        self.topic(15, {"app.py": "x = 15" + NL})
+        self.pin_queue((15,))
+        self.main_red = [{"workflow": "CI", "state": "red", "latest": {"id": 78}}]
+        with mock.patch.object(flow, "triage_run", lambda run_id, repo_args=(): [{"infra": True}]):
+            events = self.run_line(self.config(main_red={"wait": True}))
+        self.assertEqual([number for number, _ in self.merged], [15])
+        self.assertIn("main-red-infra", [event["event"] for event in events])
+
+    def test_urgent_goes_first_when_order_is_relaxed(self):
+        self.topic(16, {"app.py": "x = 16" + NL})
+        self.topic(17, {"data.txt": "i" + NL})
+        self.pin_queue((16,), (17, "urgent"))
+        self.run_line(self.config(urgent={"relax": ["order"]}))
+        self.assertEqual([number for number, _ in self.merged], [17, 16])
+
+    def test_an_unknown_relaxed_check_is_refused(self):
+        with self.assertRaises(common.ToolError):
+            self.config(urgent={"relax": ["review"]})
 
 
 if __name__ == "__main__":

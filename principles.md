@@ -39,10 +39,13 @@ They hold for any kind of work, not only code: a website, a translation, a desig
     stay untouched unless they agreed for one check. Untrusted code runs only in CI or a VM.
 11. **A refusal is an answer.** When a tool or a permission system blocks an action, doing it another way
     is the same action. The block goes to the owner.
-12. **Every miss becomes a rule,** written in general words, the same day. It becomes a check on the
-    review list once the same kind of miss shows up in two changes and can be seen from a diff. Once a
-    month, drop rules and checks that no longer earn their place and merge duplicates: rules only grow
-    if left alone.
+12. **Every miss changes the system,** in general words, the same day, and in this order of
+    preference: a design change that removes the risk, then a test or lint rule, then a line on the
+    review checklist (once the same kind of miss shows up in two changes and can be seen from a diff),
+    and prose only as the last resort. Learn from what happened after merges (reverts, follow-up fixes,
+    bug reports, a red main branch), not from how many review comments a rule produced. Once a month,
+    drop rules and checks that the outcomes no longer justify and merge duplicates: rules only grow if
+    left alone.
 
 ## When you hand work to agents
 

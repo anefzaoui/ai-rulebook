@@ -23,6 +23,7 @@ python toolbox/components/ci-first-red.py [--branch NAME] [--workflow NAME ...] 
 |---|---|
 | `--branch NAME` | The branch (default `main`). |
 | `--workflow NAME` | Only this workflow; repeat for several. |
+| `--exclude-workflow NAME` | Leave this workflow out; repeat. For scheduled or probe workflows that do not gate merges. |
 | `--limit N` | How many finished runs to read, newest first (default 50, at most 100: one page). |
 | `--format` | `jsonl` (default) or `text`. |
 
@@ -72,4 +73,5 @@ found, `4` `gh` failed.
 - The pull request is the one GitHub links to the first red commit. With several commits pushed at
   once, the break may be in an earlier one of them.
 - A workflow that fails on a schedule (a nightly job) counts like any other. Pass `--workflow` to
-  judge only the ones that gate merges.
+  judge only the ones that gate merges, or `--exclude-workflow` to leave the others out (the
+  merge line's `main_red.exclude_workflows` does that).

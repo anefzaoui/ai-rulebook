@@ -4,7 +4,8 @@
 What it does
   For each pull request number, prints:
   {"number": 123, "state": "open", "draft": false, "head": "<full commit SHA>", "branch": "fix-x",
-   "head_repo": "someone/repo", "base": "main", "mergeable": true, "title": "...", "stacked_on": [120]}
+   "head_repo": "someone/repo", "base": "main", "mergeable": true, "title": "...", "stacked_on": [120],
+   "labels": ["urgent"], "author": "login", "author_association": "OWNER"}
   "state" is open, closed or merged. "mergeable" is true, false (conflicts) or null (GitHub has not
   computed it yet; ask again in a few seconds). "stacked_on" lists the pull requests its description
   says it is built on ("builds on #120", "stacked on #120"; see lib/stack.py), often empty.
@@ -41,7 +42,9 @@ def head_of(number, repo):
     return {"number": pull["number"], "state": state, "draft": pull.get("draft", False),
             "head": pull["head"]["sha"], "branch": pull["head"]["ref"], "head_repo": head_repo,
             "base": pull["base"]["ref"], "mergeable": pull.get("mergeable"), "title": pull["title"],
-            "stacked_on": stack.refs_in_body(pull.get("body"))}
+            "stacked_on": stack.refs_in_body(pull.get("body")),
+            "labels": [label.get("name") for label in pull.get("labels") or []],
+            "author": (pull.get("user") or {}).get("login"), "author_association": pull.get("author_association")}
 
 
 def numbers_from(args):
