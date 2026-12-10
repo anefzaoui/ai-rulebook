@@ -29,7 +29,16 @@ It reads what [ci-log-errors](ci-log-errors.md) prints, and adds `"infra": true|
 
 Built-in shapes: download cut off (`Premature EOF`, `unexpected EOF`, connection reset); network
 timeout; name resolution failure; rate limit (including `429`); server errors `500`, `502`, `503`,
-`504`; runner lost (lost communication, shutdown signal); disk full. Matching ignores case. An
+`504`, and curl's own `curl: (22) The requested URL returned error: 502` (`503`, `504`); a package
+mirror out of step (apt's `E: Unable to locate package NAME`, only when apt's `Reading package
+lists` came before it in the same step); a crash of the Dependabot updater (`Dependabot encountered
+an error performing the update`, not when the log names an error the project's own files cause,
+such as `dependency_file_not_resolvable`); runner lost (lost communication, shutdown signal); disk
+full. Matching ignores case.
+
+Never taken as infrastructure, on purpose: curl's `404`, `403` (or any other `4xx`) and `500` for a
+URL, which is a file the project itself names, missing or refused; an apt-style `E: Unable to locate
+package` from a script of the project's own, without apt reading its lists first. An
 error line's `"before"` lines (the step's last lines above a generic `exit code 1`) are matched too,
 and printed as `(above)` lines in the text format: a `curl: (56) Connection reset by peer` there is
 the cause, the exit code only its echo.
@@ -65,6 +74,9 @@ held no job at all; `2` bad command line; `4` the input was not JSON Lines.
 - It is a first sort, not a ruling. A test that fails because a server it depends on times out
   looks like infrastructure and may be a real bug in your retry logic. Read the lines before you
   rerun anything.
+- A package name the project misspelt looks exactly like a mirror out of step, and a Dependabot
+  crash whose error type is not among the lines kept looks like any crash. Both are rerun once at
+  most ([ci-rerun-once](ci-rerun-once.md)): a real cause fails again, and is then read as real.
 - It only sees the lines [ci-log-errors](ci-log-errors.md) kept. If the infrastructure message is
   not among them, add its shape there too with `--pattern`.
 - A run that failed as a whole, with no job and no log (a broken workflow file, a run GitHub refused

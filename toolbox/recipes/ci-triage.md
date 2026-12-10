@@ -29,7 +29,8 @@ ci-runs-for-commit SHA
    failed before any job started).
 4. [ci-log-errors](../docs/ci-log-errors.md): the error lines of each job's log, not the whole log.
 5. [ci-is-infra](../docs/ci-is-infra.md): `INFRA` when the lines match a known infrastructure shape
-   (a download cut off, a server error, a full disk, a lost runner), else `REAL?`.
+   (a download cut off, a server error, a full disk, a lost runner, a package mirror out of step,
+   a crashed Dependabot updater), else `REAL?`.
 
 ## Usage
 
