@@ -50,6 +50,8 @@ from lib import common  # noqa: E402
 # and the events of pull request runs: the same rules as outcome-log and daily-numbers (lib/cistreaks.py).
 from lib.cistreaks import NOT_DECISIVE, PULL_REQUEST_EVENTS  # noqa: E402,F401
 
+GITHUB_JOB_EVENTS = {"dynamic"}
+
 
 def run_brief(raw):
     return {"id": raw["id"], "sha": raw["head_sha"], "conclusion": raw.get("conclusion"),
@@ -63,6 +65,10 @@ def branch_runs(repo, branch, limit):
     by_workflow = {}
     for raw in raw_runs:
         if raw.get("event") in PULL_REQUEST_EVENTS or raw.get("head_branch") != branch:
+            continue
+        # GitHub's own jobs (Dependabot's update runs, event "dynamic") test nothing in the
+        # branch's code, and each one is named after its update, so no name can exclude them.
+        if raw.get("event") in GITHUB_JOB_EVENTS:
             continue
         by_workflow.setdefault(raw.get("name") or str(raw.get("workflow_id")), []).append(raw)
     for runs in by_workflow.values():
