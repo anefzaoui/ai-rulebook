@@ -1,0 +1,36 @@
+2026-12-10T02:52:55.6344796Z ##[group]Removing auth
+2026-12-10T02:52:55.6349038Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T02:52:55.6383659Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T02:52:55.6669605Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T02:52:55.6693955Z http.https://github.com/.extraheader
+2026-12-10T02:52:55.6701456Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-10T02:52:55.6735046Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T02:52:55.7013812Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T02:52:55.7048512Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T02:52:55.7322861Z ##[endgroup]
+2026-12-10T02:52:55.7660046Z ##[group]Run python3 -I tools/i18n/po.py check
+2026-12-10T02:52:55.7660529Z python3 -I tools/i18n/po.py check
+2026-12-10T02:52:55.7697195Z shell: /usr/bin/bash -e {0}
+2026-12-10T02:52:55.7697462Z env:
+2026-12-10T02:52:55.7697661Z   CARGO_TERM_COLOR: always
+2026-12-10T02:52:55.7697902Z   CARGO_INCREMENTAL: 0
+2026-12-10T02:52:55.7698117Z ##[endgroup]
+2026-12-10T02:53:03.0935536Z i18n/po/it.po: 1 entr(y/ies) differ from i18n/it.tsv
+2026-12-10T02:53:03.0936403Z i18n/po/ru.po: 9 entr(y/ies) differ from i18n/ru.tsv
+2026-12-10T02:53:03.0937089Z i18n/po/sv.po: 1 entr(y/ies) differ from i18n/sv.tsv
+2026-12-10T02:53:03.0937818Z i18n/po/vi.po: 9 entr(y/ies) differ from i18n/vi.tsv
+2026-12-10T02:53:03.0939115Z the PO files are made from the catalogs: run python tools/i18n/po.py export (or, for Weblate's edits, python tools/i18n/po.py import)
+2026-12-10T02:53:03.1123420Z ##[error]Process completed with exit code 1.
+2026-12-10T02:53:03.1277034Z Post job cleanup.
+2026-12-10T02:53:03.2119077Z [command]/usr/bin/git version
+2026-12-10T02:53:03.2157804Z git version 2.56.1
+2026-12-10T02:53:03.2196694Z Temporarily overriding HOME='/home/runner/work/_temp/e91daefa-16ba-4af1-b611-118eea1123be' before making global git config changes
+2026-12-10T02:53:03.2197832Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T02:53:03.2202531Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/app/app
+2026-12-10T02:53:03.2240656Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T02:53:03.2275361Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T02:53:03.2551650Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T02:53:03.2584560Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T02:53:03.2855651Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T02:53:03.2888719Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T02:53:03.3338540Z Cleaning up orphan processes

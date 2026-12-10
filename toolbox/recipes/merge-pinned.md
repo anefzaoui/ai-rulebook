@@ -44,6 +44,7 @@ recipes/merge-pinned.sh --apply NUMBER FULL_SHA STAMP_FILE    merge and post the
 | `METHOD` | `squash` (default), `merge` or `rebase`. |
 | `ALLOW_RED` | A file of `NAME=REASON` lines: failures that may stay red, each with its reason (see [ci-verdict](../docs/ci-verdict.md)). The reasons are printed with the verdict. |
 | `CI_ARGS` | More [ci-wait](../docs/ci-wait.md) options, split on spaces, such as `--expect CI --timeout 3600`. |
+| `APPROVE` | `1`: with `--apply`, step 3 approves the runs of exactly that SHA that wait for a maintainer's approval, at every look (ci-wait `--approve`). Runs made by a push just before (a sync) only appear during the wait, so approving once beforehand is not enough. Never in a dry run. |
 
 ## Walkthrough
 

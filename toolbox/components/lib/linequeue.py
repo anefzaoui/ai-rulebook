@@ -136,6 +136,7 @@ WORDS = {
     "merged": "#{number} MERGED at {head:.12}, stamped",
     "not-merged": "#{number} not merged: {reason}",
     "ci-fail": "#{number} CI FAIL at {head:.12}, not merged",
+    "ci-wait-again": "#{number}: CI wait timed out after {minutes} min at {head:.12}, looking once more",
     "round": "#{number}: main moved, round {round}",
     "paused": "line paused (hold file)",
     "resumed": "line resumed",

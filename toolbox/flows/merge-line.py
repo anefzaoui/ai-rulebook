@@ -97,9 +97,13 @@ The config mode: merge-line.py --config LINE.json COMMAND
                          with the config's resolvers, take-theirs and keep-both files; any other
                          conflict: "CODE CONFLICT, left for a human", the line goes on); runs the
                          sync hooks; commits; runs the merged-tree check (red: nothing is pushed,
-                         "RED" with the first error's file:line); pushes (pr-push-fixes); approves
-                         CI for that head (approve_runs); merge-pinned (CI green on that commit,
-                         merge at it, stamp); main moved under it: another round (up to "rounds").
+                         "RED" with the first error's file:line); pushes (pr-push-fixes);
+                         merge-pinned (CI green on that commit, merge at it, stamp), which with
+                         approve_runs approves that head's waiting runs at every look of its CI
+                         wait (they only appear after the push); main moved under it: another
+                         round (up to "rounds"). A CI wait that runs out of time (ci_wait_minutes)
+                         is looked at once more (merge-pinned again, same head) before "not
+                         merged: CI wait timed out after N min; still running: <jobs>".
                          An entry leaves the queue when handled. A stacked one, once the one below
                          is merged, is synced the way stacked-merge does (lib/stack.py).
     rehearse N           the sync, hooks and check for real in this checkout, the result kept on a
@@ -115,6 +119,7 @@ The config mode: merge-line.py --config LINE.json COMMAND
      "stamps": "stamps/{number}.md", "log": "line.log", "hold": "line.hold", "stop": "line.stop",
      "state": "line.state.json", "idle_exit": 1800, "poll": 60, "method": "squash",
      "approve_runs": false, "rounds": 3, "ci_args": null, "allow_red_file": null,
+     "ci_wait_minutes": 120,                   the CI wait's limit per try (default: ci-wait's 90)
      "after_merge": [["sh", "/path/after.sh", "{number}"]],
      "sync": {"when": "behind" | "needed",      behind: sync whenever main is not in it; needed:
                                                only on a conflict or a "sync_if" rule
@@ -153,7 +158,7 @@ The config mode: merge-line.py --config LINE.json COMMAND
     then copies its "outputs" back and stages them: a pull request's own copy never runs.
   The log file gets one "HH:MM sentence" per event, with fixed words a monitor can grep: start,
   exit, MERGED, FAIL, CONFLICT, stopped, refused, RED, not merged, idle, CARRIED OVER, RE-CHECK
-  NEEDED, main RED, URGENT; LOG.jsonl keeps the JSON.
+  NEEDED, main RED, URGENT, CI wait timed out; LOG.jsonl keeps the JSON.
 
 Reads: the queue, done and stamp files; through merge-pinned, the pull requests and their CI.
 Changes (only with --apply): the lock; the done file and the log (appended); through merge-pinned,
@@ -422,7 +427,7 @@ COMMANDS = ("run", "plan", "rehearse", "list", "add", "remove", "top", "move", "
 LINE_DEFAULTS = {"repo": None, "base": "origin/main", "queue": None, "stamps": None, "log": None, "hold": None,
                  "stop": None, "state": None, "lock_dir": None, "lock_wait": 3600, "idle_exit": 1800, "poll": 60,
                  "method": "squash", "ci_args": None, "allow_red_file": None, "approve_runs": False,
-                 "rounds": 3, "after_merge": [], "shell": "sh", "sync": {}, "carry_over": {}, "main_red": {},
+                 "ci_wait_minutes": None, "rounds": 3, "after_merge": [], "shell": "sh", "sync": {}, "carry_over": {}, "main_red": {},
                  "urgent": {}, "risk_config": None}
 # Carry-over: a stamp verified at one head carries over to a synced head with the same own change.
 # "stamp_head" finds the verified head in a stamp when the queue line pins none.
@@ -461,6 +466,11 @@ def load_line_config(path):
         raise common.ToolError(f"the config's base must be REMOTE/BRANCH, not '{config['base']}'")
     if config["sync"]["sync_in"] not in ("worktree", "checkout"):
         raise common.ToolError("sync.sync_in is \"worktree\" or \"checkout\"")
+    if config["ci_wait_minutes"] is not None:
+        if not isinstance(config["ci_wait_minutes"], (int, float)) or config["ci_wait_minutes"] <= 0:
+            raise common.ToolError("ci_wait_minutes is a number of minutes above 0")
+        if "--timeout" in (config["ci_args"] or ""):
+            raise common.ToolError("give the CI wait's limit once: ci_wait_minutes or --timeout in ci_args")
     return config
 
 
@@ -857,11 +867,47 @@ def stack_state(config, pull, records):
     return below_number, pull_record(config, below_number)
 
 
-def ci_verdict(config, sha):
-    """green, red, pending or none: the CI verdict on one commit (ci-runs-for-commit | ci-verdict)."""
+def ci_record(config, sha, extra=()):
+    """ci-verdict's record for one commit (ci-runs-for-commit | ci-verdict), {} when it says nothing."""
     _, runs = common.run_piece("ci-runs-for-commit", [sha] + cfg_repo(config))
-    _, verdict = common.run_piece("ci-verdict", cfg_repo(config), stdin_text=runs)
-    return (common.read_records(verdict.splitlines()) or [{}])[0].get("verdict")
+    _, verdict = common.run_piece("ci-verdict", cfg_repo(config) + list(extra), stdin_text=runs)
+    return (common.read_records(verdict.splitlines()) or [{}])[0]
+
+
+def ci_verdict(config, sha):
+    """green, red, pending or none: the CI verdict on one commit."""
+    return ci_record(config, sha).get("verdict")
+
+
+def merge_pinned_settings(config):
+    """merge-pinned's settings from the line's config: the CI wait's limit and approval included."""
+    ci_args = config["ci_args"]
+    if config["ci_wait_minutes"] is not None:
+        ci_args = f"{ci_args or ''} --timeout {int(config['ci_wait_minutes'] * 60)}".strip()
+    return {"REPO": config["repo"], "METHOD": config["method"], "ALLOW_RED": config["allow_red_file"],
+            "CI_ARGS": ci_args, "APPROVE": "1" if config["approve_runs"] else None}
+
+
+def run_merge_pinned(config, log, number, head):
+    """merge-pinned --apply on one head. A CI wait that ran out of time (exit 3) while the pull
+    request stays open at that head and CI is not red is looked at once more: merge-pinned again,
+    same head (a slow job may have finished). Returns (exit code, why it timed out or None)."""
+    argv = ["--apply", number, head, cfg_stamp(config, number)]
+    started = flow.clock()
+    code = flow.recipe("merge-pinned", argv, merge_pinned_settings(config), shell=config["shell"])
+    if code != common.NOT_YET:
+        return code, None
+    pull = pull_record(config, number)
+    if pull["state"] != "open" or pull["head"] != head or ci_verdict(config, head) == "red":
+        return code, None
+    log.event("ci-wait-again", number=number, head=head, minutes=round((flow.clock() - started) / 60))
+    code = flow.recipe("merge-pinned", argv, merge_pinned_settings(config), shell=config["shell"])
+    if code != common.NOT_YET:
+        return code, None
+    running = ci_record(config, head, ["--running-jobs"])
+    jobs = running.get("running") or running.get("waiting") or []
+    return code, (f"CI wait timed out after {round((flow.clock() - started) / 60)} min; still running: "
+                  + (", ".join(jobs) or "nothing now (CI is " + str(running.get("verdict")) + ")"))
 
 
 def merge_one(config, log, pull, below_pin, base_sha, below_number=None):
@@ -882,18 +928,19 @@ def merge_one(config, log, pull, below_pin, base_sha, below_number=None):
                 return False
             if not reasons:
                 head = pull["head"]   # checked only: nothing to push, merge the pin itself
-        if config["approve_runs"]:
-            common.run_piece("ci-approve-for-commit", [head, "--apply"] + cfg_repo(config))
-        settings = {"REPO": config["repo"], "METHOD": config["method"], "ALLOW_RED": config["allow_red_file"],
-                    "CI_ARGS": config["ci_args"]}
-        code = flow.recipe("merge-pinned", ["--apply", number, head, cfg_stamp(config, number)], settings,
-                           shell=config["shell"])
+        # Approval (approve_runs) happens inside merge-pinned's CI wait, at every look, for this head
+        # only: after a sync's push the new head's runs do not exist yet, so approving once here
+        # found nothing and the line waited on runs nobody approved.
+        code, timed_out = run_merge_pinned(config, log, number, head)
         if code == common.OK:
             log.event("merged", number=number, head=head)
             for command in config["after_merge"]:
                 worktree.run_command([fill(part, {"number": number, "head": head}) for part in command], os.getcwd())
             return True
         pull = pull_record(config, number)
+        if timed_out and pull["state"] == "open":
+            log.event("not-merged", number=number, head=head, reason=timed_out)
+            return False
         base_sha = fetch_for(config, [number])
         verdict = ci_verdict(config, head) if pull["state"] == "open" else None
         if verdict == "red":

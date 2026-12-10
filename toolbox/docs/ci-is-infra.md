@@ -29,7 +29,10 @@ It reads what [ci-log-errors](ci-log-errors.md) prints, and adds `"infra": true|
 
 Built-in shapes: download cut off (`Premature EOF`, `unexpected EOF`, connection reset); network
 timeout; name resolution failure; rate limit (including `429`); server errors `500`, `502`, `503`,
-`504`; runner lost (lost communication, shutdown signal); disk full. Matching ignores case.
+`504`; runner lost (lost communication, shutdown signal); disk full. Matching ignores case. An
+error line's `"before"` lines (the step's last lines above a generic `exit code 1`) are matched too,
+and printed as `(above)` lines in the text format: a `curl: (56) Connection reset by peer` there is
+the cause, the exit code only its echo.
 
 ## Examples
 

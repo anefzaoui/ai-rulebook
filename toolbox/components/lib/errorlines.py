@@ -9,6 +9,12 @@ output), so both find errors, and their locations, the same way.
   arrow, its "|" code excerpt and its "= note:"/"= help:" lines (at most CONTEXT_LINES, each cut to
   CONTEXT_WIDTH characters). Without them an "error[E0308]: mismatched types" says what but not
   where, and the whole log had to be fetched again to find the file.
+  When every line found is only a generic "Process completed with exit code 1" (no known error
+  shape matched), each such entry also gets "before": the last few meaningful lines the failing
+  step printed above it (at most BEFORE_LINES), skipping group markers, timestamps-only lines,
+  "[command]" echoes, git configuration noise and post-job cleanup. A check that prints its own
+  plain message ("po/ru.po: 9 entries differ from ru.tsv", then a hint) and exits 1 was shown as
+  "exit code 1" alone, and the reader had to open the whole log for two lines.
 - first_location(entries): the first location found, for a one-line report.
 """
 import re
@@ -41,6 +47,15 @@ CONTEXT_LINES = 6
 CONTEXT_WIDTH = 160
 TEXT_WIDTH = 400
 
+# An error line that says only that something failed, not what: the step's own output says what.
+GENERIC = re.compile(r"Process completed with exit code [1-9]|exited with code [1-9]")
+BEFORE_LINES = 6
+BEFORE_WIDTH = 240
+STEP_HEADER = "##[group]Run "   # GitHub's header of a "run:" step; its own output starts after it
+TIMESTAMP_ONLY = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z\s*$")
+NOISE = re.compile(r"^(##\[|\[command\]|Post job cleanup\.|Cleaning up orphan processes|shell: |env:$)"
+                   r"|\bgit config\b|safe\.directory|Temporarily overriding HOME=")
+
 
 def clean(line):
     """A log line without colour codes, GitHub's timestamp prefix and trailing blanks."""
@@ -57,6 +72,30 @@ def location_in(text):
         return f"{match.group(1)}:{match.group(2)}"
     match = INLINE_LOCATION.search(text)
     return match.group(1) if match else None
+
+
+def meaningful(line):
+    """Whether a log line says something of its own (not a marker, an echo or runner noise)."""
+    return bool(line.strip()) and not TIMESTAMP_ONLY.match(line) and not NOISE.search(line.strip())
+
+
+def lines_before(lines, index):
+    """The last BEFORE_LINES meaningful lines above lines[index], within the step that printed it:
+    the walk stops at that step's "##[group]Run ..." header (and its folded command and env) or at
+    an earlier error annotation."""
+    kept, position = [], index - 1
+    while position >= 0 and len(kept) < BEFORE_LINES:
+        line = lines[position]
+        if line.startswith("##[error]"):
+            break
+        if line.startswith("##[endgroup]"):
+            opener = next((lines[n] for n in range(position - 1, -1, -1) if lines[n].startswith("##[group]")), "")
+            if opener.startswith(STEP_HEADER):
+                break   # above this: the step's header, not its output
+        if meaningful(line):
+            kept.append(line[:BEFORE_WIDTH])
+        position -= 1
+    return kept[::-1]
 
 
 def error_lines(log_text, patterns, limit):
@@ -80,7 +119,12 @@ def error_lines(log_text, patterns, limit):
         if entry["location"] is None:
             entry["location"] = location_in(line)
         found.append(entry)
+    if found and all(GENERIC.search(entry["text"]) for entry in found):
+        # Nothing but "exit code 1": the cause is what the step printed just above it.
+        for entry in found:
+            entry["before"] = lines_before(lines, entry["line"] - 1)
     return found
+
 
 
 def first_location(entries):

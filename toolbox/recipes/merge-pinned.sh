@@ -7,7 +7,9 @@
 #
 # Environment (optional): REPO=owner/name; METHOD=squash|merge|rebase;
 # ALLOW_RED=file of "NAME=REASON" lines (failures allowed, with their reasons; see ci-verdict);
-# CI_ARGS='--expect CI --timeout 3600', more ci-wait options (split on spaces).
+# CI_ARGS='--expect CI --timeout 3600', more ci-wait options (split on spaces);
+# APPROVE=1: with --apply, approve the runs of exactly that commit that wait for approval, at every
+# look of the CI wait (runs made by a push just before only appear then). Never in a dry run.
 # Pieces: heads-moved, ci-wait, comment-stamp, merge-at-commit. Walkthrough: recipes/merge-pinned.md
 set -eu
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -27,7 +29,8 @@ run_piece comment-stamp "$NUMBER" --stamp "$STAMP" ${REPO:+--repo "$REPO"} > /de
 
 echo "3. Is CI green on that commit? (waits while it runs)"
 # shellcheck disable=SC2086  # CI_ARGS is split into separate options on purpose
-run_piece ci-wait "$SHA" --format text ${REPO:+--repo "$REPO"} ${ALLOW_RED:+--allow-red-file "$ALLOW_RED"} ${CI_ARGS:-}
+run_piece ci-wait "$SHA" --format text ${REPO:+--repo "$REPO"} ${ALLOW_RED:+--allow-red-file "$ALLOW_RED"} \
+    ${APPLY:+${APPROVE:+--approve}} ${CI_ARGS:-}
 
 echo "4. Merge at that commit."
 run_piece merge-at-commit "$NUMBER" --sha "$SHA" --method "${METHOD:-squash}" ${REPO:+--repo "$REPO"} $APPLY

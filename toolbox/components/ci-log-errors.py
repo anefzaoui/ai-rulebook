@@ -10,6 +10,10 @@ What it does
   compiler's "--> path:line:col" arrow, its "|" code excerpt, "= note:" lines; at most 6, trimmed),
   and "location" is where it points (from the arrow, or from the error line itself), or null.
   Colour codes and GitHub's timestamp prefix are removed from each line.
+  When the only lines found are a generic "Process completed with exit code 1", the cause is what
+  the step printed just above it: each such entry also gets "before", the step's last few
+  meaningful lines (group markers, "[command]" echoes, git configuration noise, timestamps-only
+  lines and post-job cleanup skipped). --format text prints them above the error line.
 
 Why
   A job log is often tens of thousands of lines. Handing it to a model to "find why it failed" costs
@@ -78,6 +82,8 @@ def main():
         if args.format == "text":
             print(f"== {job.get('workflow', '')} / {job.get('job', '')} (job {job['job_id']})")
             for entry in job["lines"] or [{"line": "-", "text": "(no line matched the error patterns)"}]:
+                for above in entry.get("before", []):
+                    print(f"  (above) {above}")
                 print(f"  {entry['line']}: {entry['text']}")
                 for context in entry.get("context", []):
                     print(f"      {context}")
