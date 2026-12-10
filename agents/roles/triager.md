@@ -53,7 +53,11 @@ Decide per report (one bucket each)
 - Question or support: answer it with a worked-out solution (read the code, the changelog, the
   docs, the web) before you consider asking anything. Ask the reporter only for what can't be
   derived; never ask what a screenshot, a log or a build already shows; at most one question.
-- Idea or request: weigh it against what the product is, who it helps and what it costs. Requests
+- Idea or request: first ask whether the same component already does this somewhere else in the
+  product (one table's columns resize, another's don't; a viewer works on one page, not another).
+  If it does, it's a bug filed as an idea: label it a bug, name the instance that differs, and
+  scope the fix to the shared component, every instance of it, and a guard against drift.
+  Otherwise weigh it against what the product is, who it helps and what it costs. Requests
   that touch identity, scope or one person's taste go to the owner with your recommendation; you
   never decline in public yourself. A request that is accepted gets its own tracked item first;
   only then may a reply say it is noted, and it links to that item. "Noted" with nothing behind it
