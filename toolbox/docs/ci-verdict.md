@@ -27,6 +27,7 @@ It reads the run records of one commit, as [ci-runs-for-commit](ci-runs-for-comm
 |---|---|
 | `--expect WORKFLOW` | A workflow that must have a run. Until it does, the verdict is pending. Use it for workflows that start late (after another workflow, or after an approval). Repeat for several. |
 | `--allow-red "NAME=REASON"` | A failure that does not block. NAME is a job's exact name, a workflow's name (all its jobs), or `workflow / job`. The reason is required and is copied into the verdict, so it can go into the merge comment. Repeat for several. |
+| `--running-jobs` | Also list the jobs still running or queued by name, in `"running"`: `["CI / android", ...]` (a run with no job yet: `"Lint: queued"`). A workflow often holds one slow job, and `CI: in_progress` does not say which. Costs one API call per unfinished run, so [ci-wait](ci-wait.md) asks only after its time limit. |
 | `--repo OWNER/NAME` | The GitHub repository (used to list the jobs of runs that did not pass). |
 | `--format` | `jsonl` (default): one verdict record. `text`: a short report. |
 
@@ -76,8 +77,9 @@ prints the same record):
 
 ## What it touches
 
-- Reads: standard input; for each run that did not pass, its jobs (`GET .../actions/runs/ID/jobs`).
-- Changes: nothing. Calls: `gh` (only for runs that did not pass).
+- Reads: standard input; for each run that did not pass (and, with `--running-jobs`, each unfinished
+  run), its jobs (`GET .../actions/runs/ID/jobs`).
+- Changes: nothing. Calls: `gh` (only for those runs).
 
 ## Exit codes
 

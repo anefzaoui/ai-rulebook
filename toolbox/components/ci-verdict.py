@@ -31,9 +31,14 @@ Options
                             is required and is echoed in the verdict, for the merge comment.
   --allow-red-file FILE     the same, one "NAME=REASON" per line (blank lines and # lines skipped).
                             Handy in scripts, where names and reasons hold spaces.
+  --running-jobs            also list the jobs still running or queued, by name, in "running":
+                            ["CI / android", ...] (a run with no job yet: "CI: queued"). A workflow
+                            often holds one slow job; "CI: in_progress" does not say which. Costs
+                            one API call per unfinished run, so a waiting loop asks only at the end.
 
-Reads: standard input; for runs that did not pass, their jobs through GitHub's API. Changes nothing.
-Calls: gh (only to list the jobs of runs that did not pass).
+Reads: standard input; for runs that did not pass (and, with --running-jobs, for unfinished runs),
+their jobs through GitHub's API. Changes nothing.
+Calls: gh (only to list those jobs).
 Exit codes: 0 green, 1 red, 2 bad command line, 3 pending or none, 4 gh failed or bad input.
 """
 import os
@@ -65,6 +70,19 @@ def failed_jobs(run, repo):
     jobs = common.gh_api(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100",
                          paginate=True, query=".jobs[]")
     return [job["name"] for job in jobs if job.get("conclusion") not in common.PASSING_CONCLUSIONS]
+
+
+def running_jobs(runs, repo):
+    """"workflow / job" for each job of an unfinished run that is not completed yet."""
+    names = []
+    for run in runs:
+        if run["status"] == "completed" or "action_required" in (run["status"], run.get("conclusion")):
+            continue   # finished, or not started until someone approves it ("waiting" says so)
+        jobs = common.gh_api(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100",
+                             paginate=True, query=".jobs[]")
+        unfinished = [job["name"] for job in jobs if job.get("status") != "completed"]
+        names += [f"{run['workflow']} / {name}" for name in unfinished] or [f"{run['workflow']}: {run['status']}"]
+    return names
 
 
 def judge(runs, expected, allowed, repo):
@@ -99,6 +117,8 @@ def print_text(verdict):
     print(f"{verdict['verdict'].upper()}: {verdict['runs']} run(s) on {(verdict['sha'] or '-')[:12]}")
     for line in verdict["waiting"]:
         print(f"  waiting: {line}")
+    for line in verdict.get("running", []):
+        print(f"  running: {line}")
     for entry in verdict["failing"]:
         print(f"  failed:  {entry['workflow']} / {entry['job']} (run {entry['run']})")
     for entry in verdict["allowed"]:
@@ -110,12 +130,16 @@ def main():
     parser.add_argument("--expect", action="append", default=[], metavar="WORKFLOW")
     parser.add_argument("--allow-red", action="append", default=[], metavar="NAME=REASON")
     parser.add_argument("--allow-red-file", metavar="FILE")
+    parser.add_argument("--running-jobs", action="store_true")
     common.add_repo_option(parser)
     common.add_format_option(parser)
     args = parser.parse_args()
     from_file = read_allowed_file(args.allow_red_file) if args.allow_red_file else []
     allowed = parse_allowed(args.allow_red + from_file)
-    verdict = judge(common.read_records(sys.stdin), args.expect, allowed, args.repo)
+    runs = common.read_records(sys.stdin)
+    verdict = judge(runs, args.expect, allowed, args.repo)
+    if args.running_jobs:
+        verdict["running"] = running_jobs(runs, args.repo)
     if args.format == "text":
         print_text(verdict)
     else:

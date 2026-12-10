@@ -31,6 +31,14 @@ python toolbox/components/ci-log-errors.py --job ID [--job ID ...] [options]
 Colour codes and GitHub's timestamp prefix are removed from each line; a line is cut at 400
 characters.
 
+When every line found is only a generic `Process completed with exit code 1` (or `exited with code
+N`), no known error shape matched: the cause is what the step printed just above it. Each such entry
+then also gets `"before"`: the step's last meaningful lines (at most 6), from below the step's
+`##[group]Run ...` header (its folded command and `env:`) down to the error. Group markers,
+`[command]` echoes, git configuration noise, timestamps-only lines and post-job cleanup are skipped.
+The text format prints them as `(above)` lines over the error line, and
+[ci-is-infra](ci-is-infra.md) reads them too.
+
 Built-in patterns: `##[error]`; `error:` and `error[E0308]:` (compilers); `panicked at`, `left:` and
 `right:` (Rust); `FAIL`, `FAILED` (test runners); Python tracebacks and `SomethingError:`; Go test
 lines (`x_test.go:12:`, `Error Trace:`, `Error:`); `AssertionError`, `assertion failed`; `npm ERR!`;
@@ -63,6 +71,20 @@ line itself) and `context`, the lines under it that belong to it (at most 6, tri
 ```text
 {"line": 2675, "text": "error[E0308]: mismatched types", "location": "src/dialog.rs:4902:24",
  "context": ["  --> src/dialog.rs:4902:24", "   |", "4902 |  d.tools = Some((None, None, None));", ...]}
+```
+
+A check that prints its own plain message and exits 1 (a real translations job; before, the report
+was the `##[error]` line alone):
+
+```text
+$ python toolbox/components/ci-log-errors.py --job 148857329202 --repo owner/repo --format text
+==  /  (job 148857329202)
+  (above) i18n/po/it.po: 1 entr(y/ies) differ from i18n/it.tsv
+  (above) i18n/po/ru.po: 9 entr(y/ies) differ from i18n/ru.tsv
+  (above) i18n/po/sv.po: 1 entr(y/ies) differ from i18n/sv.tsv
+  (above) i18n/po/vi.po: 9 entr(y/ies) differ from i18n/vi.tsv
+  (above) the PO files are made from the catalogs: run python tools/i18n/po.py export (or, for Weblate's edits, python tools/i18n/po.py import)
+  204: ##[error]Process completed with exit code 1.
 ```
 
 ## What it touches

@@ -61,9 +61,10 @@ def classify(job, shapes):
         # are no lines to judge, so it is not called infrastructure: a person reads the run page.
         return dict(job, infra=False, reason="the whole run failed with no job log; read the run page")
     for entry in job.get("lines") or []:
-        for name, regex in shapes:
-            if re.search(regex, entry["text"], re.IGNORECASE):
-                return dict(job, infra=True, reason=name)
+        for text in (entry.get("before") or []) + [entry["text"]]:   # "before": what the step printed above
+            for name, regex in shapes:
+                if re.search(regex, text, re.IGNORECASE):
+                    return dict(job, infra=True, reason=name)
     return dict(job, infra=False, reason="no known infrastructure shape in its error lines")
 
 
@@ -83,6 +84,8 @@ def main():
             label = "INFRA" if result["infra"] else "REAL?"
             print(f"{label} {result.get('workflow', '')} / {result.get('job', result.get('job_id'))}: {result['reason']}")
             for entry in result.get("lines") or []:  # the error lines it judged, for the reader
+                for above in entry.get("before") or []:   # the step's own last lines, when the error is generic
+                    print(f"    (above) {above}")
                 print(f"    {entry['line']}: {entry['text']}")
                 for context in entry.get("context") or []:   # where it points: --> path:line:col
                     print(f"        {context}")

@@ -84,6 +84,8 @@ class ConfigLine(unittest.TestCase):
         self.merged = []
         self.sync = {"when": "needed", "sync_in": "worktree"}
         self.main_red, self.main_checks = [], []
+        self.recipe_codes, self.recipe_settings, self.approvals = [], [], []
+        self.running = {"verdict": "pending", "waiting": ["CI: in_progress"], "running": ["CI / android"]}
         cwd = os.getcwd()
         os.chdir(self.repos.checkout)
         self.addCleanup(os.chdir, cwd)
@@ -121,9 +123,14 @@ class ConfigLine(unittest.TestCase):
     def fake_run_piece(self, name, args, stdin_text=None):
         if name == "pr-head":
             return 0, json.dumps(self.pulls[int(args[0])]) + NL
-        if name in ("ci-runs-for-commit", "ci-approve-for-commit", "pr-retarget"):
+        if name == "ci-approve-for-commit":
+            self.approvals.append(list(args))
+            return 0, ""
+        if name in ("ci-runs-for-commit", "pr-retarget"):
             return 0, ""
         if name == "ci-verdict":
+            if "--running-jobs" in args:
+                return 3, json.dumps(self.running) + NL
             return 0, json.dumps({"verdict": "green"}) + NL
         if name == "pr-push-fixes":
             raise AssertionError("nothing is pushed in these tests")
@@ -133,6 +140,11 @@ class ConfigLine(unittest.TestCase):
         return REAL_RUN_PIECE(name, args, stdin_text)
 
     def fake_recipe(self, name, args, settings=None, shell="sh"):
+        self.recipe_settings.append(settings)
+        if self.recipe_codes:
+            code = self.recipe_codes.pop(0)
+            if code != 0:
+                return code   # merge-pinned's CI wait ran out of time (3), nothing merged
         self.merged.append((int(args[1]), args[2]))
         self.pulls[int(args[1])]["state"] = "merged"
         return 0
@@ -354,6 +366,51 @@ class ConfigLine(unittest.TestCase):
     def test_an_unknown_relaxed_check_is_refused(self):
         with self.assertRaises(common.ToolError):
             self.config(urgent={"relax": ["review"]})
+
+    def test_approval_happens_inside_the_ci_wait_not_once_before_it(self):
+        # After a sync's push the new head's runs only appear later: merge-pinned's CI wait approves
+        # them at every look (APPROVE=1), for that head only; nothing is approved ahead of it.
+        head = self.topic(18, {"app.py": "x = 18" + NL})
+        self.queue_up(18)
+        self.run_line(self.config(approve_runs=True))
+        self.assertEqual(self.merged, [(18, head)])
+        self.assertEqual((self.recipe_settings[0]["APPROVE"], self.approvals), ("1", []))
+        self.recipe_settings.clear()
+        self.topic(19, {"data.txt": "j" + NL})
+        self.queue_up(19)
+        self.run_line(self.config())
+        self.assertIsNone(self.recipe_settings[0]["APPROVE"])
+
+    def test_a_ci_wait_that_ran_out_of_time_is_looked_at_once_more_and_merges(self):
+        head = self.topic(20, {"app.py": "x = 20" + NL})
+        self.queue_up(20)
+        self.recipe_codes = [3]
+        events = self.run_line(self.config(ci_wait_minutes=120))
+        self.assertEqual(self.merged, [(20, head)])
+        self.assertEqual([event["event"] for event in events if event.get("number") == 20][-2:],
+                         ["ci-wait-again", "merged"])
+        self.assertEqual([settings["CI_ARGS"] for settings in self.recipe_settings], ["--timeout 7200"] * 2)
+        self.assertIn(f"#20: CI wait timed out after 0 min at {head[:12]}, looking once more",
+                      open(self.log_path, encoding="utf-8").read())
+
+    def test_a_second_time_out_says_so_and_names_the_jobs_still_running(self):
+        self.topic(21, {"app.py": "x = 21" + NL})
+        self.queue_up(21)
+        self.recipe_codes = [3, 3]
+        events = self.run_line(self.config())
+        self.assertEqual(self.merged, [])
+        reason = [event for event in events if event["event"] == "not-merged"][0]["reason"]
+        self.assertEqual(reason, "CI wait timed out after 0 min; still running: CI / android")
+        self.assertIn("#21 not merged: CI wait timed out after 0 min; still running: CI / android",
+                      open(self.log_path, encoding="utf-8").read())
+        self.assertEqual(len(self.recipe_settings), 2)   # looked again once, not a third time
+
+    def test_the_ci_wait_limit_is_given_once(self):
+        with self.assertRaises(common.ToolError):
+            self.config(ci_wait_minutes=60, ci_args="--timeout 600")
+        with self.assertRaises(common.ToolError):
+            self.config(ci_wait_minutes=0)
+        self.assertEqual(line.merge_pinned_settings(self.config(ci_args="--expect CI"))["CI_ARGS"], "--expect CI")
 
 
 if __name__ == "__main__":

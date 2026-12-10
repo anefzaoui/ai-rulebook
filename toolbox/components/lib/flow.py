@@ -126,6 +126,7 @@ def triage_run(run_id, repo_args=(), max_lines=10, infra_args=()):
     _, judged = common.run_piece("ci-is-infra", list(infra_args), stdin_text=jobs)
     return [{"job": job.get("job"), "job_id": job.get("job_id"), "failed_steps": job.get("failed_steps", []),
              "infra": bool(job.get("infra")), "infra_reason": job.get("reason"),
-             "lines": [line.get("text") + (f"  (at {line['location']})" if line.get("location") else "")
-                       for line in job.get("lines", [])]}
+             "lines": [text for line in job.get("lines", [])
+                       for text in [f"(above) {above}" for above in line.get("before") or []]
+                       + [line.get("text") + (f"  (at {line['location']})" if line.get("location") else "")]]}
             for job in common.read_records(judged.splitlines())]

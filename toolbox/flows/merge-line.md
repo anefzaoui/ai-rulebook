@@ -116,8 +116,20 @@ What it fixes, each from a real night of merges:
   file per entry), and generated files that take the main branch's side and are then regenerated
   with the main branch's own tool (`from_base` hooks: the pull request's copy never runs).
 - **Code conflicts never stop the line:** "CODE CONFLICT (files), left for a human", then the next.
+- **Approval while it waits.** With `"approve_runs": true`, merge-pinned's CI wait approves the
+  runs of exactly the head it waits on, at every look ([ci-wait](../docs/ci-wait.md) `--approve`).
+  An outside contributor's pull request synced by the line gets a new head whose runs only exist
+  after the push and wait for approval; approving once, before the wait, found nothing to approve
+  and the line waited forty minutes on runs nobody approved. Runs of older heads are never approved.
+- **A CI wait that runs out of time is not a failure.** `"ci_wait_minutes"` sets the limit per try
+  (default: ci-wait's 90). When it runs out with CI not red and the pull request still open at that
+  head, the line says `CI wait timed out after N min at <head>, looking once more` and runs
+  merge-pinned once more on the same head; ci-wait itself also takes one last look past its limit.
+  Only then: `not merged: CI wait timed out after N min; still running: CI / android`, naming the
+  jobs, not "merge-pinned exit code 3".
 - **A log of words** a monitor can grep: `start`, `exit`, `MERGED`, `FAIL`, `CONFLICT`, `stopped`,
-  `refused`, `RED`, `not merged`, `idle`, `CARRIED OVER`, `RE-CHECK NEEDED`, `main RED`, `URGENT`.
+  `refused`, `RED`, `not merged`, `idle`, `CARRIED OVER`, `RE-CHECK NEEDED`, `main RED`, `URGENT`,
+  `CI wait timed out`.
 
 Four more checks around each merge, each off until the config turns it on:
 

@@ -1,0 +1,24 @@
+2026-12-10T02:53:46.8000142Z ##[group]Run python3 -I -c '
+2026-12-10T02:53:46.8000871Z python3 -I -c '
+2026-12-10T02:53:46.8001416Z import json, os, sys
+2026-12-10T02:53:46.8002160Z needs = json.loads(os.environ["NEEDS"])
+2026-12-10T02:53:46.8002849Z for job, v in sorted(needs.items()):
+2026-12-10T02:53:46.8003502Z     print(job + ": " + v["result"])
+2026-12-10T02:53:46.8004363Z sys.exit(any(v["result"] not in ("success", "skipped") for v in needs.values()))
+2026-12-10T02:53:46.8005172Z '
+2026-12-10T02:53:46.8446036Z shell: /usr/bin/bash -e {0}
+2026-12-10T02:53:46.8447570Z env:
+2026-12-10T02:53:46.8448369Z   CARGO_TERM_COLOR: always
+2026-12-10T02:53:46.8449300Z   CARGO_INCREMENTAL: 0
+2026-12-10T02:53:46.8455152Z   NEEDS: {"plan": {"result": "success"}, "translations": {"result": "failure"}}
+2026-12-10T02:53:46.8461177Z ##[endgroup]
+2026-12-10T02:53:46.8967219Z checks: success
+2026-12-10T02:53:46.8967835Z extension: skipped
+2026-12-10T02:53:46.8968320Z flaky: skipped
+2026-12-10T02:53:46.8968776Z plan: success
+2026-12-10T02:53:46.8969231Z rust: skipped
+2026-12-10T02:53:46.8969988Z translations: failure
+2026-12-10T02:53:46.8970503Z windows-7: skipped
+2026-12-10T02:53:46.8970971Z windows-link: skipped
+2026-12-10T02:53:46.9016354Z ##[error]Process completed with exit code 1.
+2026-12-10T02:53:46.9182173Z Cleaning up orphan processes

@@ -59,6 +59,21 @@ class CiVerdict(unittest.TestCase):
                                 records_of(fake_run(1, SHA, "Triage", conclusion="startup_failure")))
         self.assertEqual(code, 0)
 
+    def test_running_jobs_names_the_slow_job_not_only_its_workflow(self):
+        # A CI wait gave up while one slow job ran: "CI: in_progress" did not say which one.
+        stdin = records_of(fake_run(1, SHA, status="in_progress", conclusion=None),
+                           fake_run(2, SHA, "Lint", status="queued", conclusion=None),
+                           fake_run(3, SHA, "Docs", conclusion="action_required"), fake_run(4, SHA, "Fmt"))
+        answers = jobs_answer(1, [{"name": "linux", "status": "completed", "conclusion": "success"},
+                                  {"name": "android", "status": "in_progress", "conclusion": None}])
+        answers.update(jobs_answer(2, []))
+        fake = FakeRun(answers)
+        code, out, _ = run_main(piece, ARGS + ["--running-jobs"], fake, stdin)
+        self.assertEqual((code, records(out)[0]["running"]), (3, ["CI / android", "Lint: queued"]))
+        self.assertFalse(fake.called(*gh_get("repos/owner/repo/actions/runs/3/jobs?per_page=100")))
+        _, out, _ = run_main(piece, ARGS, FakeRun({}), stdin)
+        self.assertNotIn("running", records(out)[0])   # asked for only: it costs a call per run
+
 
 if __name__ == "__main__":
     unittest.main()

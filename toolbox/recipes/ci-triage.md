@@ -98,6 +98,34 @@ REAL? CI / ubuntu-latest: no known infrastructure shape in its error lines
              |                   ---- ^^^^^^^^^^^^^^^^^^ expected a tuple with 4 elements, found one with 3 elements
 ```
 
+A check that prints its own plain message and exits 1 has no known error shape: only
+`Process completed with exit code 1` matches. The step's last lines above it are kept, marked
+`(above)` (real run; before, each job showed the `##[error]` line alone):
+
+```text
+$ REPO=owner/repo recipes/ci-triage.sh f71852e1e0288e883199cb3debf55891441751c3
+== verdict
+RED: 6 run(s) on f71852e1e028
+  failed:  CI / translations (run 48459859827)
+  failed:  CI / CI passed (run 48459859827)
+== each failed job: infrastructure or real?, with its error lines
+REAL? CI / translations: no known infrastructure shape in its error lines
+    (above) i18n/po/it.po: 1 entr(y/ies) differ from i18n/it.tsv
+    (above) i18n/po/ru.po: 9 entr(y/ies) differ from i18n/ru.tsv
+    (above) i18n/po/sv.po: 1 entr(y/ies) differ from i18n/sv.tsv
+    (above) i18n/po/vi.po: 9 entr(y/ies) differ from i18n/vi.tsv
+    (above) the PO files are made from the catalogs: run python tools/i18n/po.py export (or, for Weblate's edits, python tools/i18n/po.py import)
+    204: ##[error]Process completed with exit code 1.
+REAL? CI / CI passed: no known infrastructure shape in its error lines
+    (above) flaky: skipped
+    (above) plan: success
+    (above) rust: skipped
+    (above) translations: failure
+    (above) windows-7: skipped
+    (above) windows-link: skipped
+    92: ##[error]Process completed with exit code 1.
+```
+
 ## What it touches
 
 - Reads: the commit's runs, the failed runs' jobs, and each failed job's log (only its error lines
