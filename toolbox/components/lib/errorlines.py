@@ -12,9 +12,10 @@ output), so both find errors, and their locations, the same way.
   When every line found is only a generic "Process completed with exit code 1" (no known error
   shape matched), each such entry also gets "before": the last few meaningful lines the failing
   step printed above it (at most BEFORE_LINES), skipping group markers, timestamps-only lines,
-  "[command]" echoes, git configuration noise and post-job cleanup. A check that prints its own
-  plain message ("po/ru.po: 9 entries differ from ru.tsv", then a hint) and exits 1 was shown as
-  "exit code 1" alone, and the reader had to open the whole log for two lines.
+  "[command]" echoes, git configuration noise, post-job cleanup and stack frames ("at ...(...)").
+  A check that prints its own plain message ("po/ru.po: 9 entries differ from ru.tsv", then a
+  hint) and exits 1 was shown as "exit code 1" alone, and the reader had to open the whole log for
+  two lines.
 - first_location(entries): the first location found, for a one-line report.
 """
 import re
@@ -55,6 +56,10 @@ STEP_HEADER = "##[group]Run "   # GitHub's header of a "run:" step; its own outp
 TIMESTAMP_ONLY = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z\s*$")
 NOISE = re.compile(r"^(##\[|\[command\]|Post job cleanup\.|Cleaning up orphan processes|shell: |env:$)"
                    r"|\bgit config\b|safe\.directory|Temporarily overriding HOME=")
+# A stack trace's frames ("\tat java.base/...(File.java:12)", "    at run (x.js:3:9)", "... 12 more"):
+# a dozen of them filled the whole window, and the message above them (sdkmanager's "Premature
+# EOF") was lost, so a cut-off download was read as a real failure.
+STACK_FRAME = re.compile(r"^\s+at \S+.*\)$|^\s+\.\.\. \d+ more$")
 
 
 def clean(line):
@@ -75,8 +80,10 @@ def location_in(text):
 
 
 def meaningful(line):
-    """Whether a log line says something of its own (not a marker, an echo or runner noise)."""
-    return bool(line.strip()) and not TIMESTAMP_ONLY.match(line) and not NOISE.search(line.strip())
+    """Whether a log line says something of its own (not a marker, an echo, runner noise or a stack
+    frame)."""
+    return (bool(line.strip()) and not TIMESTAMP_ONLY.match(line) and not NOISE.search(line.strip())
+            and not STACK_FRAME.match(line))
 
 
 def lines_before(lines, index):

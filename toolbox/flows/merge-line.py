@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """merge-line: a merge queue that runs for hours. It merges reviewed pull requests one at a time,
-each through the merge-pinned recipe, from a queue file you can append to while it runs. A pause
-file holds it; it exits when it has been idle long enough. A dry run unless you add --apply.
+each through the merge-pinned recipe, from a queue file you can append to while it runs. A hold
+file ends it after the merge in progress; it exits when it has been idle long enough. A dry run
+unless you add --apply.
 
 What it does
   With --apply:
   1. Takes the machine-wide "merge-line" lock (lock-take, waiting up to --lock-wait seconds), so
      two merge lines, or a line and a merge train, never merge at once.
   2. Over and over:
-     - if the hold file exists, takes no new entry (event "paused"; "resumed" when it is gone);
+     - if the hold file exists, takes no new entry and exits at once, giving the lock back (event
+       "held-exit"): the hold is checked between entries, so none is in progress then. Start the
+       line again once the hold is gone;
      - otherwise takes the first queue entry not in the done file (queue-next) and merges it with
        merge-pinned --apply (head still at the pin, stamp ready, CI green on that commit, merge at
        that commit, stamp posted). The entry is added to the done file, merged or not;
@@ -35,7 +38,7 @@ What it does
 
   Every event is one JSON line on standard output (and in --log FILE, appended):
   {"time": "...", "flow": "merge-line", "event": "merged", "number": 123, "head": "<sha>"}
-  Events: started, lock-taken, paused, resumed, merging, merged, not-merged, skipped, idle-exit,
+  Events: started, lock-taken, held-exit, merging, merged, not-merged, skipped, idle-exit,
   lock-released, dry-run; with --sync: sync-not-needed, synced, sync-refused, sync-dry-run.
   merge-pinned's own output goes to standard error.
 
@@ -44,17 +47,19 @@ Why
   merged onto a base the other's CI had never seen, and the base was red for an hour. Another time a
   merge line stopped at its first refusal and the rest of the queue waited all night. And a line
   that never ends holds its lock forever, so nothing else can merge. Hence: one lock, a data file
-  as the queue, go on past a refusal, a pause file instead of killing the process, and an exit when
-  there is nothing left to do. Later the line had to merge pull requests that were behind the main
-  branch, with generated translation files out of date; syncing each one by hand, in the middle of
-  the line, was the step most often forgotten or done on the wrong branch. Hence the sync step.
+  as the queue, go on past a refusal, a hold file instead of killing the process, and an exit when
+  there is nothing left to do. A held line once waited for its hold to go with the lock still taken,
+  so the merge train that had held it waited half an hour for that lock: a held line now exits at
+  once. Later the line had to merge pull requests that were behind the main branch, with generated
+  translation files out of date; syncing each one by hand, in the middle of the line, was the step
+  most often forgotten or done on the wrong branch. Hence the sync step.
 
 Usage
   merge-line.py --queue queue.txt --done queue.done --stamps stamps/                 dry run
   merge-line.py --queue queue.txt --done queue.done --stamps stamps/ --apply --log line.log
   merge-line.py ... --apply --idle-exit 1800 --hold line.hold      stay up 30 minutes for new entries
   merge-line.py ... --sync sync.json --apply        sync each pull request with main before merging
-  touch line.hold     pause the line after the merge in progress; delete the file to resume
+  touch line.hold     end the line after the merge in progress (lock freed); delete it, start again
   merge-line.py --config line.json plan            the config mode's dry run (see below)
   merge-line.py --config line.json run --apply
   merge-line.py --config line.json add 123 --top
@@ -64,10 +69,11 @@ Options
   --done FILE           the entries handled so far; the flow appends to it. Delete a line to retry it.
   --stamps DIR          DIR/NUMBER.md, the "Verified: / Not verified:" stamp of each pull request.
                         An entry with no stamp is skipped (and marked done).
-  --hold FILE           the pause file (default: none, never paused).
+  --hold FILE           the hold file (default: none, never held): while it exists the line takes no
+                        new entry and exits, freeing the lock.
   --log FILE            also append every event to this file.
   --idle-exit SECONDS   exit after this long with nothing to do (default 0: as soon as the queue is
-                        finished). A held line is idle too, so a long hold ends the line and frees
+                        finished). A held line does not wait for it: it exits at once and frees
                         the lock (a merge train waiting for the lock relies on that).
   --poll SECONDS        how often an idle line looks again (default 30).
   --lock-wait SECONDS   how long to wait for another merge line's lock (default 3600).
@@ -111,9 +117,10 @@ The config mode: merge-line.py --config LINE.json COMMAND
     list, add N [SHA] [--top | --after M] [--urgent], remove N, top N, move N POSITION, pin N SHA
                          read or edit the queue (atomically; the running line sees it next step).
                          pin N SHA: the stamp was renewed for that head (after "RE-CHECK NEEDED").
-    status               the lock, paused or stopping, the entry in progress, the queue, the log's tail.
-    pause, resume, stop  the hold file (pause after the entry in progress) and the stop file (exit
-                         after it, "stopped").
+    status               the lock, held ("paused") or stopping, the entry in progress, the queue, the log's tail.
+    pause, resume, stop  the hold file (the line exits after the entry in progress, "held-exit", and
+                         a line started while it exists exits at once; resume removes it, then start
+                         the line again) and the stop file (exit after it, "stopped").
   The config (every key but queue and stamps optional):
     {"repo": "owner/name", "base": "origin/main", "queue": "queue.txt",
      "stamps": "stamps/{number}.md", "log": "line.log", "hold": "line.hold", "stop": "line.stop",
@@ -183,6 +190,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from lib import appendonly, common, errorlines, flow, linequeue, stack, worktree  # noqa: E402
 
 LOCK_NAME = "merge-line"
+HELD_EXIT_NOTE = "the hold file exists: the line exits and frees its lock; start it again once the hold is gone"
 
 
 def lock_options(args):
@@ -373,24 +381,20 @@ def sync_entry(args, log, number, head, apply):
 
 
 def run_line(args, log):
-    """The loop: one entry at a time, paused while held, until idle for --idle-exit seconds."""
-    idle_since, paused = None, False
+    """The loop: one entry at a time, until held or idle for --idle-exit seconds."""
+    idle_since = None
     while True:
-        entry = None
         if flow.is_held(args.hold):
-            if not paused:
-                log.event("paused", hold=args.hold)
-                paused = True
-        else:
-            if paused:
-                log.event("resumed")
-                paused = False
-            entry = next_entry(args)
+            # Between entries, so none is in progress: exit now and give the lock back (the caller's
+            # finally). Waiting for the hold to go kept the lock that a merge train was waiting for.
+            log.event("held-exit", hold=args.hold, note=HELD_EXIT_NOTE)
+            return
+        entry = next_entry(args)
         if entry is None:
             idle_since = flow.clock() if idle_since is None else idle_since
             idle = flow.clock() - idle_since
             if idle >= args.idle_exit:
-                log.event("idle-exit", idle_seconds=round(idle), held=paused)
+                log.event("idle-exit", idle_seconds=round(idle))
                 return
             flow.sleep(min(args.poll, args.idle_exit - idle))
             continue
@@ -401,7 +405,7 @@ def run_line(args, log):
 def dry_run(args, log):
     """merge-pinned's dry run on the first entry only; nothing taken, nothing written."""
     if flow.is_held(args.hold):
-        log.event("dry-run", held=True, note="the hold file exists: the line would pause")
+        log.event("dry-run", held=True, note="the hold file exists: the line would exit at once (held-exit)")
     entry = next_entry(args)
     if entry is None:
         log.event("dry-run", note="the queue is finished: nothing to merge")
@@ -1010,45 +1014,42 @@ def write_state(config, **fields):
 
 def run_config_line(config, log):
     """The loop: the first queue entry not waiting on a stack, one at a time, until idle or stopped."""
-    idle_since, paused, memo = None, False, {}
+    idle_since, memo = None, {}
     while True:
         if config["stop"] and os.path.exists(config["stop"]):
             log.event("stopped")
             os.remove(config["stop"])
             return
         if flow.is_held(config["hold"]):
-            if not paused:
-                log.event("paused", hold=config["hold"])
-                paused = True
-        else:
-            if paused:
-                log.event("resumed")
-                paused = False
-            worked, records = False, {}
-            entries = linequeue.entries(config["queue"])
-            urgent = urgent_numbers(config, entries, records) if entries else set()
-            relax = config["urgent"]["relax"]
-            if "order" in relax:
-                entries = sorted(entries, key=lambda entry: entry[0] not in urgent)   # urgent first, stable
-            # Main red from a real failure: no sync or merge (branches never fix main), but an urgent
-            # entry allowed to pass ("main_red" relaxed) still goes: it may be the fix.
-            main_red = bool(entries) and bool(main_red_state(config, log, memo))
-            for number, pin in entries:
-                if main_red and not (number in urgent and "main_red" in relax):
-                    continue
-                write_state(config, current=number)
-                if handle_queued(config, log, number, records, pin, number in urgent, memo) == "done":
-                    linequeue.remove(config["queue"], number)
-                    worked = True
-                    break   # the queue is read again from the top after every merge
-            write_state(config, current=None)
-            if worked:
-                idle_since = None
+            # Between entries, so none is in progress: exit now and give the lock back (the caller's
+            # finally). Waiting for the hold to go kept the lock that a merge train was waiting for.
+            log.event("held-exit", hold=config["hold"], note=HELD_EXIT_NOTE)
+            return
+        worked, records = False, {}
+        entries = linequeue.entries(config["queue"])
+        urgent = urgent_numbers(config, entries, records) if entries else set()
+        relax = config["urgent"]["relax"]
+        if "order" in relax:
+            entries = sorted(entries, key=lambda entry: entry[0] not in urgent)   # urgent first, stable
+        # Main red from a real failure: no sync or merge (branches never fix main), but an urgent
+        # entry allowed to pass ("main_red" relaxed) still goes: it may be the fix.
+        main_red = bool(entries) and bool(main_red_state(config, log, memo))
+        for number, pin in entries:
+            if main_red and not (number in urgent and "main_red" in relax):
                 continue
+            write_state(config, current=number)
+            if handle_queued(config, log, number, records, pin, number in urgent, memo) == "done":
+                linequeue.remove(config["queue"], number)
+                worked = True
+                break   # the queue is read again from the top after every merge
+        write_state(config, current=None)
+        if worked:
+            idle_since = None
+            continue
         idle_since = flow.clock() if idle_since is None else idle_since
         idle = flow.clock() - idle_since
         if idle >= config["idle_exit"]:
-            log.event("idle-exit", minutes=round(idle / 60), held=paused)
+            log.event("idle-exit", minutes=round(idle / 60))
             return
         flow.sleep(min(config["poll"], max(config["idle_exit"] - idle, 0)))
 
@@ -1142,11 +1143,11 @@ def config_command(args, rest):
         if command == "resume":
             if os.path.exists(target):
                 os.remove(target)
-            print("resumed: the line takes entries again")
+            print("hold removed: start the line again (run --apply); a held line has exited")
         else:
             with open(target, "w", encoding="utf-8") as handle:
                 handle.write(flow.iso(flow.utc_now()) + "\n")
-            print("paused after the entry in progress" if command == "pause"
+            print("held: the line exits after the entry in progress and frees its lock" if command == "pause"
                   else "the line stops after the entry in progress")
         return common.OK
     if command == "status":

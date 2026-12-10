@@ -13,7 +13,8 @@ What it does
   When the only lines found are a generic "Process completed with exit code 1", the cause is what
   the step printed just above it: each such entry also gets "before", the step's last few
   meaningful lines (group markers, "[command]" echoes, git configuration noise, timestamps-only
-  lines and post-job cleanup skipped). --format text prints them above the error line.
+  lines, post-job cleanup and stack frames skipped). --format text prints them above the error
+  line.
 
 Why
   A job log is often tens of thousands of lines. Handing it to a model to "find why it failed" costs

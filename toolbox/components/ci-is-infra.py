@@ -4,8 +4,10 @@
 What it does
   Reads job records with their error lines (from ci-log-errors) and adds two fields to each:
   "infra": true when a line matches a known infrastructure failure (a download cut off, a rate
-  limit, a runner that lost contact, a full disk, a server error from a package mirror), and
-  "reason": the name of what matched. Anything it does not recognise is "infra": false.
+  limit, a runner that lost contact, a full disk, a server error from a package mirror (curl's
+  "returned error: 502/503/504" too), apt not finding a package right after reading its lists, a
+  crash of the Dependabot updater), and "reason": the name of what matched. Anything it does not
+  recognise is "infra": false.
   --format text prints the verdict per job with the error lines it judged, so a person can check.
   It is a first sort, not a ruling: read the lines before you act on it.
 
@@ -39,10 +41,21 @@ INFRA_SHAPES = [
     ("name resolution", r"Could not resolve host|Temporary failure in name resolution|getaddrinfo ENOTFOUND"),
     ("rate limit", r"rate limit|429 Too Many Requests|secondary rate limit"),
     ("server error", r"\b(500 Internal Server Error|502 Bad Gateway|503 Service Unavailable|504 Gateway Time-?out)\b"),
+    # curl -f's own words for a server error. Only 502, 503 and 504 (a proxy or mirror that is down
+    # or overloaded): a 404 or 403 for a file the project itself names is a real failure.
+    ("server error", r"curl: \(22\) The requested URL returned error: 50[234]\b"),
+    # apt's package lists are a mirror's snapshot: while a mirror syncs, a package it lists elsewhere
+    # is missing for a while. Only right after apt read its lists, so a bare "Unable to locate
+    # package" printed by something else is not taken.
+    ("package mirror out of step", r"^E: Unable to locate package \S+", {"after": r"^Reading package lists"}),
+    # The updater itself crashed (GitHub's dynamic Dependabot run), not the project's files: not when
+    # the log names an error type that the project's own manifests cause.
+    ("dependabot updater crash", r"Dependabot encountered an error performing the update",
+     {"unless": r"dependency_file_not_(found|parseable|resolvable|supported|evaluatable)"
+                r"|git_dependencies_not_reachable|private_source_authentication_failure"}),
     ("runner lost", r"lost communication with the server|runner has received a shutdown signal|The hosted runner"),
     ("disk full", r"No space left on device|ENOSPC"),
 ]
-
 
 def parse_extra(pairs):
     extra = []
@@ -54,17 +67,44 @@ def parse_extra(pairs):
     return extra
 
 
+def shape_parts(shape):
+    """(name, regex, conditions) of a shape written as (name, regex) or (name, regex, conditions)."""
+    name, regex = shape[0], shape[1]
+    return name, regex, (shape[2] if len(shape) > 2 else {})
+
+
+def all_texts(job):
+    """Every line of the job's record that was judged: each entry's "before" lines, then its text."""
+    return [text for entry in job.get("lines") or [] for text in (entry.get("before") or []) + [entry["text"]]]
+
+
+def matches_shape(texts, index, regex, conditions):
+    """Whether texts[index] matches the shape, with its conditions: "after", a line that must come
+    earlier in the same entry's lines."""
+    if not re.search(regex, texts[index], re.IGNORECASE):
+        return False
+    after = conditions.get("after")
+    return not after or any(re.search(after, text, re.IGNORECASE) for text in texts[:index])
+
+
 def classify(job, shapes):
     """The job record with "infra" and "reason" added."""
     if job.get("job_id") is None and not job.get("lines"):
         # The whole run failed before any job ran (a broken workflow file, a refused start). There
         # are no lines to judge, so it is not called infrastructure: a person reads the run page.
         return dict(job, infra=False, reason="the whole run failed with no job log; read the run page")
+    everything = all_texts(job)
     for entry in job.get("lines") or []:
-        for text in (entry.get("before") or []) + [entry["text"]]:   # "before": what the step printed above
-            for name, regex in shapes:
-                if re.search(regex, text, re.IGNORECASE):
-                    return dict(job, infra=True, reason=name)
+        texts = (entry.get("before") or []) + [entry["text"]]   # "before": what the step printed above
+        for index in range(len(texts)):
+            for shape in shapes:
+                name, regex, conditions = shape_parts(shape)
+                if not matches_shape(texts, index, regex, conditions):
+                    continue
+                unless = conditions.get("unless")
+                if unless and any(re.search(unless, text, re.IGNORECASE) for text in everything):
+                    continue   # the log also says the project's own files caused it: not taken
+                return dict(job, infra=True, reason=name)
     return dict(job, infra=False, reason="no known infrastructure shape in its error lines")
 
 

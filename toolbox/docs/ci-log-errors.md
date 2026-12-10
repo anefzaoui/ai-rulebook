@@ -35,7 +35,9 @@ When every line found is only a generic `Process completed with exit code 1` (or
 N`), no known error shape matched: the cause is what the step printed just above it. Each such entry
 then also gets `"before"`: the step's last meaningful lines (at most 6), from below the step's
 `##[group]Run ...` header (its folded command and `env:`) down to the error. Group markers,
-`[command]` echoes, git configuration noise, timestamps-only lines and post-job cleanup are skipped.
+`[command]` echoes, git configuration noise, timestamps-only lines, post-job cleanup and stack
+frames (`at ...(File.java:12)`, `... 8 more`) are skipped: a dozen frames once filled the window and
+hid the message above them (an Android SDK download's `Premature EOF`).
 The text format prints them as `(above)` lines over the error line, and
 [ci-is-infra](ci-is-infra.md) reads them too.
 

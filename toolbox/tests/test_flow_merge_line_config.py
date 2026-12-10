@@ -262,6 +262,22 @@ class ConfigLine(unittest.TestCase):
         listing = self.repos.git(self.repos.checkout, "ls-tree", "-r", tree)
         self.assertIn("app.py", listing)
 
+    def test_a_held_line_exits_at_once_without_waiting_for_its_idle_time(self):
+        self.topic(30, {"app.py": "x = 3" + NL})
+        self.queue_up(30)
+        config = self.config(idle_exit=1800)
+        with open(config["hold"], "w", encoding="utf-8") as handle:
+            handle.write("held by merge-train" + NL)
+        sleeps = []
+        with mock.patch.object(flow, "sleep", sleeps.append):
+            events = self.run_line(config)
+        self.assertEqual([event["event"] for event in events], ["held-exit"])
+        self.assertEqual(sleeps, [])
+        self.assertEqual(self.recipe_settings, [])
+        self.assertEqual([n for n, _ in linequeue.entries(self.queue)], [30])   # still queued
+        with open(config["log"], encoding="utf-8") as handle:
+            self.assertIn("line held (hold file): exit, lock freed", handle.read())
+
     def test_commands_edit_the_queue_and_the_hold_and_stop_files(self):
         self.queue_up(20, 21)
         config = self.config()

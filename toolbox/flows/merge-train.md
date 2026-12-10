@@ -28,10 +28,10 @@ base under the next. A train tests them together once. Its rules come from real 
 The cars: the pull requests you name (`NUMBER` or `NUMBER@SHA`), or every entry of the line's queue
 not done yet ([queue-next](../docs/queue-next.md) `--all`). A car without a stamp is left out.
 
-1. Hold: creates the hold file, so a running merge line takes no new entry. (A hold file that was
-   already there is left alone and kept.)
+1. Hold: creates the hold file, so a running merge line takes no new entry and exits. (A hold file
+   that was already there is left alone and kept.)
 2. Wait for the line: [lock-take](../docs/lock-take.md) `merge-line --wait`, the lock the line holds
-   while it runs. A held line exits when idle and frees it.
+   while it runs. A held line exits at once (between entries) and frees it.
 3. Build: [train-build](../docs/train-build.md) `--apply`, one branch from the cars' heads, pushed;
    conflicting cars are left out. The record goes to `STAMPS/train.jsonl`.
 4. Pre-check (with `--pre-check`): your command, run in a temporary worktree of the train's head with
@@ -43,11 +43,41 @@ not done yet ([queue-next](../docs/queue-next.md) `--all`). A car without a stam
    [merge-at-commit](../docs/merge-at-commit.md) at its own head, then
    [comment-stamp](../docs/comment-stamp.md) with "Tested together with the other pull requests of
    branch BRANCH at HEAD." Merged cars are added to the done file.
+   A car GitHub refuses as conflicting gets one more chance (see below).
 7. Always: [lock-release](../docs/lock-take.md). Then, if every step went well, the cars not merged
    (left out for conflicts) are put back (they stay in the queue, not done) and the hold file the
    train created is removed. If a step failed (pre-check, CI, a refused merge, an error), the hold
    file stays, with the reason and the cars not merged written in it, and nothing goes back into
    the line by itself.
+
+### A car refused after a green train
+
+After a green train, GitHub refused two cars as conflicting, though each conflicted only in a roadmap
+and a changelog that the train itself had resolved by keeping both sides: the cars merged before
+them had moved the base. Now, when GitHub refuses a car (merge-at-commit's own refusals, closed,
+draft or head moved, are never touched):
+
+1. `git merge-tree` of the car's tested head with the base as it is now (fetched): which files
+   conflict. None: GitHub refused for another reason, the car is left out. Any file that is not
+   append-only by name (changelog, roadmap, ... and `--keep-both`, the same rule train-build uses):
+   left out for a person.
+2. In a temporary worktree of the car's head: [pr-sync](../docs/pr-sync.md) merges the base in,
+   keeping both sides in those files.
+3. [carry-over](../docs/carry-over.md) compares the car's own change before and after, leaving out
+   only the files whose both sides were kept: it must be the one the train tested.
+4. [pr-push-fixes](../docs/pr-push-fixes.md) pushes the merge commit to the car's branch: only the
+   same repository, or a fork whose author lets maintainers edit; never forced.
+5. Once GitHub shows the new head, merge-at-commit merges at it, and the stamp gets one more line:
+   `Carried over: tested at OLD in the train; GitHub then refused it as conflicting (the pull
+   requests merged before it moved main), so main was merged in keeping both sides in
+   CHANGELOG.md; NEW holds the same own change outside those files.` Event `car-synced`, then
+   `merged` with `head` (the new one) and `tested_head`.
+
+Any step that says no leaves the car out as before: event `car-sync-refused` with the reason, then
+`not-merged`, and the hold is kept for a person. CI is not waited for again on the new head: the
+train tested the car's change, and the new head adds only the base's commits and both sides of
+append-only files. A repository whose rules require checks on the head makes GitHub refuse that
+merge, and the car is left out.
 
 Without `--apply`: builds the train and throws it away, runs the pre-check on that head (it only
 checks), and reports which cars it would hold. No hold, no lock, nothing pushed, nothing written.
@@ -76,10 +106,11 @@ Run it inside a clean checkout of the repository (train-build needs one).
 | `--keep-both PATTERN` | One more append-only file pattern for train-build (repeat). |
 | `--method` | `squash` (default), `merge` or `rebase`. |
 | `--allow-red-file FILE`, `--ci-args TEXT` | Passed to ci-wait (see [ci-verdict](../docs/ci-verdict.md)). |
+| `--head-wait SECONDS` | After a refused car's sync is pushed, how long to wait for GitHub to show the new head (default 120). |
 | `--repo OWNER/NAME` | The GitHub repository (default: the current folder's). |
 
 Events, one JSON line each: `started`, `held`, `lock-taken`, `train-built`, `pre-check`, `ci`,
-`merged`, `not-merged`, `lock-released`, `put-back`, `released-hold`, `kept-hold`, `lock-busy`,
+`car-synced`, `car-sync-refused`, `merged`, `not-merged`, `lock-released`, `put-back`, `released-hold`, `kept-hold`, `lock-busy`,
 `skipped`, `dry-run`.
 
 ## Walkthrough
@@ -107,7 +138,30 @@ conflicted and was left out; the line stays held, and the hold file says why:
 $ cat tmp/line.hold
 held by merge-train merge-train: CI is not green on the train head dddddddddddd.
 Not merged: #1, #2, #3.
-Delete this file to let the merge line go on.
+Delete this file, then start the merge line again.
+```
+
+A green train whose second car GitHub refused after the first was merged, from the tests (git,
+pr-sync, keep-both-sides and carry-over run for real on temporary repositories; GitHub is faked;
+`time` left out, folder shortened):
+
+```text
+{"flow": "merge-train", "event": "started", "cars": [1, 2]}
+{"flow": "merge-train", "event": "lock-taken"}
+{"flow": "merge-train", "event": "train-built", "head": "dddddddddddddddddddddddddddddddddddddddd", "held": [1, 2], "record": "tmp/stamps/train.jsonl", "left_out": []}
+{"flow": "merge-train", "event": "ci", "head": "dddddddddddddddddddddddddddddddddddddddd", "green": true, "exit_code": 0}
+{"flow": "merge-train", "event": "merged", "number": 1, "head": "172be9708d9f93d8864b8677aa0c1b424ba2557c"}
+{"flow": "merge-train", "event": "car-synced", "number": 2, "head": "a1a9d715fb0588e143e8af5e76a7eab59af87d6a", "new_head": "96133bbc1789281c39ced69e6b37453e5f12d645", "files": ["CHANGELOG.md"]}
+{"flow": "merge-train", "event": "merged", "number": 2, "head": "96133bbc1789281c39ced69e6b37453e5f12d645", "tested_head": "a1a9d715fb0588e143e8af5e76a7eab59af87d6a"}
+{"flow": "merge-train", "event": "lock-released"}
+{"flow": "merge-train", "event": "put-back", "numbers": []}
+```
+
+The stamp of #2 ends with:
+
+```text
+Tested together with the other pull requests of branch merge-train at dddddddddddd.
+Carried over: tested at a1a9d715fb05 in the train; GitHub then refused it as conflicting (the pull requests merged before it moved main), so main was merged in keeping both sides in CHANGELOG.md; 96133bbc1789 holds the same own change outside those files.
 ```
 
 The `--apply` run was not made against a real repository for this page: it merges other people's
@@ -120,9 +174,11 @@ train's tree, with the base branch's copy when the train changed the check.
 - Changes, only with `--apply`: the hold file (removed at the end, or kept with the reason); the
   lock (taken, then given back); the train branch (force-pushed by train-build); a temporary
   worktree for the pre-check (removed); merges and stamp comments; the done file, the log and
-  `STAMPS/train.jsonl`.
+  `STAMPS/train.jsonl`; for a car refused only for append-only conflicts, a merge commit of the
+  base pushed to its branch (never forced; made in a temporary worktree, removed).
 - Calls: lock-take, lock-release, queue-next, train-build, ci-wait, train-holds, merge-at-commit,
-  comment-stamp (`git` and `gh` through them); `git worktree` and your pre-check command.
+  comment-stamp, pr-sync, carry-over, pr-push-fixes, pr-head (`git` and `gh` through them); `git
+  fetch`, `git merge-tree`, `git worktree` and your pre-check command.
 
 ## Exit codes
 
@@ -134,4 +190,6 @@ failed (the hold stays).
 ## Limits
 
 - One train at a time per locks folder, the same lock as the merge line.
-- A kept hold waits for a person. The merge line, if it runs, stays paused and then exits when idle.
+- A kept hold waits for a person. The merge line, if it runs, exits at once (`held-exit`); start it
+  again once the hold is gone. After a train that went well, the cars it put back wait for the next
+  start of the line too.
