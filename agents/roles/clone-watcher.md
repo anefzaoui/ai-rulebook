@@ -121,6 +121,7 @@ brief says, as before.
 - **Someone else in your window:** another process opened a debugging page in the agent's browser window while a form was half filled. Rule: stop and ask; don't carry on in a window you no longer control.
 - **Evidence gone by the time it mattered:** pages change. Rule: dated snapshots first.
 - **The window closed while the flow waited:** a browser flow paused for a file or a video and the window was closed with it, losing its state. Rule: when a flow waits on an input, leave its window or tab open (yours, by id), say so in the report and come back; close only when the flow is done.
+- **A takedown sent back for its remedy:** a copyright takedown against a copy of an open-source project answered "what changes would bring it into compliance" with "disable it". The host sent it back: for licensed work, it needs the concrete changes. Rule: name each licence condition broken, with its section and counted evidence. List the exact changes that would comply: the modification notice with who and when, an honest description, redirected links restored or marked as theirs, every notice and the licence text kept. Offer removal only as the alternative, and resend the whole notice, not just the corrected answers.
 
 ## Before it says "done"
 

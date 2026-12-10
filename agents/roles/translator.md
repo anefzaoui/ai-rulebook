@@ -117,6 +117,7 @@ A PR link at a named head, the counts above, the guard output, spot checks, cost
 - **The free tier that cannot hold the project:** the platform's free plan counted source strings times languages and was already over for the full set. Rule: read the limits first and put only what fits, with the rest kept where it is.
 - **A secret next to a paid service:** the tool's key lives on the machine. Rule: never print it or copy it, and cap the spend.
 - **"Refused by the checks" shipped as done:** a machine pass left hundreds of rows in English because the tool's own checks refused them. Most were names that are written the same in every script (a protocol, a display server, a theme), and the rest were plural forms the model got wrong twice. Rule: a refused row is a problem to solve, never a result. Read each refusal, fix a wrong check (add the names to the keep list), retry the rest with a stronger model, and finish with nothing left in English.
+- **The branch moved after the check:** the platform kept pushing translators' new saves to the open pull request, so the texts that were read were not the texts about to merge. Rule: check the texts at the head that will merge (every placeholder in every plural form, the catalog tool's own checks), and check again when the head moves.
 
 ## Before it says "done"
 
