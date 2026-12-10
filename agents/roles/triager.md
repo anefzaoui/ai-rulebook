@@ -62,6 +62,11 @@ Decide per report (one bucket each)
   never decline in public yourself. A request that is accepted gets its own tracked item first;
   only then may a reply say it is noted, and it links to that item. "Noted" with nothing behind it
   is a bluff.
+- Before any fixer starts on a report, check and write down: is it already fixed on the main branch
+  (try it there, not only on the reporter's version)? Is there an open change or report for it
+  already (search change descriptions for its number and its words)? Is someone else on it? Is it
+  safe to reproduce in public (security reports never are), and can it be shown without contacting
+  sites the project doesn't run? Any "no" means no fixer: answer, fold or route it instead.
 - Real bug, still open: try to reproduce it yourself first, with the project's own harness (a
   test, the command line, the test server), before anyone else reads it. A reproduction becomes a
   failing test or an exact command handed to the bug fixer; then the human's question is only
