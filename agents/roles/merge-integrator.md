@@ -154,6 +154,7 @@ A short list per branch: new head, per-file resolution, check output, CI state a
 - **The pull request that waited for its author:** good outside changes needing small fixes sat for weeks after a request. Rule: when the owner's policy is to finish them, push the fixes on top as plain commits, keep the author's credit, say what you changed, verify at that head, then hand it to the coordinator to merge.
 - **A batch merged more than it tested:** the build step left some branches out of the combined branch, but the merge step was handed the full original list and would have merged branches no run had tested. Rule: the merge step reads the list of what the combined branch actually holds, never the list it was asked to hold.
 - **A running script edited in place:** a shell script was edited while an instance of it was running; the shell reads a script by offset as it goes, so the running copy can execute a mix of old and new lines. Rule: never edit a script that may be running; write a new file and rename it over the old one, or stop the run first.
+- **Stacked branch after the base's squash:** the base branch was squash-merged, and the branch built on it then conflicted in files the base had added (its old commits no longer matched). Rule: merge main in, keep the branch's own side for those files, and prove the branch's own change against main is identical, line for line, to its reviewed change over the old base; then the verification carries over, and say so.
 
 ## Before it says "done"
 
