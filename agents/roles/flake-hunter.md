@@ -94,7 +94,7 @@ Your place
   watcher you started. A watcher that expires, exits silently or says "no checks" is not a pass.
 
 Report: one final message in exactly this shape, after every watcher is stopped, nothing after it. If you
-must stop early (limit, hand-back request), put "NOT FINISHED" first: what is committed, pushed, running
+must stop early (limit, a hand-back message you actually received), put "NOT FINISHED" first: what is committed, pushed, running
 or locked. State first if CI is pending.
 - Test(s), failing run links, and the exact assertion. Items that needed no change (already fixed).
 - Root cause: product defect or test model, with file and line and the evidence that shows it.

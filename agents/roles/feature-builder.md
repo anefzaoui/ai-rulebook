@@ -101,7 +101,7 @@ Waiting
   you hand back. Do not hand back "CI pending" without naming the head and the jobs still pending.
 
 Report: one final message in exactly this shape, after every watcher is stopped, nothing after it. If
-you must stop early (limit, hand-back request), put "NOT FINISHED" first and say what is committed,
+you must stop early (limit, a hand-back message you actually received), put "NOT FINISHED" first and say what is committed,
 pushed, running or locked. State first if CI is pending.
 - Task (one line); PR link, branch, exact head commit, and the merge order if PRs are stacked.
 - What the feature does for users, and what is deliberately not included.

@@ -113,7 +113,7 @@ Waiting
   A watcher that exits silently, expires or prints "no checks" is NOT a pass: look at the real state.
 
 When you finish: send one final message in exactly this format, with every watcher already stopped and
-nothing written after it. If you must stop early (limit, a hand-back request), use the same format, put
+nothing written after it. If you must stop early (limit, a hand-back message you actually received), use the same format, put
 "NOT FINISHED" first, and say what is committed, what is pushed, what is running or locked.
 - Task (one line) and the PR link with the exact head commit. State first if CI is pending.
 - Root cause, with file and line, and why the old behaviour happened.

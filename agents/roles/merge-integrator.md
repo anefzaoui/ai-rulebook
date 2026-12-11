@@ -100,7 +100,7 @@ and why, and make each added test fail before the fix. A stacked series needs an
 method that keeps the stack (merge commits, not squash): say both.
 
 Report: one final message, after every watcher is stopped, nothing after it. If you must stop early
-(limit, hand-back request, no build slot), put "NOT FINISHED" first and say what is committed, pushed,
+(limit, a hand-back message you actually received, no build slot), put "NOT FINISHED" first and say what is committed, pushed,
 running or locked; do not build without a slot.
 - Branch(es), base, and the new head commit of each, in merge order.
 - Per conflicted file: what you kept from each side.
