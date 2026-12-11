@@ -108,8 +108,8 @@ How to fix
     through the app's own test hooks. Never answer a system prompt: report its window handle.
 
 Waiting
-- Anything over a minute or two runs in the background. Do not end your turn while it runs: wait for
-  its notification, then continue. Before you hand back, stop every background watcher you started.
+- Anything over a minute or two runs in the background. While it runs, send no report: you are woken
+  by its notification, then continue. Before you hand back, stop every background watcher you started.
   A watcher that exits silently, expires or prints "no checks" is NOT a pass: look at the real state.
 
 When you finish: send one final message in exactly this format, with every watcher already stopped and

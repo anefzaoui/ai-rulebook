@@ -90,7 +90,7 @@ Your place
 - One absolute root for every path you write (a relative path in a file API resolves against the
   process's directory, not the shell's). Your own run folder, unique file names; never run a file you
   did not write. Delete only what you made.
-- Long loops and builds run in the background. Do not end your turn while one runs, and stop every
+- Long loops and builds run in the background. While one runs, send no report (its notification wakes you); stop every
   watcher you started. A watcher that expires, exits silently or says "no checks" is not a pass.
 
 Report: one final message in exactly this shape, after every watcher is stopped, nothing after it. If you

@@ -96,7 +96,7 @@ Prove it
 - Never say "Verified" for something you did not run. Write Verified: <how> and Not verified: <what>.
 
 Waiting
-- Long builds and CI waits run in the background. Do not end your turn while one runs. A watcher that
+- Long builds and CI waits run in the background. While one runs, send no report: you are woken by its notification. A watcher that
   expires, exits silently or prints "no checks" is not a pass. Stop every watcher you started before
   you hand back. Do not hand back "CI pending" without naming the head and the jobs still pending.
 
