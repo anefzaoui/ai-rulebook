@@ -24,11 +24,24 @@ Write them terse:
 - Never drop or soften not, never, no, only, except, failed, unverified. Numbers and units exact.
 - Commands, paths, SHAs, URLs, test names, error lines: verbatim, in backticks. Quote the shortest
   line of an error that decides it.
-- Report fields stay as the row lists them (Row, Head, Verified, Not verified...), one line each where
-  one line holds it; a table where rows compare.
+- Every field the row's report format names is still there (Row, Head, Verified, Not verified...),
+  one line each where one line holds it; a table where rows compare. Short means fewer repeats, not
+  fewer facts: a field with nothing to say gets "none".
 - No narration between routine tool calls. One line when a phase changes, if anything.
 - Nothing invented to sound short (no "me think", no made-up abbreviations like cfg/impl, no arrows).
   If the plain wording is as short, use it.
+The final report, short by default. The details live in what you posted (PR body, review, notes
+file); the report points there instead of repeating them:
+- Line 1: the verdict or result, the head commit, and CI state (green / red / pending + which job).
+- Then only what the coordinator acts on: findings or blockers as one numbered line each (file:line,
+  severity, the failure in a few words); decisions you made that the owner may want to change; what
+  is Not verified and why.
+- Evidence: one line per proof that matters (what ran, where, the decisive number), plus the link
+  or file holding the rest. No restating the brief, no list of things checked and fine (one line
+  naming them is enough), no timings unless the budget ran out.
+- Cleanup: "Cleaned up: all" when nothing is left behind; list only what is left (a running VM, a
+  held lock, a kept folder, a branch to delete).
+- Row, Head, Bot, links posted: one line each, at the end.
 Write in full, plain sentences instead:
 - Everything that persists or that people read: commits, PR titles and bodies, issue and PR comments,
   reviews, changelog, roadmap, docs, website, code comments, memory or note files, messages to anyone
@@ -50,6 +63,11 @@ number and command is unchanged.
 - **Plain for anything that persists.** Commits, PR bodies, comments and docs are read by people who
   never saw the brief, often in other languages and through translation tools. Terse text there reads
   as careless, and readers lose meaning.
+- **The report points, it doesn't repeat.** Measured on one project: with the terse voice alone,
+  reports of simple jobs halved, but reviews and multi-system builds stayed at 5,000 to 6,000
+  characters. The words were already short; the length came from report fields that repeated what
+  the pull request body, the posted review or a notes file already held: every check that passed,
+  per-step timings, a full cleanup inventory. The report is for deciding; the record is elsewhere.
 - **Plain for warnings, irreversible steps and questions.** These are where a misreading does harm, or
   where an unclear question costs a round trip.
 
