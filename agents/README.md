@@ -38,8 +38,10 @@ overlay, the way yours will.
    For a row that changes code, fill `{REVIEW_CHECKS}` too: the toolbox's
    [checks-before-coding](../toolbox/recipes/checks-before-coding.md) recipe turns the files the task
    will touch into the review checklist items they trigger, before anyone writes code.
-4. **Start the agent** with the model the row recommends.
-5. **Check its report against the row's report format.** When something slips through (a revert, a
+4. **Add the [voice](voice.md)** block below the row's prompt: terse reports to the coordinator, plain
+   writing for everything people read later (commits, PRs, comments, docs).
+5. **Start the agent** with the model the row recommends.
+6. **Check its report against the row's report format.** When something slips through (a revert, a
    follow-up fix, a bug report, a red main branch: the toolbox's
    [outcome-log](../toolbox/docs/outcome-log.md) finds them), fix the cause in this order: a design
    change that removes the risk, a test or lint rule, a review-checklist line, and only then the row's
