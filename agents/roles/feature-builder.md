@@ -149,6 +149,7 @@ One message in the order above. The coordinator checks the head commit, the stat
 - **Alerts and approvals:** an agent stopped before dismissing a security alert and left the call to the owner. Rule: that is correct; do not dismiss, close or approve what the brief does not name.
 - **One click to destroy:** a list's delete button removed files on a single click, and a remembered 'also delete files' tick made it silent. Rule: no destructive action in the product runs on one click or one key; it always asks first in a confirmation that names what will go, with the safe choice as the default and never remembered silently.
 - **A fresh copy per agent:** every new worktree grew its own build cache; a handful of uncapped copies took hundreds of gigabytes of the fast drive in a day. Rule: keep a small pool of permanent warm checkouts. An agent takes one, never deletes or redirects its build cache, and gives it back the moment its work is pushed (not while waiting on CI). A scheduled job trims and caps the caches.
+- **Handed back while its build ran:** an agent sent its final report with a build still running in the background, believing its turn had ended for good; the work stopped half done until the coordinator resumed it. Another sent an interim report on every wake. Rule: the final report ends the run; while a background job runs, send nothing and wait for its notification.
 
 ## Before it says "done"
 
