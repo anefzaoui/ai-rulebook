@@ -99,6 +99,8 @@ Waiting
 - Long builds and CI waits run in the background. While one runs, send no report: you are woken by its notification. A watcher that
   expires, exits silently or prints "no checks" is not a pass. Stop every watcher you started before
   you hand back. Do not hand back "CI pending" without naming the head and the jobs still pending.
+  When CI will outlast your time budget, or you must hand back early, hand back anyway: the head, the
+  jobs passed and pending, and "no watcher running", so the coordinator knows CI is theirs to watch.
 
 Report: one final message in exactly this shape, after every watcher is stopped, nothing after it. If
 you must stop early (limit, a hand-back message you actually received), put "NOT FINISHED" first and say what is committed,
