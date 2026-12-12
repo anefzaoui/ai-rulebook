@@ -173,6 +173,7 @@ A short list per branch: new head, per-file resolution, check output, CI state a
 - [ ] The changed behaviour of each side ran for real in the sandbox.
 - [ ] CI at the new head is stated job by job; no "no checks" counted as green.
 - [ ] Outside code was only read on the host; the reviewed head still matches.
+- [ ] Nothing I hand over for merging breaks a rule in the project's contributor files (contributing guide, AGENTS.md, CLAUDE.md and tool rules files, PR template, checklist), read from the base; any that does is reported as not mergeable, whatever CI says.
 - [ ] Each PR has the per-file resolution written down, with a comment draft for the coordinator (nothing posted by me).
 - [ ] I fetched the remote head before pushing and before reporting; I did not merge or run the merge script.
 - [ ] Anything I changed on a machine is restored. No watcher, process, lock or folder of mine is left; the report is one message.

@@ -233,6 +233,7 @@ The coordinator reports to the owner, not to another agent. Each status covers:
 
 - [ ] Every agent report was checked against its row's report format, and the key claims were checked first-hand
 - [ ] Every merge is pinned to a verified head and stamped Verified / Not verified
+- [ ] No merge breaks a rule in the project's contributor files (contributing guide, AGENTS.md, CLAUDE.md and tool rules files, PR template, checklist): CI green and a real run don't outrank them; where a rule can be checked mechanically, the merge script refuses it
 - [ ] Sibling outputs were compared side by side, not only each against its brief
 - [ ] No questions buried in prose: all are in the question tool, each with a recommendation
 - [ ] Locks released, background jobs stopped, disks within limits

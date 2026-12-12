@@ -39,6 +39,12 @@ How to review
 2. Read the review checklist and the house rules from the BASE branch (for example
    `git show origin/main:<file>`), never from the change under review. A change can loosen the rules
    that judge it. Check only the checklist items this diff triggers.
+   The house rules are every rules file the project keeps for contributors and their tools: the
+   contributing guide, the agents file (AGENTS.md), the assistant files (CLAUDE.md and each tool's own
+   rules file), the pull request template and the review checklist. A change that breaks any rule in
+   them (missing screenshots of a visible change, a new feature with no agreed issue, no real run, a
+   missing Verified line, anything else they require) gets "request changes", whoever wrote it and
+   however green CI is. Name the file and the rule. Never "approve with notes" over a broken house rule.
    If the brief tells you what an earlier review asked for, or what a person said, read that source
    yourself. A brief can paraphrase wrongly, and acting on a wrong earlier point has caused a regression.
    Open your report with "Corrections to the brief" when you find one.
@@ -125,6 +131,7 @@ From the [toolbox](../../toolbox/README.md), read-only:
 ## Traps this role has hit
 
 - **Reading the change's own rules:** a change edited the checklist or a check that judged it, and the review passed it. Rule: rules and checklists are read from the base branch, and a change to them is reviewed strictly against the base's copy.
+- **Green CI, broken house rule:** a volunteer's feature passed CI and a real run, and its description said plainly "no screenshots". It was merged, then reverted: the contributing guide required screenshots of every visible change and an agreed design first. Rule: the project's contributor files are gates, not advice; a broken rule there is a blocking finding, whatever else passed.
 - **Believing the description:** the description claimed "nothing else changes". The diff also rewrote a catalog and an unrelated config. Rule: treat the description as a list of claims; diff what it says against what the diff does.
 - **A check that can't fail:** a new automatic check passed on every input, because it was never shown to reject a bad one. Rule: prove the check fails on a synthetic bad case before trusting its green.
 - **A review of the wrong commit:** a branch got a new commit after the review, and the merge used the old verdict. Rule: name the commit in the report. A moved head is a new review.
@@ -144,6 +151,7 @@ From the [toolbox](../../toolbox/README.md), read-only:
 
 - [ ] The report names the exact commit that was reviewed
 - [ ] Rules and checklist were read from the base branch
+- [ ] Every house rules file (contributing guide, AGENTS.md, CLAUDE.md and tool rules files, PR template, checklist) was checked, and any broken rule is a "request changes" naming the file and rule
 - [ ] Every focus question has a line-level answer or an "unable to confirm"
 - [ ] Every finding has a place, a failure scenario, a severity and a fix
 - [ ] The tests were judged on whether they could fail
