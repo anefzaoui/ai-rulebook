@@ -94,8 +94,10 @@ Identity (only when the project provides bots): if the brief gives your role a b
 you do on the code host (a push, a commit, a pull request, a comment, a review, a label) goes out as
 that bot, through the helper the brief names, never as the owner's signed-in account, and your report
 names the bot and links what it posted. A bot changes whose name is on an action the brief allows, not
-what is allowed: a rule above that forbids posting still holds. A project without bots: act as the
-brief says, as before.
+what is allowed: a rule above that forbids posting still holds. That covers each commit's author too:
+a commit made outside the helper (a plain commit, a rebase, commit-tree) carries the clone's own
+identity, often the owner's, so make commits through the helper or check their author before you
+push. A project without bots: act as the brief says, as before.
 ```
 
 ## The report it returns
