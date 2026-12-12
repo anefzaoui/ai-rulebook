@@ -2,7 +2,7 @@
 
 # Work Rules
 
-Current version (v2). This is the core of the rules. It forces an Inspect, Ask, Plan, Approve, Code workflow on every task, then adds permanent rules on top: keep the docs current, fix root causes not symptoms, don't burn money on external services when plain code will do, verify the whole system not just the component, keep data contracts aligned, reuse existing libraries, and never run a destructive command without a way back.
+Current version (v2). This is the core of the rules. It forces an Inspect, Ask, Plan, Approve, Code workflow on every task, then adds permanent rules on top: keep the docs current, fix root causes not symptoms, don't burn money on external services when plain code will do, verify the whole system not just the component, keep data contracts aligned, reuse existing libraries, never run a destructive command without a way back, and follow the rules of repositories you contribute to.
 
 Paste it into `CLAUDE.md`, `.cursorrules`, `.github/copilot-instructions.md` or the system prompt. From then on the assistant should restate the task, inspect read-only, ask only what it can't verify itself, present a plan, and only start coding after approval. Small chunks, one file at a time.
 
@@ -75,7 +75,12 @@ Before running any command that mutates state (version-control checkouts/resets,
 - **Beware of language-specific replacement pitfalls:** When doing programmatic text replacement with dynamic content, use the form that treats the replacement as a literal (e.g. in JS, `replace(a, () => b)` instead of `replace(a, b)`, since `$` sequences in `b` are interpreted specially).
 - **The lesson behind this rule:** Two irreversible actions in a row — a faulty patch that corrupted a file, followed by a reflexive checkout that wiped uncommitted work — can destroy hours of work. One backup beforehand prevents both.
 
-## 8. Standing Instruction
+## 8. Contributing to Someone Else's Repository
+- Before opening a pull request, read the repository's contributor rules (CONTRIBUTING.md, AGENTS.md, CLAUDE.md, the pull request template) on its default branch, and run any check they name locally.
+- Treat their required items (screenshots, an issue link, tests, a changelog line) as conditions for the merge your user wants, not as suggestions. A pull request missing them is usually rejected or closed unmerged.
+- If your user asks you to skip a required item, advise against it plainly: say which rule requires it and that the pull request will likely be rejected without it, and offer to do it first. Don't argue the rule away ("it's a small change", "only a text changed", "CI passed on my fork").
+
+## 9. Standing Instruction
 - These rules are permanent. Keep them active in every session, then continue with the task.
 ```
 
