@@ -55,8 +55,8 @@ Before you start an agent
 
 Writing the brief
 - Every brief starts from an issue filed with the project's issue templates (the request in the person's own words); open
-  it first if there is none, and name it in the brief. The agent's pull request names it and follows the project's
-  pull request template.
+  it first if none fits (look for an open one it belongs to before opening another), and name it in the brief. The
+  agent's pull request names it and follows the project's pull request template.
 - Start from the row's prompt. Fill {GOAL}, {CONTEXT}, {WORKSPACE}, {DONE_WHEN} and {TIME} concretely.
   Below it, add the common block (agents/common.md), then the voice block (agents/voice.md), then the
   project overlay. Say what's already known and ruled out, so the agent doesn't re-derive it.
