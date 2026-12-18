@@ -15,7 +15,7 @@
 | `{CONTEXT}` | How the catalogs work (file format, who owns each row, how a row is marked as machine or reviewed), what a previous run did, what is already open |
 | `{WORKSPACE}` | The agent's own checkout and run folder; the checkout it must never touch |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: a PR (or a written plan) with named checks passing, counts per area and language |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{BUDGET}` | The cost cap for any paid translation service, and what to do at the cap |
 | `{PROJECT_RULES}` | The project's overlay: the extraction, translation, guard and lint commands, the review checklist's translation items |
 

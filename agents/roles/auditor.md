@@ -16,7 +16,7 @@
 | `{WORDS}` | The word limit for the final message (the full list goes in the file) |
 | `{WORKSPACE}` | Read-only paths, plus a run folder it may write notes to; the machine or emulator it may use, with its lock |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: the deliverable: ranked list, table or file, and a word limit |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The overlay: the project's rules, its private-data limits, clean-room limits |
 
 ## The prompt

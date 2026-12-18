@@ -14,7 +14,7 @@
 | `{CONTEXT}` | Each claim, numbered, with the commit it applies to; the bug report the change answers; what is known to fail already |
 | `{WORKSPACE}` | The isolated place to run (VM, emulator, headless browser, a private data folder) with its lock and its limits; the folder for evidence |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: a PASS / FAIL / NOT CHECKED line per claim, with evidence, and a Verified / Not verified stamp per change |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The project's overlay: how the real thing is run, how to isolate it, machine rules |
 | `{COMMIT}` | The exact head commit(s) to verify |
 

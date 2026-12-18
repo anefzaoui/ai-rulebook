@@ -15,7 +15,7 @@
 | `{CONTEXT}` | The source of truth (the changelog, the code, the catalogs), what shipped and what has not, the audience |
 | `{WORKSPACE}` | The agent's own checkout and run folder; the list of files it may edit and the files it must not touch |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: a PR at a named head with checks passing, or the files written |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The project's overlay: public-file rules, style, translation commands, design context for the site, verify steps |
 
 ## The prompt

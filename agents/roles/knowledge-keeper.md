@@ -15,7 +15,7 @@
 | `{CONTEXT}` | Where the docs go in the repository, existing docs they must link to or replace, the code they describe |
 | `{WORKSPACE}` | The agent's own branch and scratch folder; the sources are read-only |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: every source item is placed (a page and a heading), merged into another, or retired with why; the pages link and build; a pull request |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The overlay: the docs' layout and voice, what is private, how docs changes are reviewed |
 
 ## The prompt

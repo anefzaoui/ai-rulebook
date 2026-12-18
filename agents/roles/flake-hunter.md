@@ -14,7 +14,7 @@
 | `{CONTEXT}` | The failing run and job links, the assertion text and line, how often it fails and where, an unconfirmed hypothesis to confirm or refute, related past fixes |
 | `{WORKSPACE}` | Own checkout, run folder, build slot, VM or machine lock; the checkout it must never touch |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: a PR with the root cause, before and after loop results, what the test still proves, CI green at the head |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The overlay: build and CPU limits, where load loops may run, which machines have known network quirks |
 
 ## The prompt

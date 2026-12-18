@@ -15,7 +15,7 @@
 | `{CONTEXT}` | The thread links; the latest release and the next one; what has merged since; findings already made, marked "verify it yourself" |
 | `{WORKSPACE}` | The agent's own run folder for drafts, and a read-only clone for code checks |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: the files that must exist (one reply file per thread, an index, a notes file) and the counts that must match |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{VOICE}` | The owner's voice notes: person ("I", never "we" for a one-person project), warmth, language rules, what the owner never says |
 | `{PROJECT_RULES}` | The project's overlay: how fixed items are tracked, how ideas get an issue, scope and identity rules, wording rules for security |
 

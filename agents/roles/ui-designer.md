@@ -15,7 +15,7 @@
 | `{CONTEXT}` | The request in the requester's words; the approved mockups or reference; what is fixed and not up for debate; earlier versions and what the owner rejected |
 | `{WORKSPACE}` | The agent's own checkout and run folder; the checkout it must never touch |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: approved concepts, or a PR at a named head with the screenshot matrix and CI |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{MODE}` | `concepts` (nothing in the repo changes), `review` (findings only), or `build` (a PR) |
 | `{PROJECT_RULES}` | The project's overlay: design context files, the visual direction, clean-room rule, screenshot tooling, verify steps |
 

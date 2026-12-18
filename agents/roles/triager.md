@@ -14,7 +14,7 @@
 | `{CONTEXT}` | The exact set of reports (numbers, a range, a list) and who has the others; the latest release; recent merges; what is known to be already fixed |
 | `{WORKSPACE}` | Its own run folder and log file (absolute paths); a fresh read-only clone or the API, never the owner's checkout |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: a decision per report; the log; the report format below. State if this run is PLAN ONLY or may write, and which writes |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The overlay: the triage rules file (voice, languages, wording of closing notes, policy for "fixed in next version" and "needs info", security wording), the label list, the owner's standing rules |
 | `{ALLOWED_ACTIONS}` | The exact public actions allowed: comment, label, retitle, close, reopen, move to a discussion. Anything not listed is forbidden |
 

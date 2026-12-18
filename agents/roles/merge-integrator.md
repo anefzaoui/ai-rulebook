@@ -14,7 +14,7 @@
 | `{CONTEXT}` | PR links; what each side changed and why (the list of changes the base gained); what must still work afterwards; the pinned head if the PR is from outside |
 | `{WORKSPACE}` | Own checkout and run folder; which files are generated; the helper scripts for data files |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: the pushed head, the checks that must pass on it, and the comment drafts wanted |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The overlay: the check commands, the stamp format, machine and VM rules, catalog rules |
 
 ## The prompt

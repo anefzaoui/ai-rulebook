@@ -14,7 +14,7 @@
 | `{CONTEXT}` | The PR link and the head commit to review; the PR's own claims; what a previous review already found |
 | `{WORKSPACE}` | A read-only way to see files at that commit (a worktree or `git show`), a run folder for notes, and what it must never touch |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: a verdict and a ranked list of findings, within a word limit |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The project's overlay: review checklist (read from the base branch), house rules, machine rules, what may be run |
 | `{FOCUS}` | The two to seven things most likely to be wrong, as questions that can be answered "yes, here is the line" or "no" |
 | `{HEAD}` | The exact commit to review |

@@ -14,7 +14,7 @@
 | `{CONTEXT}` | Each claim, numbered; earlier numbers; what is known about the reporter's machine |
 | `{WORKSPACE}` | Your checkout and run folder, build slot rules, folders for test data |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: a table per claim with CONFIRMED / PARTLY / NOT REPRODUCED, with spread and conditions |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The overlay: how to build, how to isolate, rules for reference products, load limits |
 | `{BUILDS}` | The exact builds to compare, and how each identifies itself |
 | `{RUNS}` | Minimum runs per case, the states to measure, the sampling interval |

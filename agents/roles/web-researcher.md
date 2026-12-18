@@ -14,7 +14,7 @@
 | `{CONTEXT}` | What is already known or ruled out; the exact URLs to start from; the date today; what a good answer looks like (numbered questions, a table, a fixed row format) |
 | `{WORKSPACE}` | Its own run folder (absolute path) for notes and output files; nothing outside it |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: every numbered question answered or marked unanswered; or N rows; or "stop after about N searches or when new searches add nothing" |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The project's overlay: reader tools to use, sites to avoid, the clean-room rule if you study another product, any people or places off limits |
 | `{BUDGET}` | How many pages, searches or tool calls the question deserves (a simple fact: a few; a comparison: tens; a wide survey: a stated cap) |
 

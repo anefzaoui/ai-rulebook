@@ -14,7 +14,7 @@
 | `{CONTEXT}` | Issue/discussion links, research files already done, decisions already made (defaults, who can reach it, what is off by default), neighbouring open PRs |
 | `{WORKSPACE}` | Own checkout, run folder, data folder; what it must never touch; files other agents own |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: a PR at a named head with the listed checks, screenshots or proof, and CI green on it |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{REVIEW_CHECKS}` | The review checklist items the files this task will touch trigger, made before any code (the toolbox's [checks-before-coding](../../toolbox/recipes/checks-before-coding.md) recipe), pasted as they are |
 | `{PROJECT_RULES}` | The overlay: verify steps, review checklist, documentation and marketing duties, screenshot rules, build and machine limits |
 

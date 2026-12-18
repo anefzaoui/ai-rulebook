@@ -14,7 +14,7 @@
 | `{CONTEXT}` | Machines that exist, their state, which are in use by other agents, what earlier agents learned |
 | `{WORKSPACE}` | Your run folder, the machine names you may touch, the locks to take, the drive for big files |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: the observable end state: machine off or on, snapshot name, helper commands documented |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The overlay: lock names, drive letters, CPU cap, RAM floor, account and password tooling, helper scripts, forbidden machines |
 | `{VM_SPEC}` | Name, OS image and where it is, CPUs, RAM, disk cap and format, firmware, graphics, network |
 | `{CPU_CAP}` | The percentage cap to set after every start, if the owner is at the machine |

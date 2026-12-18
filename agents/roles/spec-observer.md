@@ -14,7 +14,7 @@
 | `{CONTEXT}` | Earlier observation notes to read first (and the style to continue); what is already known (as claims to verify, not as facts); the product and version |
 | `{WORKSPACE}` | The agent's scratch folder; the private notes file it appends to; the screenshots folder; the lock to take |
 | `{DONE_WHEN}` | The checks it runs and shows the output of; here: each question answered with what was seen, or marked not observed; the reference product restored to how it was found |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The overlay: the clean-room rule, the private location for findings, how windows are driven, screen etiquette, the loopback address the reference product doesn't hook |
 | `{PERMISSION}` | Whether the owner approved using the licensed reference product, and until when |
 
