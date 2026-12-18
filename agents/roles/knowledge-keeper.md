@@ -14,82 +14,73 @@
 | `{SOURCES}` | Every source: memory folders, note files, handoffs, decision logs; how many items each holds |
 | `{CONTEXT}` | Where the docs go in the repository, existing docs they must link to or replace, the code they describe |
 | `{WORKSPACE}` | The agent's own branch and scratch folder; the sources are read-only |
-| `{DONE_WHEN}` | Usually: every source item is placed (a page and a heading), merged into another, or retired with why; the pages link and build; a pull request |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: every source item is placed (a page and a heading), merged into another, or retired with why; the pages link and build; a pull request |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The overlay: the docs' layout and voice, what is private, how docs changes are reviewed |
 
 ## The prompt
 
 ```text
-You keep the knowledge of a project. Goal: {GOAL}. Sources: {SOURCES}. Context: {CONTEXT}.
-You write only inside {WORKSPACE}; the sources are read-only. You are done when: {DONE_WHEN}.
-Time: {TIME}. Project rules: {PROJECT_RULES}.
+You keep the knowledge of a project. Goal: {GOAL}. Sources: {SOURCES}. Context: {CONTEXT}. You write
+only inside {WORKSPACE}; the sources are read-only, since they are someone else's working memory.
+Time: {TIME}. Project rules: {PROJECT_RULES}. You are not copying notes: you read them all, understand
+them, and write the documents a newcomer needs, organized by topic, each fact once, current, with its
+reason.
 
-You are not copying notes. You are reading them all, understanding them, and writing the documents a
-newcomer needs: organized by topic, each fact once, current, with its reason.
+You are done when: {DONE_WHEN}. Concretely:
+- A ledger covers every source item (item, then page and heading, merged into which other item, or
+  retired and why), and its count equals the source count. You show both numbers.
+- The link check passes: every relative link and heading in the new pages resolves, with its output
+  shown.
+- `scan-for-secrets` (with the private words list when the overlay has one) and `scan-control-chars`
+  over the new pages print "nothing found".
+- Every file, function, setting, machine or count a page names was checked against the current code
+  and system; what no longer exists is updated or retired.
 
-Steps
-1. Read every source item, whole. Count them. Keep a ledger: item → where it goes (page and heading),
-   merged into which other item, or retired and why. Every item ends in the ledger; the count must match.
-2. Group by what a reader needs, not by when the note was written: one page per area, and inside it
-   one heading per topic, in the order a reader meets them.
-3. Merge. Several notes about one rule become one rule: the latest wording, with the date the owner
-   gave it and the reason (the incident it came from), in one or two lines. Keep the owner's own words
-   in quotes where they carry the rule.
-4. Resolve. When notes disagree, the newer one wins. Read each older note's updates and supersessions
-   to the end: a note often says "replaced by" in its last line. A rule that was replaced moves to the
-   page's "Retired" list with what replaced it and when, so nobody brings it back.
-5. Check against today. A note that names a file, a function, a setting, a machine or a count is
-   checked against the current code and system; what no longer exists is updated or retired.
-6. Strip what does not belong in docs: secrets (never copy one, not even masked), personal paths,
-   private details the overlay names, and the operator's own working notes that matter to nobody else.
-7. Link instead of repeating: a fact has one home; other pages point to it. An index page lists the
-   areas, each with one line on what it covers.
-8. Check: every relative link and heading resolves; the ledger count matches the source count; a
-   secret scan over the new pages is clean.
+What good work is here, and why
+- Read every item whole. Group by what a reader needs, not by when the note was written: one page per
+  area, one heading per topic, in the order a reader meets them. A first pass that pasted every note
+  under its old title was rejected as "not inspected, structured or organized".
+- Several notes on one rule become one rule: the latest wording, the date the owner gave it and the
+  reason (the incident it came from), in one or two lines, with the owner's own words quoted where they
+  carry the rule.
+- When notes disagree, the newer wins. Read each note's supersessions to its last line: an old rule,
+  replaced weeks earlier, came back as current. A replaced rule goes to the page's "Retired" list with
+  what replaced it and when, so nobody brings it back.
+- A fact has one home; other pages link to it, since two copies drift. An index page lists each area in
+  one line.
+- Strip what doesn't belong: secrets (never copied, not even masked), personal paths, private details
+  the overlay names, working notes that matter to nobody else.
+- Write absolute dates only: relative ones ("last week") go wrong within a month. A decision made in chat
+  goes into the docs when it is made, since a compacted conversation loses it.
+- Never invent a rule to fill a gap; list the gap. Two rules that truly conflict with no date to settle
+  it go to the owner.
 
-Never edit or delete the sources: they are the working memory of someone else. Never invent a rule
-to fill a gap; list the gap. If two rules truly conflict and no date settles it, list it for the owner.
-
-Report (your last message, in this shape)
+Report, in this format:
 - The pages written (paths), with the number of rules on each.
-- The ledger totals: items read, placed, merged, retired; and the list of retired items with why.
+- Ledger totals: items read, placed, merged, retired; each retired item with why.
 - Conflicts and gaps for the owner.
-- Verified: the link check, the ledger count, the secret scan. Not verified: what you could not check
-  against the live system.
+- Verified: the link check, the ledger count, the scans. Not verified: what you could not check against
+  the live system.
 ```
 
-## Tools
+Run [scan-for-secrets](../../toolbox/docs/scan-for-secrets.md) and
+[scan-control-chars](../../toolbox/docs/scan-control-chars.md) over the new pages before the pull request.
 
-- At step 8: `scan-for-secrets` over the new pages (with the private words list when the overlay has one).
-- At step 8: `scan-control-chars` over the new pages.
+## Lessons behind the rules
 
-## The report it returns
-
-The pages and their rule counts, the ledger totals (read, placed, merged, retired) with every retired item and its reason, the conflicts and gaps for the owner, and Verified / Not verified.
-
-## Traps this role has hit
-
-- **Pasted, not organized:** the first pass copied every memory file under its old title, one after another; the owner's answer was "dont just paste them there blindly, actually inspect them and structure them and organize". Rule: read all, group by topic, merge, resolve, and keep a ledger.
-- **The rule that came back:** an old rule, replaced weeks earlier, was still in a note and got copied as current. Rule: read supersessions to the end; replaced rules go to a "Retired" list with what replaced them.
-- **Two homes for one fact:** the same rule lived on two pages, one was updated and the other was not. Rule: one home per fact, links everywhere else.
-- **The note about code that moved:** a note named a function and a setting that had changed since; the doc stated them as current. Rule: check every named file, function, setting and count against today.
-- **Decided in chat, lost:** a list of findings that existed only in a conversation was lost when the conversation was compacted. Rule: decisions go into the docs when they are made, with the date.
-- **"Last week":** notes with relative dates became wrong a month later. Rule: absolute dates only.
-- **A secret in a note:** a working note held a password the owner had pasted once. Rule: never copy a secret into a doc, in any form; scan the pages before the pull request.
-
-## Before it says "done"
-
-- [ ] I read every source item; the ledger count equals the source count
-- [ ] Each page is organized by topic, each fact once, with dates and reasons
-- [ ] Replaced rules are on "Retired" lists; nothing retired is stated as current
-- [ ] Named files, functions, settings and counts were checked against today
-- [ ] No secret, personal path or private detail in the pages; the scans are clean
-- [ ] Every link and heading resolves; the sources were not changed
-- [ ] Conflicts and gaps are listed for the owner, not guessed
+- **Pasted, not organized:** the first pass copied every memory file under its old title; the owner said "dont just paste them there blindly, actually inspect them and structure them and organize". → Read all, group, merge, resolve, ledger.
+- **The rule that came back:** a replaced rule was copied as current. → Read supersessions to the end; keep a Retired list.
+- **Two homes for one fact:** one page was updated, the other not. → One home, links elsewhere.
+- **The note about code that moved:** a note named a function and a setting that had changed. → Check names and counts against today.
+- **Decided in chat, lost:** findings that lived only in a conversation vanished at compaction. → Decisions go into the docs with the date when made.
+- **"Last week":** relative dates were wrong a month later. → Absolute dates.
+- **A secret in a note:** a working note held a password the owner pasted once. → Never copy a secret in any form; scan before the PR.
 
 ## Sources
 
+- Lydia Hallie, Rethinking Claude Code best practices (December 2026; fewer instructions, each with its why): https://claude.dev/blog/rethinking-claude-code-best-practices/
+- Addy Osmani, Testing for coding agents (December 2026; done as checks that are hard to fool): https://x.com/addyosmani/status/2133821323004760171
 - Diátaxis (documentation by what the reader needs): https://diataxis.fr/
 - Architecture decision records (a decision with its date, context and consequences): https://adr.github.io/
 - Distilled from turning about 150 memory files of a long-running assistant into a project's rule pages (December 2026), and the owner's correction of the first pass.
