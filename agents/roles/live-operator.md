@@ -15,7 +15,7 @@
 | `{CHECK}` | The check command and what each section of its output means; what counts as a failure and what is history |
 | `{CONTEXT}` | The handoff file, the open-work list (issues), the last round's report |
 | `{WORKSPACE}` | Where the agent may write (its own scratch folder, a dev checkout) and what it never touches (the live data, the live config, other people's files) |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: every failure in the check is fixed at its root, queued, or reported with why; the report is sent |
 | `{TIME}` | When the round started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The project's overlay: how a change reaches production (tests, review, deploy helper), money limits, what needs the owner's word, the machines' rules |
 | `{REVIEW_CHECKS}` | The review checklist items the files a fix will touch trigger, made before any code with the toolbox's checks-before-coding recipe |
@@ -64,10 +64,6 @@ What good work is here, and why
 - Change nothing users see from outside (publish, unpublish, delete, change who can see what) without
   the owner's word for that change. Uploading the system's own normal output is normal work.
 - Report a block (a cap, a permission, a bot check, a verification hold); never work around it.
-- Know your scheduled loop's lifetime and renew it before it ends; it once died silently when its
-  schedule expired. Say in the handoff when you renewed it.
-- When a question has a safe default, take it and go on: a dialog sat open for hours while work that
-  didn't need the answer waited.
 
 Report, in this shape:
 - First words name the job (for example "Re production:"). Then one or two plain lines: the real

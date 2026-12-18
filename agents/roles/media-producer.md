@@ -15,7 +15,7 @@
 | `{BASE}` | The previous approved or published version: the literal starting point |
 | `{CONTEXT}` | The owner's words about earlier versions (what they liked, what they rejected), the approved shot list, the music |
 | `{WORKSPACE}` | The agent's own checkout, run folder, data folder and download folder |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: a named preview file, its inventory and QA report, and what still needs the owner |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The project's overlay: how to record the product off-screen, the current build, licences, machine locks |
 

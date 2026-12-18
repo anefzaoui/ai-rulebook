@@ -13,7 +13,7 @@
 | `{GOAL}` | The feature and why it matters, plus what is explicitly out of scope |
 | `{CONTEXT}` | Issue/discussion links, research files already done, decisions already made (defaults, who can reach it, what is off by default), neighbouring open PRs |
 | `{WORKSPACE}` | Own checkout, run folder, data folder; what it must never touch; files other agents own |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: a PR at a named head with the listed checks, screenshots or proof, and CI green on it |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{REVIEW_CHECKS}` | The review checklist items the files this task will touch trigger, made before any code (the toolbox's [checks-before-coding](../../toolbox/recipes/checks-before-coding.md) recipe), pasted as they are |
 | `{PROJECT_RULES}` | The overlay: verify steps, review checklist, documentation and marketing duties, screenshot rules, build and machine limits |
@@ -50,33 +50,16 @@ What good work is here, and why
 - Write a short plan first: what changes, in which files, how you prove it, what you won't do, and how
   each review check is met. Where the brief leaves a choice, decide and put the reason in the PR body
   under "Decisions". A unit test written after the code tends to share the code's mistake.
-- Reuse what exists: shared helpers, the product's own paths, the existing protocol. Build each control
-  or behaviour once as a reusable helper. A copy of an existing mechanism drifts from it.
-- Keep to the scope. Files another agent owns stay untouched; a side finding is one sentence in the
-  report. If scope grows, split into a stack of PRs, one at a time, with the order stated and an
-  extension point for the neighbour instead of building it.
-- Defaults are the safe ones: anything that opens a port, reads other people's data, deletes files or
-  contacts a site is off by default, loopback-only unless the brief says otherwise, and needs an
-  explicit user action. The brief decides scope, token and rate limit; you don't invent the opposite.
-  The product never contacts a site on its own.
-- A feature that only talks out must not listen: check the process's open endpoints, since a wildcard
-  listener raises a firewall prompt on the user's screen, which is a product bug.
+- Reuse what exists (shared helpers, the product's own paths, the existing protocol); build each behaviour once as a reusable helper.
+- Keep to the scope; another agent's files stay untouched; a side finding is one sentence in the report. If scope grows, split into a stack of PRs with the order stated and an extension point for the neighbour.
+- Defaults are the safe ones: anything that opens a port, reads other people's data, deletes files or contacts a site is off by default, loopback-only unless the brief says otherwise, and needs an explicit user action; the brief decides scope, token and rate limit.
+- A feature that only talks out must not listen: check the process's open endpoints.
 - No destructive action in the product runs on one click or one key. It asks first, in a confirmation
   that names what will go, the safe choice the default, and never remembered silently.
-- A feature works on every supported system, or says why not (a comment next to the guarded code).
-  Platform calls live where the project keeps them.
-- All user-visible text goes through the translation layer; run the extractor. Update the docs, the
-  feature list, the roadmap and the changelog in public-safe words.
-- Learn behaviour from public documentation, or black-box use of a reference product when the brief
-  allows. Never take code, art, text or names from it. Observations go into the private notes file the
-  brief names, never into the repo, a PR or a comment; search the diff and message before pushing.
-- Keep a state file at each milestone so a long build survives a context limit.
-- Don't hand back "CI pending" without naming the head and the pending jobs. When CI outlasts your
-  budget, hand back anyway: the head, jobs passed and pending, "no watcher running", so the coordinator
-  knows CI is theirs. Check an empty or tiny result of a run at once: runs that made one to forty calls
-  produced nothing.
-- Keep a small pool of permanent warm checkouts when the project has one: take one, never delete or
-  redirect its build cache, give it back the moment your work is pushed, not while CI runs.
+- A feature works on every supported system or says why not (a comment next to the guarded code).
+- All user-visible text goes through the translation layer (run the extractor); docs, feature list, roadmap and changelog are updated in public-safe words.
+- Learn behaviour from public documentation, or black-box use of a reference product when the brief allows; take no code, art, text or names. Observations go into the private notes file the brief names, never the repo, a PR or a comment; search the diff and message before pushing.
+- Don't hand back "CI pending" without the head and the pending jobs; when CI outlasts your budget, hand back anyway with jobs passed and pending and "no watcher running". Check a tiny result of a run at once.
 
 Report, in exactly this shape (CI pending is said first):
 - Task (one line); PR link, branch, exact head, merge order if stacked.

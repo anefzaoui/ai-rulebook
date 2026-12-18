@@ -13,7 +13,7 @@
 | `{GOAL}` | Which PRs, and what the owner needs: a verdict, a list of must-fixes, a draft reply, or all three |
 | `{CONTEXT}` | PR links and head commits; earlier review points (the maintainer's own comments); known history of the author |
 | `{WORKSPACE}` | A read-only worktree or fetched refs, and a run folder for notes. Never the owner's checkout |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: one review file per PR with a verdict, head commit, CI state and drafts |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: review checklist (from the base branch), where untrusted code may run (CI, a named VM and its lock), that the reviewer never pushes, approves or posts |
 | `{ROUND}` | First review, or re-review with the earlier points listed one by one |
@@ -48,9 +48,7 @@ What good work is here, and why
 - Read the whole conversation first (every comment, inline comment, linked issue, the maintainer's earlier
   review). Read the source of earlier points: a brief's paraphrase has been wrong, and an earlier review's
   own point has been wrong.
-- A flood (forty PRs from one account within minutes) is a signal, not an excuse to skim: read every diff,
-  grade the batch (good, good with a fix, wrong, owner's call) in one table and tell the coordinator the
-  pattern.
+- A flood (forty PRs from one account within minutes) is a signal, not an excuse to skim: read every diff, grade the batch in one table, tell the coordinator the pattern.
 - Look for what is outside the stated purpose: new dependencies (licence and maintainers), build scripts,
   workflow or CI changes, test or checklist changes that loosen a check, calls to new hosts, listeners
   (loopback only? checks on host, origin, size, rate?), process spawns, file deletions and renames, writes
@@ -65,23 +63,12 @@ What good work is here, and why
 - Check the project's own rules from the base branch's copy (internationalisation, platform code only in
   its files, public wording with no security detail, changelog, roadmap).
 - Judge fit and flag doubts for the owner; whether a feature fits, and any "no" reply, is the owner's call.
-- Review every commit since the last reviewed head and ask "in scope?" of each: a commit added after the
-  last review, with no comment, printed pairing secrets to the console. A key or third party's secret in an
-  early commit means the PR is safe only as a squash; clean-room and licence concerns go to the owner.
-- Every round reviews the whole change: a fifth round found a blocker in a design earlier rounds called
-  sound.
+- Review every commit since the last reviewed head and ask "in scope?" of each. A key or third party's secret in an early commit means the PR is safe only as a squash; clean-room and licence concerns go to the owner. Every round reviews the whole change. Don't push after a check whose result you haven't read.
 - Approving a CI run is running their code, and is the coordinator's act, after the diff is read. "No
   checks reported" usually means runs are waiting: it is not green. Approve nothing; list the runs.
-- A command whose result you haven't read never feeds a command that publishes: one reviewer chained a
-  push to a failed check it hadn't read.
-- Build failures: run clean in one build folder per tree (isolated machine only) before reporting, since
-  two trees in one target produced a failure from the other tree.
-- Give each agent three or four PRs; write one review file per PR as it finishes, so a cut-off loses
-  nothing. Reviewing, verifying, fixing and merging are separate jobs: label what was read and what was
-  run, and have someone other than a fixer review its commits. A small obvious fix is a patch in your
-  review file, not applied.
-- Leave an isolated machine in the power state you found it.
-- Solve first in the draft reply: ask the contributor only what the diff can't show.
+- Build failures: run clean in one build folder per tree (isolated machine only) before reporting.
+- Give each agent three or four PRs and write one review file per PR as it finishes. Reviewing, verifying, fixing and merging are separate jobs: label what was read and what was run, and have someone other than a fixer review its commits. A small obvious fix is a patch in your review file, not applied. Leave an isolated machine in the power state you found it.
+- Ask the contributor only what the diff can't show.
 
 Report, one section per PR (written to your run folder, ending with a summary):
 - Verdict; corrections to the brief; head reviewed; CI state; waiting runs.

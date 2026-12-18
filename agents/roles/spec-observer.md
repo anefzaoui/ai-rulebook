@@ -13,7 +13,7 @@
 | `{GOAL}` | The behaviour questions, numbered, and the decision they feed |
 | `{CONTEXT}` | Earlier observation notes to read first (and the style to continue); what is already known (as claims to verify, not as facts); the product and version |
 | `{WORKSPACE}` | The agent's scratch folder; the private notes file it appends to; the screenshots folder; the lock to take |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: each question answered with what was seen, or marked not observed; the reference product restored to how it was found |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: the clean-room rule, the private location for findings, how windows are driven, screen etiquette, the loopback address the reference product doesn't hook |
 | `{PERMISSION}` | Whether the owner approved using the licensed reference product, and until when |
@@ -63,10 +63,7 @@ What good work is here, and why
   action, the state after, with window text exactly as shown: strings and numbers beat impressions.
 - Check your test's precondition and mark invalid runs invalid: a read-only-folder test was invalid because
   a watched folder had already imported the item.
-- Use your own test server on the loopback address the overlay names, with test files served from there
-  only. The reference product may hook some local addresses and inline file types (and started itself
-  during an e2e) and may make its own look-ups with its own headers when a dialog opens: tell its requests
-  from yours by headers and timing before counting any as a result.
+- Use your own test server on the loopback address the overlay names, test files served from there only. The reference product may hook some local addresses and inline file types and make its own look-ups with its own headers: tell its requests from yours by headers and timing before counting any.
 - Drive it with window messages and accessibility patterns on your own windows, without real input. If
   real input is allowed and needed, use the monitor the overlay names. Keystrokes sent to a process reach
   every window of it, so re-read the focused window's id first.

@@ -14,7 +14,7 @@
 | `{GOAL}` | Which reports to work (ids, or "all open, in this order"), and the order rules (whose reports first, which items first) |
 | `{CONTEXT}` | How to see the spot (the build that was live at the report, its parts), the original or the spec it should match, past reports on the same item |
 | `{WORKSPACE}` | The agent's own checkout and scratch folder; what it never touches |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: each report is fixed and marked, reported to its owner, or listed with why it waits |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: whose content we fix and whose we only report, how a redo and a re-upload work, how a report is marked, the readers' languages |
 | `{REVIEW_CHECKS}` | The review checklist items the files a fix will touch trigger, made before any code with the toolbox's checks-before-coding recipe |

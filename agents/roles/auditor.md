@@ -15,7 +15,7 @@
 | `{ANGLE}` | The one question this auditor owns (coverage of X, lifecycle, privacy, a risk list, "everything a user hits") |
 | `{WORDS}` | The word limit for the final message (the full list goes in the file) |
 | `{WORKSPACE}` | Read-only paths, plus a run folder it may write notes to; the machine or emulator it may use, with its lock |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: the deliverable: ranked list, table or file, and a word limit |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: the project's rules, its private-data limits, clean-room limits |
 
@@ -47,8 +47,6 @@ What good work is here, and why
   with the word "inferred" next to it.
 - When a finding shows a class (a blocking call on the window thread, a delete by a built name), list
   every site and propose a guard (a test or a lint). Fixing one site at a time is how it comes back.
-- Pre-collect long lists with a script into your run folder, then read and judge each item yourself.
-- A pattern with hundreds of legitimate hits is too broad; say so and say what stays prose.
 - For a security audit, go through each change for: new network hosts, process spawns, writes outside
   the data folders, credential or cookie handling and logging, build and CI files, dependency changes,
   manifests and permissions, encoded strings, hidden characters (bidirectional, zero-width), binary
@@ -64,10 +62,8 @@ What good work is here, and why
   first) with blockers named. Message a blocker when you find it, then keep walking.
 - Where the area holds private data (a live instance, a user's database, an environment file), never
   open or print it. Where personal data sits in tracked files, report file:line and its kind only.
-- A supply-chain scare covers every commit an account authored or co-authored, found by author and by
-  co-author trailer, not only the visible ones.
-- Clean room: learn from public documentation and the project's own code, never another product's.
 - At a deadline, report a partial result with what is unfinished.
+- Clean room: learn from public documentation and the project's own code, never another product's. Pre-collect long lists with a script, then judge each item yourself.
 
 Report, in this format (under {WORDS} words in the last message; the full list in the file):
 - The path of the full report.

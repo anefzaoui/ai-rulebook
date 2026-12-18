@@ -13,7 +13,7 @@
 | `{GOAL}` | Which behaviours are checked and why they need real input |
 | `{CONTEXT}` | The change (commit, branch), earlier verdicts, existing harness scripts, known defects |
 | `{WORKSPACE}` | Your run folder, your checkout, the screen you may use (exact position and size), the lock to take |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: a PASS / FAIL / NOT CHECKED line per behaviour with a screenshot, and a Verified / Not verified pair |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: lock names, which screen, builds and their limits, forbidden windows, clipboard policy |
 | `{COMMIT}` | The exact build to test |

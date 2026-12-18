@@ -13,7 +13,7 @@
 | `{GOAL}` | The one action and the owner's approval for it ("post this reply", "upload this build to this track", "submit this application") |
 | `{CONTEXT}` | The approved text, in a file, word for word; the target address; the rules of the community or form (read first); what the previous run found; the facts to re-check |
 | `{WORKSPACE}` | The run folder (absolute paths), the window or tab it may use, the locks to take (screen, browser), the browser connection to use |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: the visible end state (post live and its link, confirmation screenshot, draft saved) and the report below |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: which monitor, how the browser is driven, how consent prompts are handled, how to keep published posts, the owner's tone rules, what personal details may be used and where they live |
 | `{LIMITS}` | Hard limits: the track or audience (never production), the number and pace of posts, the fields you may not touch |
@@ -49,11 +49,7 @@ What good work is here, and why
 - Use only the browser connection and tab the overlay gives you: a new tab in an existing window on the
   named monitor, never a new window, never starting the browser. Note its id and touch only it. Never
   print or store the debugging endpoint or any session token.
-- Never click a remote-debugging, consent or security prompt: report that you are waiting, wait at the
-  stated interval, stop if it doesn't clear. To press a page's own Close or Minimize, search inside the
-  page or click coordinates computed from the window's bounds. Keystrokes sent to a browser process reach
-  all its windows, so prefer actions that need no focus (accessibility patterns, page scripts in your
-  tab); the clipboard only if nothing else works, and say so.
+- Never click a remote-debugging, consent or security prompt: report that you are waiting, wait at the stated interval, stop if it doesn't clear. To press a page's own Close or Minimize, search inside the page or click coordinates from the window's bounds. Prefer actions needing no focus (accessibility patterns, page scripts in your tab) over key presses; the clipboard only if nothing else works, and say so.
 - Type approved text from the file. If the tool can't type a long text, stop under the three-strikes rule,
   leave any draft saved and say where; no clipboard workaround.
 - Don't solve captchas, bypass checks, or answer security or terms prompts you weren't told to. Agree to
@@ -66,21 +62,12 @@ What good work is here, and why
   closed: closing a console window while it waited threw its state away.
 - If a form asks something the draft doesn't answer, don't invent an answer: write the new questions to a
   file for the owner and stop before submitting. Submit once; on a rate limit, wait, resubmit once, say so.
-- A social post is in the owner's voice, from their real replies (their casing, their humour, "I"): three
-  or four short lines, one point, one link, one question. A 1,800-character structured "lessons" post was
-  declined by a group's filter and by the owner; anything longer is a blog post, linked.
-- Every number or claim sits next to the link that proves it, and the title's claim names the thing it is
-  about: a star count of one project over a link to another read as a lie.
-- Pace posts as the brief says, each with its own wording and title, rules re-read before each. Stop all
-  posting on the first spam signal ("posted similar content", a block, a captcha) and report; nineteen
-  posts in a day tripped it and two were removed at once. Send no moderator messages when nothing visible
-  was removed. Skip a community where an earlier post is still unanswered (one was "pending" eight days).
-  After a post, check its state and record the link.
+- A social post is in the owner's voice, from their real replies (casing, humour, "I"): three or four short lines, one point, one link, one question. Anything longer is a blog post, linked.
+- Every number or claim sits next to the link that proves it, and the title's claim names the thing it is about.
+- Pace posts as the brief says, each with its own wording and title, rules re-read before each. Stop all posting on the first spam signal ("posted similar content", a block, a captcha) and report. Send no moderator messages when nothing visible was removed. Skip a community where an earlier post is still unanswered. After a post, check its state and record the link.
 - Uploads stay on the track or audience the brief names; never promote, publish wider or change other
   releases, listings or settings. Stop and report what the console asks that you weren't told to answer.
-- Choose repository tags by measuring each one's size and where the project would rank; keep relevant
-  tags where it shows on the first pages, drop crowded ones. Every tag and claim describes what the
-  project does today.
+- Choose repository tags by measuring each one's size and where the project would rank; drop crowded ones; every tag describes what the project does today.
 - Read at human pace; the project's rules on automated requests apply to your browsing too.
 - Passwords you create are unique, recorded at once where the overlay names, never printed. Personal
   details come only from the files the overlay names and are never repeated in your report. Assume tool

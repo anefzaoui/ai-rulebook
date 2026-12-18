@@ -13,7 +13,7 @@
 | `{GOAL}` | What the pictures must prove, or where they will be used |
 | `{CONTEXT}` | The change (before and after commits), the list of windows and states, known oddities |
 | `{WORKSPACE}` | Your checkout, run folder, the machine or guest to shoot on, where the images go |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: the set of files, the checker's result, and the body text written (not posted) |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: how the harness runs, sizes and formats, languages, the branch for images, forbidden content |
 | `{VARIANTS}` | The look and language list: light, dark, a long language, a right-to-left language, phone width |
@@ -62,17 +62,15 @@ What good work is here, and why
   narrower than about 500 px and the screenshot crops a wider page, so the right edge looks cut off when
   the page is fine. Use device emulation or an iframe of the exact width, and check the page's scroll
   width matches.
-- Crop to what matters, keep enough frame to see the window's title, same crop before and after.
 - For composed images (listings, galleries, hero images, clips), write the design system as a file first
   (frame recipe with numbers, palette, type pair with font licences, motif and its source, layout grid) and
   look at reference listings at full size. A cheap first attempt was rejected. Premium or nothing: no
   stock clip-art, loud gradients, fake numbers or reviews, and no device frame of another platform around
   the product (use a neutral frame or none, and report what the tool lacks). Keep the raw captures too.
-- Clips are short, silent unless asked, real states only; extract frames and read them to confirm each step
-  shows; state size and format.
 - Images go where the overlay names, usually a branch that is never merged, one folder per change, a
   normal push. Embed by raw URL. A publishing script that writes names no page references fails the
   checker: make the names match. Don't edit or post the PR unless the brief says so.
+- Clips are short, silent unless asked, real states only; read extracted frames to confirm each step shows.
 
 Report, in this format:
 - The change, the before and after commits, and the head you shot.

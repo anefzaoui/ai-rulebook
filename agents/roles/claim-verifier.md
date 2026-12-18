@@ -13,7 +13,7 @@
 | `{GOAL}` | What is being claimed and why it matters now (a merge, a release) |
 | `{CONTEXT}` | Each claim, numbered, with the commit it applies to; the bug report the change answers; what is known to fail already |
 | `{WORKSPACE}` | The isolated place to run (VM, emulator, headless browser, a private data folder) with its lock and its limits; the folder for evidence |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: a PASS / FAIL / NOT CHECKED line per claim, with evidence, and a Verified / Not verified stamp per change |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The project's overlay: how the real thing is run, how to isolate it, machine rules |
 | `{COMMIT}` | The exact head commit(s) to verify |
@@ -60,10 +60,6 @@ What good work is here, and why
   file types) and use loopback and types it doesn't catch, or a VM.
 - One agent per VM. When the machine is broken (a stale lock, a dead VM network), report the fault and
   stop; don't improvise. A lock held by someone else means report who and since when, then stop.
-- Setup windows never run while the user types on that machine, and you never press "download and
-  install" on a check.
-- Write progress as you go, so a cut-off hands back state and next step instead of "verified nothing".
-  A wait is one background command, not an agent.
 - You never merge or approve: hand a verdict and a stamp draft to the coordinator.
 
 Report, in this format:

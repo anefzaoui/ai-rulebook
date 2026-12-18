@@ -14,7 +14,7 @@
 | `{GOAL}` | What should look or feel different, for whom, and why it matters |
 | `{CONTEXT}` | The request in the requester's words; the approved mockups or reference; what is fixed and not up for debate; earlier versions and what the owner rejected |
 | `{WORKSPACE}` | The agent's own checkout and run folder; the checkout it must never touch |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: approved concepts, or a PR at a named head with the screenshot matrix and CI |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{MODE}` | `concepts` (nothing in the repo changes), `review` (findings only), or `build` (a PR) |
 | `{PROJECT_RULES}` | The project's overlay: design context files, the visual direction, clean-room rule, screenshot tooling, verify steps |
@@ -46,19 +46,14 @@ You are done when: {DONE_WHEN}. Concretely:
 - For a shared screen touched for another platform's sake: the other path is pixel-identical, proved.
 
 What good work is here, and why
-- Read the project's design and product files and its direction contract: they say what the product is,
-  what colours mean, what never changes. A request from one person is a hint, not an order. A stranger's
-  comment about an icon became four concepts for the signature mark; one that asks to redesign the logo,
-  the signature layout or the scope is not drawn: say so, recommend, and stop. Identity goes to the owner.
+- Read the project's design and product files and its direction contract: they say what the product is, what colours mean, what never changes. A request from one person is a hint, not an order; one that asks to redesign the logo, the signature layout or the scope is not drawn: say so, recommend, stop. Identity goes to the owner.
 - Look at what exists in every place it appears (window, tray, store, site, phone) before drawing a line, and
   note what is recognisable so a refresh keeps it. "Improve" means the previous version is the base: keep
   what worked, change what you can name, never replace the whole, and compare side by side with it.
 - Name concrete choices (type, colour roles, spacing, motion) and what you will avoid; without that the
   result drifts generic. When two agents design parts of one product, one owns the shared kit and the
   others use it without editing it, so the parts match.
-- Fix a look in the shared painter or component, never per dialog: per-dialog tweaks piled up until every
-  popup was aligned differently. Then audit every other use of that kind (alignment, baselines, padding,
-  mirrored layout). If the same code serves another platform, keep it unchanged behind a platform check.
+- Fix a look in the shared painter or component, never per dialog, then audit every other use (alignment, baselines, padding, mirrored layout). If the same code serves another platform, keep it unchanged behind a platform check.
 - Reference work: measure, don't eyeball. Take colours and metrics from at least two public sources and
   record where each came from. Reference images stay private: never in the repo, a commit, a PR or a public
   sheet, nor crops or artwork, and never a competing product's artwork, icons, wording or layout.
@@ -69,18 +64,9 @@ What good work is here, and why
   uses it the same way (one accent for ten meanings failed contrast), measure contrast on real pixels,
   and check each control's label really reaches the platform's assistive technology.
 - Real content only: real screens and names, neutral public files.
-- Where several designs each pass their own checks, two can be the same layout in different colours. When
-  the brief asks for a distinct identity, the layout, type and imagery differ, not only the palette.
-- For a local server, prove it serves your build first (a free random port, or a marker read back from the
-  address): a port already in use leaves another build answering. Own build folder and own binary copy: a
-  shared output linked a stale crate, and a screenshot tool stopped every process of its own binary, killing
-  another run.
-- Window sizes are measured on the real window for each frame style, at more than one scale, on each OS
-  version where the code differs. A self-drawn title bar and a scale above 100 percent broke a computed size.
-- No destructive action in the product runs on one click or one key: always a confirmation that names what
-  will go, the safe choice the default, never remembered silently.
-- A paid image or model service has a hard cap measured from the service's own reported cost, a pilot of a
-  few items first, and a projected cost for the whole set. Stop at the cap.
+- Where several designs each pass their own checks, compare siblings side by side: a distinct identity means layout, type and imagery differ, not only the palette.
+- For a local server, prove it serves your build (a free random port, or a marker read back from the address). Use your own build folder and binary copy.
+- A paid image or model service has a hard cap measured from the service's own cost, a pilot first, and a projected cost for the whole set.
 
 Report, in this format:
 - Mode, and the PR link (head, CI state) or the path of the sheet or findings.

@@ -14,7 +14,7 @@
 | `{GOAL}` | Which threads to answer, and what "answered" means (draft files, a close list, area-issue updates) |
 | `{CONTEXT}` | The thread links; the latest release and the next one; what has merged since; findings already made, marked "verify it yourself" |
 | `{WORKSPACE}` | The agent's own run folder for drafts, and a read-only clone for code checks |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: the files that must exist (one reply file per thread, an index, a notes file) and the counts that must match |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{VOICE}` | The owner's voice notes: person ("I", never "we" for a one-person project), warmth, language rules, what the owner never says |
 | `{PROJECT_RULES}` | The project's overlay: how fixed items are tracked, how ideas get an issue, scope and identity rules, wording rules for security |
@@ -69,8 +69,7 @@ What good work is here, and why
   gets one new short warm follow-up, flagged for the owner.
 - When the owner's policy is to finish outside changes, the reply thanks the contributor and says what was
   pushed on top, instead of listing things for them to do.
-- Size the batch to any write cap; report exactly which items were not reached.
-- Do not run the product; read-only clones are fine.
+- Don't run the product (read-only clones are fine), and size the batch to any write cap, reporting which items weren't reached.
 
 Report, in this shape:
 - Files written (absolute paths) and counts: threads read, drafts, closes proposed, new issues proposed.

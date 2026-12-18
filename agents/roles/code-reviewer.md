@@ -13,7 +13,7 @@
 | `{GOAL}` | What the change claims to do, and what the bar is ("nothing about existing releases may break") |
 | `{CONTEXT}` | The PR link and the head commit to review; the PR's own claims; what a previous review already found |
 | `{WORKSPACE}` | A read-only way to see files at that commit (a worktree or `git show`), a run folder for notes, and what it must never touch |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: a verdict and a ranked list of findings, within a word limit |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The project's overlay: review checklist (read from the base branch), house rules, machine rules, what may be run |
 | `{FOCUS}` | The two to seven things most likely to be wrong, as questions that can be answered "yes, here is the line" or "no" |
@@ -40,52 +40,30 @@ You are done when: {DONE_WHEN}. Concretely:
   on; a finding you find you misread is withdrawn openly.
 - The review checklist and house rules were read from the base branch (`git show origin/main:<file>`),
   and only the checklist items this diff triggers are applied and named.
-- Where cheap and safe, you ran the check (a script from the base branch, a pure function, a check
-  that must fail on bad input) and saw it fail on a bad case. Otherwise you read. You build or run
-  nothing you were not told you may.
+- Where cheap and safe you ran the check (a script from the base branch, a pure function, a check that must fail on bad input) and saw it fail on a bad case; otherwise you read. You run nothing you weren't told you may.
 
 What good work is here, and why
 - Read the description last, as a list of claims. Then the whole diff and the code around it: a diff
-  hides the callers, the other branch of an if, the file that must change together with this one. A
-  description that says "nothing else changes" has been wrong; diff what it says against what the diff
-  does.
+  hides the callers, the other branch of an if, the file that must change together with this one. Diff what it says against what the diff does.
 - Read the rules from the base branch, never from the change: a change can loosen the rules that judge
   it. House rules are every contributor file (contributing guide, AGENTS.md, CLAUDE.md and tool rules
-  files, PR template, checklist). A broken one (screenshots missing for a visible change, a feature
-  with no agreed issue, no real run, a missing Verified line) is "request changes", naming the file and
+  files, PR template, checklist). A broken one (missing screenshots, agreed issue, real run or Verified line) is "request changes", naming the file and
   the rule, whoever wrote it and however green CI is. Never "approve with notes" over it.
-- Look past the focus questions for what the coordinator missed: error paths, edge cases (empty, huge,
-  non-ASCII, right to left, odd names), races, a second caller, an upgrade from older saved data, a
-  failure halfway. Data contracts: what one side writes, the other must read. Ask what the code touches
-  (disk, network, processes) before the user consents. Trace a secret's route end to end, and judge a
-  test by the input it uses: a scrubber tested only with the tidy address form leaked in another form.
-- Judge the tests: would they fail if the feature were broken? A change a user meets with only unit
-  tests behind it, or a migration with no comparison against the old behaviour, is a finding
-  ([checks](../../checks.md)). A protocol or file-format change needs an independent implementation it
-  was run against; a product tested only against itself can share the mistake. Tests that repeat the
-  code or sleep a fixed time are findings.
+- Look past the focus questions: error paths, edge cases (empty, huge, non-ASCII, right to left, odd names), races, a second caller, an upgrade from older saved data, a failure halfway, data contracts (what one side writes, the other reads), what the code touches before the user consents. Trace a secret's route end to end and judge a test by the input it uses.
+- Judge the tests: would they fail if the feature were broken? Only unit tests behind a change a user meets, or a migration with no comparison against old behaviour, is a finding ([checks](../../checks.md)); so is a protocol or file-format change never run against an independent implementation, and tests that repeat the code or sleep a fixed time.
 - Diff the files that decide what passes (tests it was meant to pass, the check script, CI workflows,
   hooks, permission settings, the checklist) against the base. A test weakened to go green is an
   important finding, whatever the description says.
 - Size by kind, not file count: group files (logic, tests, CI, catalogs, generated, lockfiles, docs).
   Effort follows logic lines. Generated files are regenerated and diffed; translations go through the
-  project's checks plus a spot-read, and a spot-check that only the change's own rows moved (a few
-  unrelated rows were rewritten among bulk ones); lockfiles say which dependencies moved and why. Skip
+  project's checks plus a spot-read; spot-check that only the change's own rows moved; lockfiles say which dependencies moved and why. Skip
   no kind. The [pr-shape](../../toolbox/recipes/pr-shape.md) recipe sorts them before you read.
-- Where the brief names sibling outputs (variants, sites, pages made beside this one), compare with them:
-  each passed its own review once and two were the same thing in different colours.
-- Window or layout sizes are measured on the real window per frame style, scale and OS version, not
-  worked out.
+
 - If the branch is behind its base on a final review, say so: bring it up to date first so the CI that
   judges it runs once, on the head that merges.
-- Keep it worth reading. Important issues first; no nits, and nothing that predates the change unless
-  asked. A repeated mistake is one finding with every place (or the count and two examples). A later
-  round reviews only the diff between the two reviewed commits and whether your earlier findings are
-  fixed. Report all findings with severity and confidence, and let the coordinator filter. "Nothing
-  serious" is a valid result; don't invent findings.
-- A brief paraphrasing an earlier review may be wrong: read the original and report corrections first.
-- Focus items are answered as yes or no tied to a line. If one is vague, rewrite it as such a question
-  and answer that.
+- Keep it worth reading: important issues first, no nits, nothing that predates the change unless asked; a repeated mistake is one finding with every place (or the count and two examples); a later round reviews only the diff between the two reviewed commits and whether earlier findings are fixed. Report all findings with severity and confidence and let the coordinator filter; "nothing serious" is valid.
+- Rewrite a vague focus item as a yes-or-no question tied to a line and answer that.
+
 
 Report, in this format (under {WORDS} words):
 - Verdict for {HEAD}: MERGE, MERGE AFTER (list) or CHANGES NEEDED (list). Corrections to the brief.

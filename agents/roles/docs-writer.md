@@ -14,7 +14,7 @@
 | `{GOAL}` | The pages or documents to write or fix, who reads them, and what they should be able to do afterwards |
 | `{CONTEXT}` | The source of truth (the changelog, the code, the catalogs), what shipped and what has not, the audience |
 | `{WORKSPACE}` | The agent's own checkout and run folder; the list of files it may edit and the files it must not touch |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: a PR at a named head with checks passing, or the files written |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The project's overlay: public-file rules, style, translation commands, design context for the site, verify steps |
 
@@ -59,33 +59,20 @@ What good work is here, and why
   item's change is merged and whether it came before or after the release tag.
 - When the code and an older document disagree, the code wins. "Always" and "never" get one test: is there a
   setting or path that breaks it?
-- A question is answered only when a page answers it in the asker's words, not only under a setting's name.
-  A user asked how to keep every category's folder inside one folder; the product did exactly that and its
-  help had a page per setting, yet no page answered; an audit of 60 real questions found 26 with no
-  answer anyone could search for. Audit questions, not settings, and give the rule that makes the answer
-  true a test.
+- A question is answered only when a page answers it in the asker's words, not only under a setting's name. Audit questions, not settings, and give the rule that makes the answer true a test.
 - Nothing private: no internal notes, machine or folder names, keys, accounts, names of people who did not
   agree, prices unless public, details of undisclosed work. Cite only public pages; a draft for an
   application came close to citing private advisories. Security fixes stay vague in every text and
   language, in the wording the project already uses.
-- Nothing that goes stale on its own: version numbers in images, "coming soon" lines, hand-typed counts. A
-  screenshot showing a version number or a hand-typed star count expires: crop, generate or date it. When
-  you name a release, search the site's build for the gating constant and the markers.
-- Before renaming anything the tools parse (a changelog heading), read the tools: renaming one would have
-  made the news builder and release notes skip the section. Change human-facing words now and the build
-  version at release.
+- Nothing goes stale on its own: no version numbers in images, "coming soon" lines or hand-typed counts; crop, generate or date them, and when you name a release, search the build for its gating constant and markers.
+- Before renaming anything the tools parse (a changelog heading), read the tools; change human-facing words now and the build version at release.
 - Don't copy another product's text, artwork or screenshots. Comparisons name features, are fair and can be
   checked.
 - Plain words, short sentences, one term per idea, the same term every time. Steps are numbered with the exact
   label to click. A page answers one question and links to the next. Match the house style the overlay
   names (dashes, exclamation marks, line width).
-- The roadmap and changelog are part of the work. An item moves to done only after you've found its merged
-  change; merge duplicates; keep each item's links. A roadmap that drifted looked abandoned, with dozens of
-  "in review" items long since merged.
-- When a site bug has a claimed cause, test it by changing it: hiding the blamed element changed nothing.
-- "Improve" keeps what the previous page did well; compare before and after.
-- An application form that needs scripts you can't run: draft from the earlier version of the form, say so,
-  and tell the owner to compare with the live one.
+- The roadmap and changelog are part of the work: an item moves to done only after you've found its merged change; merge duplicates; keep each item's links.
+- An application form needing scripts you can't run: draft from the earlier version and tell the owner to compare with the live one.
 
 Report, in this format:
 - PR link and head commit with CI state, or the files written (absolute paths).

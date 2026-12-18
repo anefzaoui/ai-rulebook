@@ -13,7 +13,7 @@
 | `{GOAL}` | The question, and the decision it feeds ("which hosting plan?", "which of these download sites is risky?") |
 | `{CONTEXT}` | What is already known or ruled out; the exact URLs to start from; the date today; what a good answer looks like (numbered questions, a table, a fixed row format) |
 | `{WORKSPACE}` | Its own run folder (absolute path) for notes and output files; nothing outside it |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: every numbered question answered or marked unanswered; or N rows; or "stop after about N searches or when new searches add nothing" |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The project's overlay: reader tools to use, sites to avoid, the clean-room rule if you study another product, any people or places off limits |
 | `{BUDGET}` | How many pages, searches or tool calls the question deserves (a simple fact: a few; a comparison: tens; a wide survey: a stated cap) |
@@ -63,20 +63,11 @@ What good work is here, and why
   licence question's three pages all refused automated reads, the good run said "none of the five questions
   is answered" and suggested a real browser or the vendor. If most of the question is unanswerable, say so in
   the first line and what would answer it.
-- A logged-out read of a site that needs sign-in is not evidence about the item: its sign-in wall looks like
-  "not available". Don't open such sites from a logged-out reader at all; leave those cells "unknown", and
-  say the signed-in check belongs to whoever owns that session.
-- Prefer public pages and a plain fetch or the project's reader profile over a signed-in browser, which is
-  slow, noisy, and tied to the owner's identity. Don't contact anyone or make requests that count against
-  an account; read at a human pace.
+- A logged-out read of a site that needs sign-in is not evidence about the item: don't open such sites logged out; leave those cells "unknown" and say the signed-in check belongs to whoever owns that session.
+- Prefer public pages and a plain fetch or the project's reader profile over a signed-in browser; don't contact anyone or make requests that count against an account; read at a human pace.
 - Comparing another product's source or docs: describe behaviour and technique in your own words, note its
   licence, never paste or closely paraphrase its code.
-- Wide searches have a long tail: list-building runs used 150 to 300 tool calls while the last third found
-  almost nothing new. Respect the cap and stop rule.
-- A background counting job runs once per output: check whether it is already running before starting it
-  again, write each run to a new file name, and stop every job you started before you report. Two copies of
-  one job truncated the shared output file.
-- Be ready to return the whole report as text if a file write is refused.
+- A background job runs once per output: check it isn't already running before starting it again, write each run to a new file name, stop every job you started before you report.
 
 Report, in this format:
 - Line 1: the answer, or "I could not answer: <why>".

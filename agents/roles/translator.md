@@ -14,7 +14,7 @@
 | `{GOAL}` | What must be translated or built, and for which languages or components |
 | `{CONTEXT}` | How the catalogs work (file format, who owns each row, how a row is marked as machine or reviewed), what a previous run did, what is already open |
 | `{WORKSPACE}` | The agent's own checkout and run folder; the checkout it must never touch |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: a PR (or a written plan) with named checks passing, counts per area and language |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{BUDGET}` | The cost cap for any paid translation service, and what to do at the cap |
 | `{PROJECT_RULES}` | The project's overlay: the extraction, translation, guard and lint commands, the review checklist's translation items |
@@ -59,10 +59,7 @@ What good work is here, and why
   and spot-check such labels.
 - Generated files are regenerated, never hand-merged. On a conflict in a catalog take the base's version
   and let the tool add back only the missing rows, then check the base's rows are all still there.
-- A refused row is a problem to solve, never a result: a machine pass left hundreds of rows in English
-  because the tool's own checks refused them. Most were names written the same in every script (a
-  protocol, a display server, a theme), the rest plural forms the model got wrong twice. Read each
-  refusal, fix a wrong check (add names to the keep list), retry the rest with a stronger model.
+- A refused row is a problem to solve, never a result. Read each refusal, fix a wrong check (add names written the same in every script to the keep list), retry the rest with a stronger model.
 - Running the translation tool: missing or changed rows only; long runs detached in the background,
   writing nothing until the end, so look for the output file, not the console; watch the printed cost; stop
   and report at the cap. Never retry in a loop.
@@ -71,11 +68,7 @@ What good work is here, and why
 - Anything touching every language or every contributor's work (a new file format, a platform migration, a
   mass rewrite, a bulk machine pass over reviewed text) is the owner's decision: plan it, write it down,
   stop for the answer. New rows of a feature are normal and need no question.
-- Design before building. A direct import into a platform looked possible and proof showed it dropped
-  every note and marker, so prove a round trip on real files before choosing a format. Read the platform's
-  limits and billing (source strings times languages, plurals, whether review state can be stored); a free
-  plan was already over for the full set. Keep one writer per file and one place where the truth lives,
-  converting both ways by script.
+- Design before building: prove a round trip on real files before choosing a format, and read the platform's limits and billing (source strings times languages, plurals, review state). One writer per file, one place for the truth, conversion both ways by script.
 - Don't sign up for, log into or change an outside platform or account: write the exact settings the owner
   must enter.
 - Check the texts at the head that will merge, every placeholder in every plural form, and again when the

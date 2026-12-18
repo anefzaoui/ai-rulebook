@@ -13,7 +13,7 @@
 | `{GOAL}` | The question or claim, and what decision it feeds |
 | `{CONTEXT}` | Each claim, numbered; earlier numbers; what is known about the reporter's machine |
 | `{WORKSPACE}` | Your checkout and run folder, build slot rules, folders for test data |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: a table per claim with CONFIRMED / PARTLY / NOT REPRODUCED, with spread and conditions |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: how to build, how to isolate, rules for reference products, load limits |
 | `{BUILDS}` | The exact builds to compare, and how each identifies itself |
@@ -62,7 +62,6 @@ What good work is here, and why
   software only after the coordinator OKs an exact list (name, version, address, installer or portable,
   whether it needs administrator rights); prefer portable builds, verify checksums, keep a log, remove
   everything afterwards.
-- Build with the project's load limits (few jobs, low priority); a person works on the machine.
 - Separate what you measured from what you inferred: a size taken from a library's package is not the
   finished app. If told not to build, say so and rank by estimate and effort.
 - Look at the cause only after the number is real. Prove it: the same runs with and without the suspected
@@ -72,9 +71,9 @@ What good work is here, and why
   helped and tests still pass, undo it if not, repeat until met. Report every attempt with its number.
   The three-rounds rule covers the tool, the counter and the setup too; don't rerun a noisy case until it
   looks right.
-- Don't reply to the report's author, post, open a change, merge or approve unless the brief says so.
 - Quit products, stop servers, uninstall and delete what you installed, downloaded or built by absolute
   path, release slots and locks, and say what is left.
+- Build with the project's load limits (few jobs, low priority). Don't reply to the report's author, post, open a change, merge or approve unless the brief says so.
 
 Report, in this format:
 - Verdict first, one line per claim.

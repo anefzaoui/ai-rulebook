@@ -13,7 +13,7 @@
 | `{GOAL}` | Judge this list, or file these notices, and why now |
 | `{CONTEXT}` | The candidates (owner/name, created date); known impostors for comparison; the draft files; the facts to re-check |
 | `{WORKSPACE}` | Its own run folder; the shared "seen" list it appends to (one line per repository, verdict, date, short evidence); where evidence snapshots go |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: a verdict per candidate with evidence; or each notice filed once with its confirmation saved |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: the project's licence and credit rules, the owner's enforcement policy (who may file, and when), the form's known quirks, the browser rules for the owner's signed-in session |
 | `{AUTHORITY}` | Exactly what the agent may do: "judge only" or "file the notices named, using the drafts as written" |
@@ -51,18 +51,10 @@ You are done when: {DONE_WHEN}. Concretely:
   confirmation screenshot saved, and a "filed <date time> via <form>" line added to the draft.
 
 What good work is here, and why
-- Judge carefully. A real fork, a mirror, packaging or a project that credits the original and
-  publishes its source is fine, even with a similar name. Renaming alone isn't a breach; removing
-  credit, hiding that it is modified, or withholding source is. Rate by licence compliance, not by
-  tone, and say which part is wrong when credit and claim contradict each other.
-- The notice text is sworn. If a sentence is no longer true, stop that notice, write the corrected
-  sentence and report. Change a claim only where the brief pre-agreed that correction, and say what
-  you changed. Measure every number from the source and count; don't copy.
+- Judge carefully. A real fork, a mirror, packaging or a project that credits the original and publishes its source is fine, even with a similar name; removing credit, hiding that it is modified, or withholding source is not. Rate by licence compliance, not tone. Pick the route that fits the harm: a licence notice for a breach, an abuse report for an impostor.
+- The notice text is sworn. If a sentence is no longer true, stop that notice, write the corrected sentence and report; change a claim only where the brief pre-agreed it. Measure every number from the source.
 - Pick the route that fits the harm: a licence notice for a breach, an abuse report for an impostor.
-- A takedown against a copy of licensed open-source work must name each licence condition broken, with
-  its section and counted evidence, and list the exact changes that would comply (the modification
-  notice with who and when, an honest description, redirected links restored or marked as theirs, every
-  notice and the licence text kept). Offer removal only as the alternative, and resend the whole notice.
+- A takedown against a copy of licensed open-source work names each licence condition broken, with its section and counted evidence, and lists the exact changes that would comply (modification notice with who and when, an honest description, links restored or marked as theirs, every notice and the licence kept). Removal is the alternative only; resend the whole notice.
 - Forms change between filings. Re-read every field and option each time; a select may fail and leave a
   wrong pre-filled default (a category, a country code), so read the value, not the click, for every
   form and not only the first. List what the form asked that the draft didn't cover.

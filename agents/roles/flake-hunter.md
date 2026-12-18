@@ -13,7 +13,7 @@
 | `{GOAL}` | The test name and file, and what it is meant to prove |
 | `{CONTEXT}` | The failing run and job links, the assertion text and line, how often it fails and where, an unconfirmed hypothesis to confirm or refute, related past fixes |
 | `{WORKSPACE}` | Own checkout, run folder, build slot, VM or machine lock; the checkout it must never touch |
-| `{DONE_WHEN}` | The checks it runs and shows the output of |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: a PR with the root cause, before and after loop results, what the test still proves, CI green at the head |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: build and CPU limits, where load loops may run, which machines have known network quirks |
 
@@ -63,8 +63,6 @@ What good work is here, and why
 - The third failure of one family means the model is wrong: stop tuning numbers, redesign it or report
   and ask. Deleting is the honest answer when nothing deterministic expresses the intent, said with
   what covers the behaviour instead.
-- A harness wait has a deadline that names what it waits for, and cleanup runs on interrupt.
-- Fixtures that expire (signed links) belong to a controlled clock or an explicit signal.
 - When failures show only on a machine with a known network quirk (a driver that reset loopback
   connections), compare with CI history before blaming the product.
 - Load generators, big loops and builds run only where the overlay allows (a VM, a build box, CI), never
