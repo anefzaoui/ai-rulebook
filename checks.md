@@ -93,7 +93,7 @@ in a long session the instruction can be lost. Stronger, in order:
 
 1. **Say what done is, as a check, in the task:** "You're done when `<check command>` passes. Show me
    its output." An agent asked for the output can't skip the run without it showing.
-2. **A hook that runs the checks when the agent tries to stop** and sends it back with the failures if
+2. **A hook that runs the checks when the agent tries to stop** (the [kit](kit/README.md)'s `on_stop.py`) and sends it back with the failures if
    they fail. Cap the retries (three), so a check that can never pass doesn't burn a night, and say so
    when the cap is hit: code can still get past it, so the checks run once more before the merge.
 3. **The same checks in CI on every pull request,** required for the merge. This one doesn't depend on how

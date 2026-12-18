@@ -26,9 +26,18 @@ Exit codes: 0 stop allowed, 2 sent back (reason on stderr).
 import hashlib
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
+
+
+def split_command(command):
+    """The check command as an argument list, so no shell runs it. Windows paths keep their backslashes."""
+    if os.name == "nt":
+        return [w[1:-1] if len(w) > 1 and w[0] == w[-1] and w[0] in "'\"" else w
+                for w in shlex.split(command, posix=False)]
+    return shlex.split(command)
 
 
 def tries_file(session):
@@ -50,11 +59,13 @@ def main():
     counter = tries_file(call.get("session_id"))
 
     try:
-        run = subprocess.run(command, shell=True, cwd=project, stdin=subprocess.DEVNULL,
+        run = subprocess.run(split_command(command), cwd=project, stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
         output, passed = run.stdout.decode("utf-8", "replace"), run.returncode == 0
     except subprocess.TimeoutExpired:
         output, passed = f"the check took longer than {timeout} s and was stopped", False
+    except OSError as e:
+        output, passed = f"the check could not start ({e}); is GUARD_CHECK right?", False
 
     if passed:
         if os.path.exists(counter):

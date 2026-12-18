@@ -6,13 +6,19 @@ I've spent the last few years working with AI coding assistants on real projects
 
 Every time something like that happened I wrote a rule for it. The rules turned into prompts. This is where I keep them.
 
+Then I replayed six weeks of my own sessions against those rules, and found them broken hundreds of times, with the rule right there in the prompt. So the rules that must hold every time (no stash, no hard reset, no wildcard delete, no reading secrets, no editing the tests to pass) now live in the [kit](../kit/README.md) as a hook that refuses them. The prompts below keep what needs judgment.
+
 Nothing here depends on a language or framework. I use these with Claude Code, Cursor and Copilot, and they should work with any assistant that reads a rules file or takes a system prompt.
 
 ## What's in here
 
+First, the setup (once per repository):
+
+- [Kit](../kit/README.md). A guard hook that refuses the actions that can't be undone, a stop hook that sends the assistant back while the checks fail, deny rules, a check script, CI and review files. `python3 kit/install.py <repo>`.
+
 Standing rules (paste once, stays active all session):
 
-- [Work Rules](work-rules.md). The main one. Makes the assistant inspect, ask, plan and get approval before writing any code, and adds permanent rules about fixing root causes, keeping costs down, not running destructive commands without a backup, and keeping docs current.
+- [Work Rules](work-rules.md). The main one. Makes the assistant restate, inspect, ask, plan and get approval before changing anything, then holds it to a few standing rules: done is a check you can see, fix the cause, keep a way back, keep costs down, keep data contracts aligned.
 
 [Session controls](session-controls.md) (short prompts I type mid-session):
 
@@ -45,16 +51,15 @@ about code, or about a pace where every task deserves a stop for approval.
 
 | Rule | Code | Any other work (sites, content, design, translation, ops) |
 |---|---|---|
-| 0. Restate, inspect read-only, ask only what you can't check | Yes | Yes |
-| 0. Present a plan and wait for approval on every task | Yes | When tasks are few, new or risky. For repeatable high-volume work, use [Standing autonomy](session-controls.md#standing-autonomy) and keep approval for changes to the process itself. |
-| 0. Small chunks, one file at a time | Yes | Read "file" as one coherent unit (a page, a template, a theme's colour set), checked before the next. A whole theme rewrite is several units, not one edit. |
-| 1. Docs and decisions written down | Yes | Yes: the change record of each delivery ([Beyond code](../beyond-code.md)) |
-| 2. Fix the root cause | Yes | Yes: fix the template or the process, not the one page |
-| 3. Cheapest service that works | Yes | Yes |
-| 4. Verify the whole system end to end | Yes | Yes: on the real host, not the local copy |
-| 5. Data contracts aligned | Yes | Where data moves between tools (imports, feeds, forms, APIs) |
-| 6. Don't reinvent the wheel | Yes | Yes |
-| 7. A way back before anything destructive | Yes | Yes: a backup or export before a bulk edit, a migration or a theme switch |
+| Restate, inspect read-only, ask only what you can't check | Yes | Yes |
+| Plan, then wait for approval on every task | Yes | When tasks are few, new or risky. For repeatable high-volume work, use [Standing autonomy](session-controls.md#standing-autonomy) and keep approval for changes to the process itself. |
+| Small, coherent steps, each checked | Yes | Read "step" as one unit (a page, a template, a theme's colour set), checked before the next. |
+| Done is a check you can see | Yes | Yes: on the real host, not a local copy ([Beyond code](../beyond-code.md#checks-first-here-too)) |
+| Fix the cause, check the whole system | Yes | Yes: fix the template or the process, not the one page |
+| Keep a way back | Yes | Yes: a backup or export before a bulk edit, a migration or a theme switch |
+| Data contracts aligned | Yes | Where data moves between tools (imports, feeds, forms, APIs) |
+| Cheapest thing that works; reuse before building | Yes | Yes |
+| Docs, decisions and issues written down | Yes | Yes: the change record of each delivery |
 
 ## Writing your own rules file
 

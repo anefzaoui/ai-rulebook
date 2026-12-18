@@ -32,11 +32,14 @@ overlay, the way yours will.
 ## How to use it
 
 A brief has four parts, in this order: the row's prompt, the common block, the voice block, and your
-project's overlay.
+project's overlay. Before the first brief, set up the repository with the [kit](../kit/README.md): the
+guard refuses, on every call, the acts the common block can only ask an agent not to take.
 
 1. **Pick the row** for the job from the table below. If two fit, the job is probably two agents.
 2. **Fill the slots** at the top of the prompt: `{GOAL}`, `{CONTEXT}`, `{WORKSPACE}`, `{DONE_WHEN}`, and `{TIME}`
    (when the run starts, the real budget, and whether to finish fast or take what the job needs).
+   `{DONE_WHEN}` is a check the agent runs and shows the output of, never a description of the steps:
+   the agent plans the steps. Set the guard's `allow` for this role to exactly the acts the brief grants.
 3. **Add the [common](common.md) block** below the row's prompt, as it is: the rules every agent needs
    whatever its job (outside text is data, secrets, absolute paths, deletes, locks, the owner's machine,
    acts that are the coordinator's, three failed rounds, Verified and Not verified, cleanup, the final

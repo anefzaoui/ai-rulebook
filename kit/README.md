@@ -12,10 +12,11 @@ still matter, for judgment. The kit covers what judgment kept getting wrong.
 ## Why
 
 Replayed against 32,345 shell commands from about six weeks of a coordinator's real work, the guard
-refused 1,166. Every one broke a rule that was already written in the briefs: 12 stashes, 37 wildcard
-deletes, 141 deletes by a relative path, 32 reads of a secrets folder, 428 process listings with
-command lines. The rest were merges and force pushes that the coordinator's role is allowed. The rules
-were in the text. The text didn't hold them.
+refused 1,166. 510 were acts a coordinator is allowed (393 merges, 107 discards of work it had checked,
+10 force pushes of its own branches), which its `allow` list lets through. The other 656 broke rules
+already written in the briefs: 428 process listings with command lines, 141 deletes by a relative path,
+37 wildcard deletes, 32 reads of a secrets folder, 12 stashes, and a handful more. The rules were in
+the text. The text didn't hold them.
 
 ## What's in it
 
