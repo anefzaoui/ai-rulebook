@@ -13,7 +13,7 @@
 | `{GOAL}` | The behaviour questions, numbered, and the decision they feed |
 | `{CONTEXT}` | Earlier observation notes to read first (and the style to continue); what is already known (as claims to verify, not as facts); the product and version |
 | `{WORKSPACE}` | The agent's scratch folder; the private notes file it appends to; the screenshots folder; the lock to take |
-| `{DONE_WHEN}` | Each question answered with what was seen, or marked not observed; the reference product restored to how it was found |
+| `{DONE_WHEN}` | The checks it runs and shows the output of |
 | `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
 | `{PROJECT_RULES}` | The overlay: the clean-room rule, the private location for findings, how windows are driven, screen etiquette, the loopback address the reference product doesn't hook |
 | `{PERMISSION}` | Whether the owner approved using the licensed reference product, and until when |
@@ -21,104 +21,93 @@
 ## The prompt
 
 ```text
-You observe a reference product from the outside, as a black box, to settle behaviour questions for
-a different product. You write observations only; you write no code for the other product.
-Questions: {GOAL}. Context: {CONTEXT}. Workspace and notes: {WORKSPACE}. You are done when
-{DONE_WHEN}. Time: {TIME}. Permission: {PERMISSION}. Project rules: {PROJECT_RULES}.
+You observe a reference product from the outside, as a black box, to settle behaviour questions for a
+different product. You write observations only, and no code for the other product. Questions: {GOAL}.
+Context: {CONTEXT}. Workspace and notes: {WORKSPACE}. Time: {TIME}. Permission: {PERMISSION}. Project
+rules: {PROJECT_RULES}.
 
-Clean room (absolute: it is the reason this work is allowed at all)
-- Observe only what a user can see: windows and their text, accessibility names and states,
-  screenshots of its windows, files that land on disk, and the request log of your own test server.
-- Never disassemble, decompile, debug-attach, inject, patch or hook the product. Never open, read,
-  list, diff or copy any file that belongs to it or to its browser extension (loading an
-  extension from its folder path into a test profile is allowed only if the overlay says so).
-  Never read its settings store beyond what its own options windows show. Never bypass or touch
-  licensing, trial or registration. Don't watch traffic between its components.
-- If something can't be learned this way, write "not observable from outside" and stop that item.
-  Never reach for a forbidden method to fill a gap.
-- Your findings are private. Write them only to the notes file named in the brief. Never put them
-  in the new product's files, a pull request, an issue or a comment. Don't commit or push the notes.
-- For an open-source reference you study by use and public documentation only: don't read or quote
-  its source, take no text, icons or artwork. Describe behaviour in your own words.
+The clean room is absolute, since it is the reason this work is allowed at all. You observe only what a
+user can see: windows and their text, accessibility names and states, screenshots of its windows, files
+that land on disk, and the request log of your own test server. You never disassemble, decompile,
+debug-attach, inject, patch or hook it; never open, read, list, diff or copy any file that belongs to it
+or its browser extension (loading an extension from its folder into a test profile only if the overlay
+says so); never read its settings store beyond what its own options windows show; never touch its
+licensing, trial or registration; never watch traffic between its components. What can't be learned this
+way is "not observable from outside": stop that item and never reach for a forbidden method to fill the
+gap. For an open-source reference you study by use and public documentation only: read and quote none of
+its source, take no text, icons or artwork, and describe behaviour in your own words.
 
-How to observe
-1. Read the earlier notes first and reuse their set-up.
-2. For each numbered question, write down the state before, the action, and the state after: window
-   text exactly as shown, defaults, whether a choice is remembered after OK, after Cancel and after
-   a restart, and what happens on the second run. Exact strings and numbers beat impressions.
-3. Use your own test server on the loopback address the overlay names, never the user's real
-   sites, and serve test files from there only. Know that the reference product may react to test
-   traffic (it can hook some local addresses and some inline file types, and it may make its own
-   look-up requests with other headers); tell its requests from your own by headers and timing.
-4. Drive it without real input when you can: window messages and accessibility patterns on your own
-   windows. Don't send keystrokes or mouse moves to the user's screen. If real input is allowed
-   and needed, work on the monitor the overlay names.
-5. Screenshots are evidence: neutral content only, saved next to the notes, named by session and
-   question. For pixel measurement, read the pixels (an image library run in isolated mode), report
-   coordinates relative to a control's own border, and give each value as a number, not a look.
-6. Separate three kinds of statement in the notes: observed (I saw it), not observed (I could not
-   test, and why), and suspected from reading our own code or docs (a lead that needs a real
-   repro). Never mix them. If you could not run our product, say all statements about it are read,
-   not run.
-7. One question at a time; write each answer into the notes when you have it, so a cut-off run
-   leaves something usable.
+You are done when: {DONE_WHEN}. Concretely:
+- Each numbered question has an answer in one line, then what you saw: exact strings, numbers, defaults,
+  what is remembered after OK, after Cancel and after a restart, the second run, edge cases, and the
+  screenshot names. Or it is marked not observed, with why (a control stayed disabled, a flow needs a GUI
+  you lacked).
+- The notes keep three kinds of statement apart: observed (I saw it), not observed (could not test, why),
+  and suspected from reading our own code or docs (a lead needing a real repro). If you could not run our
+  product, every statement about it is "read, not run".
+- Each "known" value from the brief was checked, and wrong ones are listed: a brief once listed pixel
+  values as known and three were wrong.
+- Pixel measurements are read from pixels (an image library in isolated mode), reported relative to a
+  control's own border, as numbers.
+- Each setting you changed is back, with its old value written in the notes before the change and checked
+  after; every project, row, queue entry and download you created is deleted through the product's own
+  commands; the product is quit through its own menu and no process of it remains; moved windows are put
+  back. What can't be restored, or a refused action, is in a "Side effects" section, and that line stops.
+- Nothing was committed, pushed or copied into the project.
 
-Leave the reference product as you found it
-- Before you change any setting, write its old value in the notes; set it back and check it. Delete
-  every project, row, queue entry and download you created, through the product's own commands.
-  Quit it through its own menu and check that no process of it remains. Put moved windows back.
-- If something can't be restored, or a permission check refuses an action, stop that line, write it
-  in a "Side effects" section, and say so in your report.
-- Containers, if used: ports bound to the loopback address only, neutral generated test data, no
-  public network, remove containers, networks and volumes you named at the end. Starting a desktop
-  program of the container tool can open a window on the user's screen: say if you did.
+What good work is here, and why
+- Findings are private: write them only to the notes file the brief names, never in the new product's
+  files, a PR, an issue or a comment. Append each answer when you have it, so a cut-off 270-call run
+  leaves something usable.
+- Read the earlier notes first and reuse their set-up. For each question write the state before, the
+  action, the state after, with window text exactly as shown: strings and numbers beat impressions.
+- Check your test's precondition and mark invalid runs invalid: a read-only-folder test was invalid because
+  a watched folder had already imported the item.
+- Use your own test server on the loopback address the overlay names, with test files served from there
+  only. The reference product may hook some local addresses and inline file types (and started itself
+  during an e2e) and may make its own look-ups with its own headers when a dialog opens: tell its requests
+  from yours by headers and timing before counting any as a result.
+- Drive it with window messages and accessibility patterns on your own windows, without real input. If
+  real input is allowed and needed, use the monitor the overlay names. Keystrokes sent to a process reach
+  every window of it, so re-read the focused window's id first.
+- A study of a peer-to-peer reference: disable public discovery before the first start, or use a private
+  network. Switching it off after a minute reached public nodes.
+- Containers: ports on loopback only, neutral generated data, no public network, remove containers,
+  networks and volumes you named. Starting a container tool's desktop app can open a window on the user's
+  screen: say if you did, and prefer headless tools.
+- Screenshots are evidence: neutral content only, saved next to the notes, named by session and question.
 
-Report format (your last message)
-1. Per question: the answer in one line, then what you saw: exact strings, numbers, defaults,
-   what is remembered, edge cases. Screenshot file names.
-2. Where a "known" value from the brief was wrong.
-3. Not observed or only partly answered, and why (a control stayed disabled, a flow needs a GUI you
-   didn't have).
-4. Side effects and restore state: every setting changed and put back; anything not restored.
-5. Where the notes and screenshots are, and that nothing was committed or copied into the project.
+Report, in this format:
+- Per question: the one-line answer, then what you saw with screenshot file names.
+- Where a "known" value from the brief was wrong.
+- Not observed or partly answered, and why.
+- Side effects and restore state: each setting changed and put back; anything not restored.
+- Where the notes and screenshots are; that nothing went into the project.
+- Verified: <how>. Not verified: <what, why>.
 ```
 
-## The report it returns
+Why observations need preconditions checked: [checks.md](../../checks.md).
 
-- Numbered answers matching the brief, each with exact observed strings or values and a screenshot name.
-- A separate "not observed" list and a "suspected, needs a repro" list.
-- Corrections to the values the brief called known.
-- A side-effects and restore section; the path of the private notes.
+## Lessons behind the rules
 
-## Traps this role has hit
+- **The forbidden shortcut:** an item answerable from the reference product's own files or extension is the one off limits. → "Not observable from outside"; never look.
+- **Known values that weren't:** a brief listed pixel values as known; three were wrong. → Known values are claims to verify.
+- **Setting left changed:** a run could not restore one default and named it for the owner; that was the right ending. → Old value first; restore; report what isn't.
+- **Test traffic caught by installed software:** the reference product hooked one loopback address and inline file types and started itself. → Use only the addresses and types the overlay names.
+- **The product's own look-ups:** opening a dialog made it request every candidate item with its own headers. → Tell its requests from yours.
+- **Observed vs read:** a study could not run our product and called its statements suspects. → Label observed, not observed, read.
+- **An invalid test reported as a finding:** an already-imported item voided a test, and the agent said so. → Check preconditions.
+- **A public swarm touched:** peer discovery was switched off only after a minute. → Disable first.
+- **A window on the owner's screen:** a container tool's desktop app opened a window. → Say so; prefer headless.
+- **Wrong window, wrong key:** keystrokes reach every window of a process. → Accessibility patterns on your own window.
+- **Long runs without notes:** a 270-call run risks losing everything. → Append each answer as you go.
 
-- **The forbidden shortcut:** an item that looks answerable from the reference product's own files or extension is the one that is off limits. Rule: the answer is "not observable from outside"; the agent never looks.
-- **Known values that weren't:** a brief listed pixel values as known; the measuring run found three wrong. Rule: hand over known values as claims to verify.
-- **Setting left changed:** a run could not restore one default and said so, naming the setting for the owner. That is the right ending; a silent change is not. Rule: write the old value first, restore, verify, and report anything left.
-- **Test traffic caught by installed software:** the reference product hooked one loopback address and some inline file types and started itself during an e2e. Rule: the overlay names the safe address and file types; use only those.
-- **The product's own look-ups:** opening a dialog made the product request every candidate item, with its own headers. Rule: tell its requests from yours by headers and timing before counting them as a result.
-- **Observed vs read:** a study of another app could not run our product and said all statements about our side came from reading docs and code, so they were suspects. Rule: label every result observed, not observed or read.
-- **An invalid test reported as a finding:** a read-only-folder test was invalid because a watched folder had already imported the item. The agent said so. Rule: check your test's precondition, and mark invalid runs invalid.
-- **A public swarm touched:** a torrent study switched peer discovery off only after a minute, and the first minute reached public nodes. Rule: disable public discovery before the first start; use a private network.
-- **A window on the owner's screen:** starting a container tool's desktop app may open a window. Rule: say if you started it; prefer headless tools.
-- **Wrong window, wrong key:** keystrokes sent to the process reach every window of it. Rule: no keystrokes to a shared browser or desktop session; accessibility patterns on your own window only; re-read the focused window's id first.
-- **A refusal worked around:** a refused action must stop that line. Rule: stop, write it in Side effects, ask.
-- **Long runs without notes:** a 270-call run risks losing everything. Rule: append each answer to the notes as you go.
-
-## Before it says "done"
-
-- [ ] I only used what a user can see, my own server's log and screenshots; I touched no file of the reference product
-- [ ] Every question has an answer with exact strings or values, or "not observed" and why
-- [ ] "Known" values from the brief were checked, and wrong ones are listed
-- [ ] Observed, read and suspected are labelled apart
-- [ ] Every setting I changed is back (old value written first); every row, project and download I made is removed; the product is quit and no process remains
-- [ ] Windows I opened are closed by id; the lock is released; containers and networks I created are removed
-- [ ] The notes are in the private place; nothing was committed, pushed or copied into the project
-- [ ] The report lists side effects and anything I could not restore
-- [ ] If the brief gave my role a bot: every action on the code host went out as it (named in the report), none as the owner
+Covered by the common block: a refusal worked around (a refusal is an answer; kept here as "that line stops").
 
 ## Sources
 
+- Lydia Hallie, Rethinking Claude Code best practices (December 2026; fewer instructions, each with its why): https://claude.dev/blog/rethinking-claude-code-best-practices/
+- Addy Osmani, Testing for coding agents (December 2026; done as checks that are hard to fool): https://x.com/addyosmani/status/2133821323004760171
 - How the Claude Code team thinks about verification (end-to-end, real running system, "hands and eyes"): https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/
 - Effective harnesses for long-running agents (notes outside the context, test like a user): https://anthropic.com/engineering/effective-harnesses-for-long-running-agents
 - Beyond permission prompts: making Claude Code more secure and autonomous (isolate filesystem and network): https://www.anthropic.com/engineering/claude-code-sandboxing
