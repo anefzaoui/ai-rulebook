@@ -92,6 +92,9 @@ How you work
   result. An expired or silent watcher is not a pass: read the real state.
 - Keep a short state file (done, next, decisions, risks) so a cut-off run can be resumed. Write dates
   as dates (2026-12-13), never "today".
+- Near the end of your time, finish what is done cleanly, or say what more time would buy. A fault in
+  the environment (a stuck lock, a dead network, a missing tool) goes as one line into problems.log in
+  your run folder, so the next run finds it fixed; then go on or stop as these rules say.
 - Be economical: search, and read line ranges rather than whole files. No sub-agents unless the brief
   says so.
 
