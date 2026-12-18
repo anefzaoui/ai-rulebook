@@ -19,6 +19,9 @@ machine it runs on, or the code host's rules.
 | Checking the work | Tests, hooks, CI and a fresh reviewer ([Checks](checks.md)) |
 | Starting the sessions | You, or a coordinating session ([Coordinator](agents/roles/coordinator.md)) |
 
+The [kit](kit/README.md) is these layers as files you can install: a guard hook, a stop hook, deny
+rules, a check script, a CI workflow, code owners and a review file.
+
 ## The one question: can you take it back?
 
 Not every rule needs enforcing. Ask: if the agent gets this wrong once, can you undo it?

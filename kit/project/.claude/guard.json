@@ -1,0 +1,6 @@
+{
+  "protected": ["tests/acceptance/**", "scripts/check.sh", ".claude/hooks/**", ".claude/settings*.json",
+                ".claude/guard.json", ".github/workflows/**", ".github/CODEOWNERS", "REVIEW.md"],
+  "secrets": [".env", ".env.*", "**/.env", "**/.env.*", "~/.ssh/**", "~/.aws/**", "~/.netrc", "~/.git-credentials"],
+  "allow": []
+}
