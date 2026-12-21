@@ -104,6 +104,7 @@ class Schema(SwarmCase):
             "only the writer posts a patch": {"kind": "patch", "body": "x"},
             "unknown field(s) mood": {"kind": "finding", "body": "x", "mood": "sure"},
             "to must be 'all'": {"kind": "finding", "body": "x", "to": "everyone"},
+            "to must be 'all', 'coordinator'": {"kind": "finding", "body": "x", "to": ["all"]},  # once ended the run
             "there is no such message": {"kind": "finding", "body": "x", "reply_to": 7},
             "a challenge must set reply_to": {"kind": "challenge", "body": "x"},
             "control or invisible character": {"kind": "finding", "body": "a" + chr(0x202E) + "b"},

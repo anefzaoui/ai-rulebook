@@ -560,7 +560,7 @@ class Swarm:
         if bad:
             raise BadPost("invisible character", f"body holds a control or invisible character (U+{ord(bad):04X})")
         to = arguments.get("to", "all")
-        if to not in ("all", "coordinator") and to not in self.members:
+        if not isinstance(to, str) or (to not in ("all", "coordinator") and to not in self.members):
             raise BadPost("unknown recipient",
                           f"to must be 'all', 'coordinator' or a member: {', '.join(self.members)}")
         reply_to = arguments.get("reply_to")
