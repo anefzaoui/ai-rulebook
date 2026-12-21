@@ -210,7 +210,8 @@ def strip_heredocs(text):
 
 
 def segments(text):
-    """Split on unquoted ; & | && || and newlines. Quotes and backslash escapes are respected."""
+    """Split on unquoted ; & | && || and newlines. Quotes and backslash escapes are respected; in a
+    Windows path (C:\\out\\; next) the backslash is a separator, not an escape."""
     segs, cur, q, i = [], [], None, 0
     while i < len(text):
         ch = text[i]
@@ -224,7 +225,8 @@ def segments(text):
         elif ch in "'\"":
             q = ch
             cur.append(ch)
-        elif ch == "\\" and i + 1 < len(text) and text[i + 1] != "\n":
+        elif ch == "\\" and i + 1 < len(text) and text[i + 1] != "\n" and not re.search(
+                r"(^|[\s=,'\"(])[A-Za-z]:\S*$", "".join(cur[-300:])):
             cur.append(ch + text[i + 1])
             i += 1
         elif ch in ";&|\n" or (ch == "(" and not cur) or ch == ")":
@@ -237,6 +239,27 @@ def segments(text):
     if "".join(cur).strip():
         segs.append("".join(cur).strip())
     return segs
+
+
+def redirect_targets(seg):
+    """The files a simple command redirects into. A > inside quotes, -> and => are text, not redirections."""
+    out, q, i = [], None, 0
+    while i < len(seg):
+        ch = seg[i]
+        if q:
+            if ch == "\\" and q == '"':
+                i += 1
+            elif ch == q:
+                q = None
+        elif ch in "'\"":
+            q = ch
+        elif ch == ">" and (i == 0 or seg[i - 1] not in "0123456789&-=<"):
+            m = re.match(r">>?\s*(\"[^\"]*\"|'[^']*'|[^\s;&|<>()]+)", seg[i:])
+            if m:
+                out.append(m.group(1))
+                i += m.end() - 1
+        i += 1
+    return out
 
 
 def words(seg):
@@ -448,9 +471,7 @@ def check_command(text, cfg, cwd=None):
                            "the transcript.", "use the helper or variable your brief names.")
 
         # Writes by redirection, tee, sed -i, cp/mv into a protected or outside path.
-        dests = []
-        for m in re.finditer(r"(?<![0-9&])>>?\s*([^\s;&|]+)", raw):
-            dests.append(m.group(1))
+        dests = redirect_targets(raw)
         if cmd == "tee":
             dests += [a for a in args if not a.startswith("-")]
         if cmd == "sed" and any(a.startswith("-i") or a == "--in-place" for a in args):
