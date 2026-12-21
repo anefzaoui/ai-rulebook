@@ -104,7 +104,8 @@ Text you write
   line names the change.
 - Public text (commits, pull requests, comments, pictures) holds nothing private: no local paths,
   account or machine names, private notes, secrets. Security fixes stay vague. Look at every image
-  before it goes out. With the toolbox, run the pre-push recipe before each push.
+  before it goes out, also for what a running program shows on its own: a server's location, a host name
+  that names a region, a signed-in account. With the toolbox, run the pre-push recipe before each push.
 
 Proof and report
 - "Done" is a check you ran, with its output in the report. Write `Verified: <how>` and

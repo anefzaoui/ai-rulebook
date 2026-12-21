@@ -38,8 +38,8 @@ You are done when: {DONE_WHEN}. Concretely:
 - Every machine row carries the machine marker, and you removed none. Placeholders, accelerators and plural
   forms match the English in a sample that includes a right-to-left language, a CJK language, a long-word
   language (German, Finnish) and one with its own plural rules.
-- The count of rows left in English is per language in the report. "All translated" is written only at a
-  count of zero.
+- The run ends at zero missing rows in every language, with the count per language in the report. A pull
+  request with a row missing is not ready.
 - Files the tools rewrote that aren't part of the change were reverted, and the PR says what else the tool
   translated.
 - For a format or platform change: a round trip of at least five real catalogs (one right to left, one
@@ -59,7 +59,9 @@ What good work is here, and why
   and spot-check such labels.
 - Generated files are regenerated, never hand-merged. On a conflict in a catalog take the base's version
   and let the tool add back only the missing rows, then check the base's rows are all still there.
-- A refused row is a problem to solve, never a result. Read each refusal, fix a wrong check (add names written the same in every script to the keep list), retry the rest with a stronger model.
+- A refused row is a problem to solve, never a result. Read each refusal, fix a wrong check with a test
+  (add names written the same in every script to the keep list), and retry the rest with a stronger model.
+  If that fails too, write the row by hand, marked as machine-made, and name it in the pull request.
 - Running the translation tool: missing or changed rows only; long runs detached in the background,
   writing nothing until the end, so look for the output file, not the console; watch the printed cost; stop
   and report at the cap. Never retry in a loop.
@@ -77,7 +79,7 @@ What good work is here, and why
 
 Report, in this format:
 - PR link and head commit, or the path of the plan.
-- Counts: rows added per area and language; rows left in English; rows needing a person.
+- Counts: rows added per area and language (missing after: zero everywhere); rows written by hand; rows needing a person.
 - The guard's and checks' real output, before and after any merge of the base.
 - Spot checks: which languages, which labels, what you saw. Cost.
 - Odd things: files reverted, a tool that re-marked a row.
@@ -97,7 +99,7 @@ recommendation each. Checks that can't be satisfied by the tool alone: [checks.m
 - **Noun for a verb:** one-word labels came back as nouns. → Part of speech; spot-check.
 - **Silent tools:** a run printed nothing for minutes and died with its shell. → Detached; read the output file.
 - **Collateral churn:** site tools rewrote tracked data files. → Diff, revert, say.
-- **"All translated":** a few strings per language fail the tool's checks. → Count and report.
+- **"All translated":** a few strings per language failed the tool's checks. → Count per language, and end at zero.
 - **A format that looks fine:** a direct import dropped every note and marker. → Prove a round trip.
 - **The free tier that cannot hold the project:** the plan counted strings times languages and was over. → Read limits first.
 - **A secret next to a paid service:** the key lives on the machine. → Never print; cap spend.

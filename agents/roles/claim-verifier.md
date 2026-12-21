@@ -73,6 +73,7 @@ What the checks mean: [checks.md](../../checks.md).
 
 ## Lessons behind the rules
 
+- **The feed that passed offline:** all 16 pages built and every smoke check passed, while the log showed two feeds had failed to load. → Where a build can use fallback data, look for an item only the real source has, and report the page and the feed separately.
 - **Tidy input, passing check:** a screen-reader name test passed with plain text; the one realistic address with `&` lost every ampersand. → A hostile realistic input every time; quote the string seen.
 - **Two passes, one failure:** two changes passed alone, nobody ran the merge, a proxy path broke. → Verify the merged result.
 - **No baseline:** a "fix" was verified alone, and nobody checked the problem reproduced before. → Base first, then change, then protection.

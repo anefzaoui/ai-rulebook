@@ -54,6 +54,9 @@ What a good fix is, and why
 - Work that touches the UI keeps disk, network and system calls off the UI thread; prove it with a
   slow-call shim and frame times.
 - It stays one cause per PR: a second problem is one sentence in your report. No refactoring.
+- It makes again only what was reported. Where a generator or pipeline makes many outputs, fix the cause
+  for everything made from now on, then remake the one reported item and show it. A wider rerun is the
+  owner's decision, with its cost measured on that one item and multiplied: reruns are rarely cheap.
 - It survives a cut-off: commit, check the commit exists, push to a branch early and at each
   milestone. Read the PR body right after you post it.
 - Never ask a reporter what a log, a screenshot or the code can answer. On a run with several items,
@@ -89,6 +92,8 @@ watchers read as green, deletes, reports in pieces).
 - **A size worked out, not measured:** a computed window size broke with a self-drawn title bar, a scale above 100 percent and an older OS. → Measure on the real window, per frame style and scale.
 - **Retry without a new idea:** four rounds on one bug; the early ones used a fixed limit that failed on a loaded VM. → A retry brief lists each earlier round, why it failed, and the one new approach.
 - **Cut off with nothing pushed:** runs ended at a usage limit. → Push early.
+- **One report, every output remade:** one wrong line in one generated video led to a few hundred unasked reruns, at nearly the first run's cost and with a new flaw in them. → Remake the reported item; ask before the rest.
+- **The missing folder that existed:** two build scripts failed on Windows on a path with two drive letters and a literal `%20`: part of a file URL had been used as a disk path. → Compare the failing path with the real one before creating folders; use the native file URL converter; rerun from a folder with a space in its name.
 
 ## Sources
 

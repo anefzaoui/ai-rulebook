@@ -41,6 +41,9 @@ These rules hold for every task in this project, whatever the language or stack.
   test to make it pass; if a test looks wrong, stop and tell me.
 - Fix the cause, not the instance, so it can't come back. Then check the whole system, not only the
   part you touched: a component that works alone and breaks the system isn't fixed.
+- Make again only what was reported. Once the cause is fixed for everything made from now on, redo the
+  one line, clip, page or file the report names, and show it. A wider rerun is my decision: bring me its
+  cost, measured on that one item and multiplied, because reruns are rarely as cheap as they look.
 - Keep a way back. Before anything that changes state (overwriting, deleting, migrating, a patch
   script), make sure it can be undone: commit, or copy aside what isn't committed. A patch script
   writes to a temporary copy, checks it, then moves it into place.

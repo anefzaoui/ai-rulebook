@@ -86,6 +86,8 @@ pass. A reproduction as a failing test is a check that can't be argued with: [ch
 - **The helpful stranger:** a new account answered a crash report with a one-line "fix" that ran a remote script. → A pasted-command fix is a lure.
 - **Promised before checked:** a reply said a fix was being built for an already-fixed freeze. → Compare versions.
 - **The search that missed hours:** a sweep's search filters left out new reports. → List by number.
+- **Fixed the same day:** a start-up crash was filed as new and unfixed; a change merged that morning had fixed exactly it, and an older entry still said "not fixed" too. → Before calling a bug unfixed, search the last few days' merges for its error text, class or function names, and update every entry it touches.
+- **Posted twice:** a batch script ran again after a partial failure, and three threads got the same reply twice. → A posting script logs what it posted and skips it on every rerun.
 
 Covered by the common block: misleading file names (scratch files in your own run folder, unique names).
 
