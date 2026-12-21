@@ -12,8 +12,12 @@ votes done in the same round, or at a cap. Then it posts a decision: what was ag
 patch, the checks to make by running the program, the open items. The rules the members get:
 toolbox/agent/swarm-rules.md. The whole story: toolbox/agent/README.md, "Swarm mode".
 
+Before the first turn, a preflight sends one small request to each distinct model: a model that is
+down, rate-limited or refused stops the run at once, with its name and the reason.
+
 Usage
   swarm.py --config swarm.json --workspace ./src --key-file ~/.config/openrouter.key
+  swarm.py --config swarm.json --workspace ./src --key-env API_KEY --preflight-only
   swarm.py --config swarm.json --workspace ./src --key-env API_KEY --board board.jsonl
            --inject inject.jsonl --reasoning --verbose
 
@@ -21,10 +25,12 @@ Reads: --config and its task file and brief files, the workspace (through the me
 lines of the --inject file, the key.
 Changes: files in the workspace, only through the writer's tools; the board, alerts.jsonl and
 members/NAME.jsonl beside the board (inside the workspace, hidden from every member's tools).
-Calls: POST <base-url>/chat/completions, once per member step. The key goes only into the API
-request's Authorization header.
+With --preflight-only, nothing.
+Calls: POST <base-url>/chat/completions, once per model in the preflight, then once per member step.
+The key goes only into the API request's Authorization header.
 Exit codes: 0 every member voted done, 1 a cap ended the run, 2 bad command line or config, no
-key, 3 the API failed. A decision is posted in every case but 2.
+key, 3 the API failed or a model failed the preflight. A decision is posted in every case but 2.
+With --preflight-only: 0 the config and every model are fine, 2 or 3 as above; no decision.
 """
 import argparse
 import datetime
@@ -40,6 +46,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # its parts, fro
 import agent  # noqa: E402
 import loop  # noqa: E402
 import prompt  # noqa: E402
+import provider  # noqa: E402
 import roles  # noqa: E402
 from provider import ApiFailed  # noqa: E402
 from safety import SPECIAL, Folder, Refused, Usage, error_text, hidden_character  # noqa: E402
@@ -68,11 +75,18 @@ LIMITS = (f"A post's body holds at most {BODY_CHARS} characters; it has at most 
 CAPS = {"max_rounds": (3, 10), "max_messages": (25, 200), "max_steps": (8, 30)}  # default, most allowed
 MEMBERS = (2, 6)
 SHORT, DIFF_PROMPT, DIFF_KEEP = 200, 6000, 100_000
+PREFLIGHT, PREFLIGHT_SECONDS = "A connection check: reply with the word ok, and nothing else.", 60
+
+# A valid post, shown in the post tool's description: most refused posts were refused for their form.
+# A test sends the shown text through the runner's own checks, so it can't go stale.
+EXAMPLE = {"kind": "claim", "body": "add() subtracts instead of adding.", "quotes": [
+    {"file": "calc.py", "start_line": 2, "end_line": 2, "text": "    return a - b"}]}
 
 POST_SPEC = {"type": "function", "function": {
     "name": "post",
     "description": "Post your one message of this turn to the board, where every member and the coordinator "
-                   "read it. Calling it ends your turn. " + LIMITS,
+                   "read it. Calling it ends your turn. A valid post, to copy the shape of, not the content: "
+                   + json.dumps(EXAMPLE) + " " + LIMITS,
     "parameters": {"type": "object", "required": ["kind", "body"], "properties": {
         "kind": {"type": "string", "enum": list(KINDS), "description": "what the message is (see the rules)"},
         "body": {"type": "string", "description": "your message, the main point first; for done, why the task is "
@@ -95,6 +109,15 @@ NUDGE = "End your turn now: call `post` with your one message for the board."
 WARNING = "Two steps left in this turn: post soon; a short post beats no post."
 WRAP_UP = ("You have used all your steps for this turn. Call `post` now with what you found so far; "
            "no other tool is open. " + LIMITS)
+
+
+class BadPost(Refused):
+    """A post of the wrong form. `reason` is the short name the refusals are counted under; the
+    message, with this post's own numbers and names, goes to the member."""
+
+    def __init__(self, reason, message):
+        super().__init__(message)
+        self.reason = reason
 
 
 def now():
@@ -121,6 +144,8 @@ def parse_args(argv):
     add("--inject", metavar="FILE", default="inject.jsonl",
         help="the coordinator's inbox: each new line is posted to the board (default inject.jsonl in --workspace)")
     add("--max-seconds", type=float, default=3600, help="the longest the whole run may take (default 3600)")
+    add("--preflight-only", action="store_true",
+        help="check the config and send each model one small request, then stop (0: all fine); nothing is written")
     add("--reasoning", action="store_true", help="ask the models to send their thinking; kept on the board")
     add("--verbose", action="store_true", help="one line per board message on standard error")
     try:
@@ -280,7 +305,7 @@ def whole_number(value, what):
     if isinstance(value, str) and re.fullmatch(r"\s*#?\d+\s*", value):
         value = int(value.strip().lstrip("#"))
     if not isinstance(value, int) or isinstance(value, bool):
-        raise Refused(f"{what} must be a whole number")
+        raise BadPost("not a whole number", f"{what} must be a whole number")
     return value
 
 
@@ -340,9 +365,12 @@ class Post:
         try:
             arguments = json.loads(call["function"].get("arguments") or "{}")
             self.post = self.swarm.check_post(self.member, arguments, self.pending)
-        except (ValueError, Refused) as problem:
-            why = str(problem) if isinstance(problem, Refused) else "the arguments are not valid JSON"
+        except (ValueError, BadPost) as problem:
+            bad = (problem if isinstance(problem, BadPost)
+                   else BadPost("arguments not JSON", "the arguments are not valid JSON"))
+            why = str(bad)
             self.refusals.append(why)
+            self.swarm.refused[bad.reason] = self.swarm.refused.get(bad.reason, 0) + 1
             if len(self.refusals) >= 2:
                 self.over = True
                 return error_text(f"refused again: {why}. Your turn is over without a post.")
@@ -377,6 +405,10 @@ class Swarm:
         for path in self.hidden:
             self.folder.hide(path)
         agent.check_api(args, self.folder)
+        self.deadline = time.monotonic() + args.max_seconds
+        self.refused, self.preflight_totals = {}, Totals()  # refused: reason -> how many posts
+        if args.preflight_only:
+            return  # everything is checked; the records of an earlier run stay as they are
         self.start = self.snapshot()
         os.makedirs(self.members_dir, exist_ok=True)
         open(self.alerts_path, "w", encoding="utf-8").close()
@@ -390,13 +422,37 @@ class Swarm:
             member["toolset"] = toolset
             member["transcript"] = RoundTranscript(os.path.join(self.members_dir, name + ".jsonl"))
             self.totals[name] = Totals()
-        self.deadline = time.monotonic() + args.max_seconds
 
     def record_path(self, path, option):
         try:
             return self.folder.resolve(path)
         except Refused as refusal:
             raise Usage(f"{option}: {refusal}")
+
+    def settings(self, model, seconds):
+        """What loop.run_loop and the provider read, for one model."""
+        return argparse.Namespace(model=model, base_url=self.args.base_url, key_file=self.args.key_file,
+                                  key_env=self.args.key_env, max_steps=self.caps["max_steps"], verbose=False,
+                                  max_seconds=max(1.0, seconds), reasoning=self.args.reasoning)
+
+    def preflight(self):
+        """One small request per distinct model: [(model, None or why it failed)]. It offers the post
+        tool, so a model without tool calls fails here too. Asked once, never tried again: a model
+        that is down or rate-limited now should cost seconds, not a batch."""
+        results = []
+        for model in dict.fromkeys(member["model"] for member in self.members.values()):
+            seconds = max(1.0, min(PREFLIGHT_SECONDS, self.deadline - time.monotonic()))
+            try:
+                answer = provider.ask_model(self.settings(model, seconds), [{"role": "user", "content": PREFLIGHT}],
+                                            [POST_SPEC], seconds)
+                self.preflight_totals.steps += 1
+                self.preflight_totals.add_usage(answer.get("usage"))
+                provider.first_message(answer)
+            except ApiFailed as problem:
+                results.append((model, str(problem)))
+            else:
+                results.append((model, None))
+        return results
 
     # -- the workspace as it was, and the writer's patch
 
@@ -426,38 +482,45 @@ class Swarm:
     def check_post(self, member, arguments, pending):
         """The post in its checked form, or Refused with a reason the member can act on."""
         if not isinstance(arguments, dict):
-            raise Refused("the arguments must be a JSON object")
+            raise BadPost("arguments not an object", "the arguments must be a JSON object")
         theirs = sorted(set(arguments) & set(RUNNER_FIELDS))
         if theirs:
-            raise Refused(f"{', '.join(theirs)}: the runner sets these, not you; leave them out")
+            raise BadPost("a field only the runner sets",
+                          f"{', '.join(theirs)}: the runner sets these, not you; leave them out")
         unknown = sorted(set(arguments) - set(POST_FIELDS))
         if unknown:
-            raise Refused(f"unknown field(s) {', '.join(unknown)}; a post has: {', '.join(POST_FIELDS)}")
+            raise BadPost("unknown field",
+                          f"unknown field(s) {', '.join(unknown)}; a post has: {', '.join(POST_FIELDS)}")
         kind = arguments.get("kind")
         if kind not in KINDS:
-            raise Refused(f"kind must be one of: {', '.join(KINDS)}")
+            raise BadPost("unknown kind", f"kind must be one of: {', '.join(KINDS)}")
         if kind == "patch" and not member["write"]:
-            raise Refused("only the writer posts a patch; propose the change in a finding or a review instead")
+            raise BadPost("patch not from the writer",
+                          "only the writer posts a patch; propose the change in a finding or a review instead")
         body = arguments.get("body")
         if not isinstance(body, str) or not body.strip():
-            raise Refused("body must be text" + (": the reason the task is done" if kind == "done" else ""))
+            raise BadPost("no body",
+                          "body must be text" + (": the reason the task is done" if kind == "done" else ""))
         if len(body) > BODY_CHARS:
-            raise Refused(f"body is {len(body)} characters; the most is {BODY_CHARS}")
+            raise BadPost("body over limit", f"body is {len(body)} characters; the most is {BODY_CHARS}")
         bad = hidden_character(body, allowed="\n\t")
         if bad:
-            raise Refused(f"body holds a control or invisible character (U+{ord(bad):04X})")
+            raise BadPost("invisible character", f"body holds a control or invisible character (U+{ord(bad):04X})")
         to = arguments.get("to", "all")
         if to not in ("all", "coordinator") and to not in self.members:
-            raise Refused(f"to must be 'all', 'coordinator' or a member: {', '.join(self.members)}")
+            raise BadPost("unknown recipient",
+                          f"to must be 'all', 'coordinator' or a member: {', '.join(self.members)}")
         reply_to = arguments.get("reply_to")
         if reply_to is not None:
             reply_to = whole_number(reply_to, "reply_to")
             if self.board.get(reply_to) is None:
-                raise Refused(f"reply_to {reply_to}: there is no such message on the board")
+                raise BadPost("reply_to a message that is not there",
+                              f"reply_to {reply_to}: there is no such message on the board")
         if kind in NEEDS_REPLY and reply_to is None:
-            raise Refused(f"a {kind} must set reply_to to the message it answers")
+            raise BadPost("no reply_to", f"a {kind} must set reply_to to the message it answers")
         if pending and reply_to not in pending:
-            raise Refused(f"the coordinator's message #{pending[0]} waits for your answer: set reply_to to {pending[0]}")
+            raise BadPost("coordinator not answered first",
+                          f"the coordinator's message #{pending[0]} waits for your answer: set reply_to to {pending[0]}")
         return {"kind": kind, "body": clean(body.strip()), "to": to, "reply_to": reply_to,
                 "quotes": self.check_quote_form(arguments.get("quotes")),
                 "run_checks": self.check_run_checks(arguments.get("run_checks"))}
@@ -473,17 +536,20 @@ class Swarm:
             except ValueError:
                 items = [items]
         if not isinstance(items, list) or len(items) > RUN_CHECKS:
-            raise Refused(f"run_checks must be a list of at most {RUN_CHECKS} short texts")
+            raise BadPost("check items not a short list",
+                          f"run_checks must be a list of at most {RUN_CHECKS} short texts")
         checked = []
         for number, item in enumerate(items, 1):
             if not isinstance(item, str) or not item.strip():
-                raise Refused(f"run_checks item {number} must be text")
+                raise BadPost("check item not text", f"run_checks item {number} must be text")
             item = " ".join(item.split())
             if len(item) > RUN_CHECK_CHARS:
-                raise Refused(f"run_checks item {number} is {len(item)} characters; the most is {RUN_CHECK_CHARS}")
+                raise BadPost("check item over limit",
+                              f"run_checks item {number} is {len(item)} characters; the most is {RUN_CHECK_CHARS}")
             bad = hidden_character(item)
             if bad:
-                raise Refused(f"run_checks item {number} holds a control or invisible character (U+{ord(bad):04X})")
+                raise BadPost("invisible character",
+                              f"run_checks item {number} holds a control or invisible character (U+{ord(bad):04X})")
             checked.append(clean(item))
         return checked
 
@@ -495,20 +561,23 @@ class Swarm:
             try:
                 quotes = json.loads(quotes)
             except ValueError:
-                raise Refused("quotes must be a list of {file, start_line, end_line, text}")
+                raise BadPost("quotes not a list", "quotes must be a list of {file, start_line, end_line, text}")
         if not isinstance(quotes, list) or len(quotes) > QUOTES:
-            raise Refused(f"quotes must be a list of at most {QUOTES} items")
+            raise BadPost("too many quotes" if isinstance(quotes, list) else "quotes not a list",
+                          f"quotes must be a list of at most {QUOTES} items")
         checked = []
         for number, quote in enumerate(quotes, 1):
             if not isinstance(quote, dict) or set(quote) != set(QUOTE_FIELDS):
-                raise Refused(f"quote {number} must have exactly: {', '.join(QUOTE_FIELDS)}")
+                raise BadPost("quote fields wrong", f"quote {number} must have exactly: {', '.join(QUOTE_FIELDS)}")
             start, end = (whole_number(quote[key], f"quote {number}'s {key}") for key in ("start_line", "end_line"))
             if not 1 <= start <= end or end - start >= QUOTE_LINES:
-                raise Refused(f"quote {number}: lines run from start_line to end_line, 1 or more, at most {QUOTE_LINES} lines")
+                raise BadPost("quote lines wrong or over limit",
+                              f"quote {number}: lines run from start_line to end_line, 1 or more, at most {QUOTE_LINES} lines")
             if not isinstance(quote["file"], str) or not isinstance(quote["text"], str) or not quote["text"].strip():
-                raise Refused(f"quote {number}: file and text must be text")
+                raise BadPost("quote not text", f"quote {number}: file and text must be text")
             if len(quote["text"]) > QUOTE_CHARS:
-                raise Refused(f"quote {number}: text is over {QUOTE_CHARS} characters; quote fewer lines")
+                raise BadPost("quote over limit",
+                              f"quote {number}: text is over {QUOTE_CHARS} characters; quote fewer lines")
             checked.append({"file": quote["file"], "start_line": start, "end_line": end, "text": quote["text"]})
         return checked
 
@@ -601,10 +670,7 @@ class Swarm:
                     {"role": "user", "content": self.turn_prompt(member, round_number, slot, pending)}]
         for message in messages:
             transcript.write(0, message)
-        settings = argparse.Namespace(model=member["model"], base_url=self.args.base_url, key_file=self.args.key_file,
-                                      key_env=self.args.key_env, max_steps=self.caps["max_steps"], verbose=False,
-                                      max_seconds=max(1.0, self.deadline - time.monotonic()),
-                                      reasoning=self.args.reasoning)
+        settings = self.settings(member["model"], self.deadline - time.monotonic())
         finish, totals = Post(self, member, pending), Totals()
         try:
             _, reason, _ = loop.run_loop(settings, member["toolset"], messages, transcript, totals, finish)
@@ -668,8 +734,13 @@ class Swarm:
         return True
 
     def run(self):
-        """Every round, every turn, until all agree or a cap. Returns (exit code, the decision)."""
+        """The preflight, then every round, every turn, until all agree or a cap. Returns (exit code,
+        the decision)."""
         ending = None
+        failed = [f"{model}: {why}" for model, why in self.preflight() if why]
+        if failed:
+            why = "the preflight failed, before any member's turn: " + "; ".join(failed)
+            return API_FAILED, self.decide(why, 1, agreed=False)
         try:
             for round_number in range(1, self.caps["max_rounds"] + 1):
                 for slot, name in enumerate(self.order, 1):
@@ -742,13 +813,17 @@ class Swarm:
                     lines.append(f"- {short(message)} [{state}]")
         else:
             lines.append("Open items: none.")
-        message = self.board.add(round_number, "runner", "runner", "decision", "\n".join(lines), patch=patch[:DIFF_KEEP])
+        refused = dict(sorted(self.refused.items(), key=lambda item: (-item[1], item[0])))
+        lines.append("Refused posts by reason: " + ", ".join(f"{why}: {count}" for why, count in refused.items()) + "."
+                     if refused else "Refused posts: none.")
+        message = self.board.add(round_number, "runner", "runner", "decision", "\n".join(lines),
+                                 patch=patch[:DIFF_KEEP], refused_posts=refused)
         self.say(message)
         return message
 
     def summary(self):
         lines = []
-        for name, totals in self.totals.items():
+        for name, totals in [("preflight", self.preflight_totals), *self.totals.items()]:
             usage = totals.usage
             tokens = (f", {usage.get('tokens_in', 0)} tokens in, {usage.get('tokens_out', 0)} out"
                       if "tokens_in" in usage or "tokens_out" in usage else "")
@@ -766,6 +841,11 @@ def main(argv=None):
         if not os.path.isdir(args.workspace):
             raise Usage(f"--workspace {args.workspace} is not a folder")
         swarm = Swarm(args, load_config(args.config))
+        if args.preflight_only:
+            results = swarm.preflight()
+            for model, why in results:
+                print(f"{model}: " + (f"failed: {why}" if why else "ok"))
+            return API_FAILED if any(why for _, why in results) else ENDED
     except Usage as problem:
         print(f"swarm: {problem}", file=sys.stderr)
         return USAGE

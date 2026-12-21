@@ -408,11 +408,11 @@ contributor, five rounds of configuration in one night:
 | 4 | three free models of one family | 12 to 25 minutes a pull request, every one at the round cap, no agreement; most posts unverified |
 | 5 | one low-cost model three times, 4 rounds, a posting example in each brief | 11 to 22 minutes, USD 0.61 for all seven; clear positions on five of seven (merge, merge after one change, changes needed); still no done votes |
 
-- Free models are free, not available. Check every member's model with one small request before
-  starting a batch, and plan a second family for each seat.
+- Free models are free, not available. Check every config with `--preflight-only` before starting a
+  batch, and plan a second family for each seat.
 - Most refusals were form, not substance: quotes sent as text instead of a list (6), bodies over the
-  limit (5), check items over the limit (3), a review without the message it answers (2). An exact,
-  valid example of a post in each brief is cheaper than any number of retries.
+  limit (5), check items over the limit (3), a review without the message it answers (2). The post
+  tool now shows an exact, valid post, and the decision counts the refusals by reason.
 - One model in every seat agrees with itself. Its members built on the first post they read, and a
   skeptic of the same model rarely disproved anything. The runner, not the model, has to make the
   looks independent (a blind first round) and the coverage complete (the runner tracking what each
@@ -423,7 +423,10 @@ contributor, five rounds of configuration in one night:
 ### How a run goes
 
 1. The runner reads the config, copies the workspace's text files in memory (the start copy) and
-   empties the board.
+   empties the board. Then comes the preflight: one small request to each distinct model, with the
+   `post` tool offered, asked once and never retried. If a model fails (it is down, rate-limited,
+   refused by privacy settings, or has no tool calls), the run stops before any turn. The decision
+   names each failed model and the reason.
 2. Round after round, each member in the turn order gets one turn. Before every turn, the runner
    posts the coordinator's new messages (kind `inject`); the next member must answer them first.
 3. In a turn, the member gets the mini-agent's built-in rules, the [swarm rules](swarm-rules.md),
@@ -446,8 +449,9 @@ contributor, five rounds of configuration in one night:
    a cap (rounds, messages, time). Only the runner ends it. It then posts a `decision`: why it
    ended, the done votes, the posts that stand, the writer's patch against the start copy, the
    checks to make by running the program (every member's `run_checks`, once each, under "Check by
-   running"), and the open items (unanswered challenges and questions, unverified posts,
-   unanswered coordinator messages, alerts). The decision also goes to standard output.
+   running"), the open items (unanswered challenges and questions, unverified posts,
+   unanswered coordinator messages, alerts), and how many posts were refused for each reason. The
+   decision also goes to standard output.
 
 ### The config
 
@@ -477,7 +481,13 @@ contributor, five rounds of configuration in one night:
 ```text
 swarm.py --config swarm.json --workspace ./work --key-file ~/.config/openrouter.key
          [--board board.jsonl] [--inject inject.jsonl] [--max-seconds 3600] [--reasoning] [--verbose]
+         [--preflight-only]
 ```
+
+`--preflight-only` checks the config and sends the preflight's requests, then stops. It prints one
+line per model (`MODEL: ok` or `MODEL: failed: REASON`) and writes nothing, so an earlier run's board
+stays. Use it on every config of a batch before starting the batch. It exits `0` when all is fine,
+`2` for a bad config and `3` when a model failed.
 
 ### A post
 
@@ -489,7 +499,9 @@ kinds: `finding`, `claim`, `challenge`, `answer`, `patch`, `review`, `question`,
 A `challenge`, `answer` or `review` names the message it answers. Only the writer posts a `patch`.
 The fields the runner sets (`from`, `role`, `id`, `round`...) are refused if a member sends them.
 The limits come from one place in `swarm.py`; the post tool's description, the step cap's last
-request and the rules all state them, and a test keeps the rules' copy equal.
+request and the rules all state them, and a test keeps the rules' copy equal. The post tool's
+description also shows one short, valid post with a quote list. A test sends that example through the
+runner's own checks, so it can't go stale.
 
 ### The rules
 
@@ -539,7 +551,8 @@ All beside the board, inside the workspace, hidden from the members:
   `to`, `reply_to`, `body`, `quotes` (each with `ok` and `why`), `verified` (true, false, or null
   when there was nothing to check), `usage` (the turn's tokens and cost), `reasoning` (with
   `--reasoning`, when the model sends it); `run_checks` only on a post that lists some (older
-  boards read as before); `diff` on a patch post; `patch` on the decision.
+  boards read as before); `diff` on a patch post; `patch` and `refused_posts` (each reason with its
+  count, `{"body over limit": 2}`) on the decision.
 - `members/NAME.jsonl`: each member's whole transcript, in the `--transcript` format, with the
   round on every line.
 - `alerts.jsonl`: every alert post.
@@ -547,7 +560,7 @@ All beside the board, inside the workspace, hidden from the members:
   starts are read.
 
 Exit codes: `0` every member voted done, `1` a cap ended the run, `2` bad command line or config,
-`3` the API failed (a decision is still posted).
+`3` the API failed or a model failed the preflight (a decision is still posted).
 
 ## Its parts
 
@@ -555,7 +568,7 @@ Exit codes: `0` every member voted done, `1` a cap ended the run, `2` bad comman
 |---|---|
 | [agent.py](agent.py) | The command line, its checks, the exit codes; the program you run. |
 | [loop.py](loop.py) | The turn loop: caps, the tool-free wrap-up, the nudges, the repeat guard; a swarm member's turn ending in `post`. |
-| [swarm.py](swarm.py) | Swarm mode: the config, the board, turns, the post checks and evidence gate, injects, the decision. |
+| [swarm.py](swarm.py) | Swarm mode: the config, the preflight, the board, turns, the post checks and evidence gate, injects, the decision. |
 | [swarm-rules.md](swarm-rules.md) | The rules every swarm member gets. |
 | [calls.py](calls.py) | Checking and repairing each tool call; the three strikes. |
 | [provider.py](provider.py) | The API request: the key, retries, error texts without links or ids. |

@@ -45,8 +45,14 @@ class FakeApi(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        self.server.requests.append({"path": self.path, "authorization": self.headers.get("Authorization"),
-                                     "body": body})
+        request = {"path": self.path, "authorization": self.headers.get("Authorization"), "body": body}
+        if self.server.preflight_text and body["messages"][-1]["content"] == self.server.preflight_text:
+            # A swarm's preflight: kept apart, so a test's script holds the members' turns only.
+            self.server.preflights.append(request)
+            status, answer = self.server.preflight_answers.get(body["model"], (200, final("ok")))
+            self.answer(status, json.dumps(answer), {"Content-Type": "application/json"})
+            return
+        self.server.requests.append(request)
         status, answer, headers = self.server.script.pop(0) if len(self.server.script) > 1 else self.server.script[0]
         self.answer(status, answer if isinstance(answer, str) else json.dumps(answer),
                     {"Content-Type": "application/json", **headers})
@@ -91,6 +97,7 @@ class AgentCase(unittest.TestCase):
         self.write(self.key_file, FAKE_KEY + "\n")
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeApi)  # loopback only
         self.server.requests, self.server.script, self.server.fetches = [], [], []
+        self.server.preflight_text, self.server.preflights, self.server.preflight_answers = None, [], {}
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)

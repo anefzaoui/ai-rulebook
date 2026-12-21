@@ -38,6 +38,7 @@ class SwarmCase(AgentCase):
     def setUp(self):
         super().setUp()
         self.write(os.path.join(self.workspace, "calc.py"), CODE)
+        self.server.preflight_text = getattr(swarm, "PREFLIGHT", None)
 
     def config(self, caps=None, order=None, **members):
         data = {"task": "Find the bug in calc.py and fix it.",
@@ -497,6 +498,91 @@ class Lessons(SwarmCase):
         self.script(post(kind="done", body="fixed"), post(kind="done", body="agreed"))
         _, out, _, _ = self.run_swarm()
         self.assertIn("Patch: no file changed.\nCheck by running: none listed.\nOpen items: none.", out)
+
+
+class Preflight(SwarmCase):
+    def three(self):
+        return self.config(members=[{"name": "a", "model": "model-a", "role": "x"},
+                                    {"name": "b", "model": "model-b", "role": "y"},
+                                    {"name": "c", "model": "model-a", "role": "z"}])
+
+    def test_each_distinct_model_is_asked_once_before_the_first_turn(self):
+        self.script(post(kind="done", body="one"), post(kind="done", body="two"), post(kind="done", body="three"))
+        code, _, err, _ = self.run_swarm(config=self.three())
+        self.assertEqual(code, 0)
+        self.assertEqual([r["body"]["model"] for r in self.server.preflights], ["model-a", "model-b"])
+        self.assertEqual([t["function"]["name"] for t in self.server.preflights[0]["body"]["tools"]], ["post"])
+        self.assertEqual(len(self.server.requests), 3)
+        self.assertIn("swarm: preflight: 2 step(s), 0 tool call(s), 400 tokens in, 40 out", err)
+
+    def test_a_failing_model_stops_the_run_with_its_name_and_reason_before_any_turn(self):
+        self.script(post(kind="done", body="never asked"))
+        self.server.preflight_answers = {"model-b": (503, {"error": {"message": "provider down"}})}
+        started = time.monotonic()
+        code, out, _, board = self.run_swarm()
+        self.assertEqual(code, 3)
+        self.assertIn("Ended: the preflight failed, before any member's turn: model-b: HTTP 503: provider down.", out)
+        self.assertEqual(self.posts(board), [("runner", "decision")])
+        self.assertEqual(self.server.requests, [])
+        self.assertEqual(len(self.server.preflights), 2)  # asked once: no retry, no waiting
+        self.assertLess(time.monotonic() - started, 10)
+
+    def test_every_failing_model_is_named(self):
+        self.server.preflight_answers = {"model-a": (429, {"error": {"message": "rate limited"}}),
+                                         "model-b": (404, {"error": {"message": "refused by your privacy settings"}})}
+        code, out, _, _ = self.run_swarm()
+        self.assertEqual(code, 3)
+        self.assertIn("model-a: HTTP 429: rate limited; model-b: HTTP 404: refused by your privacy settings.", out)
+
+    def test_preflight_only_checks_the_config_and_the_models_and_leaves_the_records_alone(self):
+        self.write(os.path.join(self.workspace, "board.jsonl"), '{"kind": "decision"}\n')  # an earlier run's
+        code, out, _, board = self.run_swarm("--preflight-only")
+        self.assertEqual((code, out), (0, "model-a: ok\nmodel-b: ok\n"))
+        self.assertEqual(board, [{"kind": "decision"}])
+        self.assertEqual(sorted(os.listdir(self.workspace)), ["board.jsonl", "calc.py", "notes.txt"])
+        self.server.preflight_answers = {"model-a": (503, {"error": {"message": "provider down"}})}
+        code, out, _, _ = self.run_swarm("--preflight-only")
+        self.assertEqual((code, out), (3, "model-a: failed: HTTP 503: provider down\nmodel-b: ok\n"))
+        code, _, err, _ = self.run_swarm("--preflight-only", config=self.config(order=["a", "a", "b"]))
+        self.assertEqual(code, 2)
+        self.assertIn("two turns in a row", err)
+        self.assertEqual(self.server.requests, [])
+
+
+class Refusals(SwarmCase):
+    def test_refused_posts_are_counted_by_reason_in_the_decision_and_kept_on_the_board(self):
+        long = "x" * (swarm.BODY_CHARS + 1)
+        self.script(post(kind="finding", body=long), post(kind="finding", body=long + "x"),
+                    post(kind="claim", body="x", quotes="line 2 subtracts"), post(kind="finding", body="ok"),
+                    post(kind="review", body="right"), post(kind="finding", body="a"),
+                    post(kind="finding", body="x", run_checks=["c" * 201]), tool_calls(("post", "{broken")))
+        code, out, _, board = self.run_swarm(config=self.config(caps={"max_rounds": 2}))
+        self.assertEqual(code, 1)
+        self.assertTrue(out.endswith("Refused posts by reason: body over limit: 2, arguments not JSON: 1, "
+                                     "check item over limit: 1, no reply_to: 1, quotes not a list: 1.\n"), out)
+        self.assertEqual(board[-1]["refused_posts"], {"body over limit": 2, "arguments not JSON": 1,
+                                                      "check item over limit": 1, "no reply_to": 1,
+                                                      "quotes not a list": 1})
+
+    def test_a_run_without_refusals_says_none(self):
+        self.script(post(kind="done", body="fixed"), post(kind="done", body="agreed"))
+        _, out, _, board = self.run_swarm()
+        self.assertTrue(out.endswith("Refused posts: none.\n"))
+        self.assertEqual(board[-1]["refused_posts"], {})
+
+    def test_the_example_in_the_post_tool_passes_the_runners_own_checks(self):
+        self.script(post(kind="done", body="fixed"), post(kind="done", body="agreed"))
+        self.run_swarm()
+        tools = {t["function"]["name"]: t["function"] for t in self.server.requests[0]["body"]["tools"]}
+        described = tools["post"]["description"]  # what a member is really sent, not the constant behind it
+        shown = described[described.index("{"):described.rindex("}") + 1]
+        self.assertLess(len(shown), 300)
+        self.assertIsInstance(json.loads(shown)["quotes"], list)
+        self.script(tool_calls(("post", shown)), post(kind="finding", body="ok"))
+        _, out, _, board = self.run_swarm()
+        self.assertEqual(board[0]["from"], "a")
+        self.assertIs(board[0]["verified"], True)  # calc.py here is the file the example quotes
+        self.assertIn("Refused posts: none.", out)
 
 
 class CommandLine(SwarmCase):
