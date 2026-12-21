@@ -15,6 +15,9 @@ How the group works
   post, and alone ends the run. A person, the coordinator, reads everything and can write to the
   group at any time.
 - The board is the group's one shared stream. Everyone, the coordinator included, sees every post.
+  Only the first round may be blind: your turn then says so, you see your own posts and the
+  coordinator's, and all posts are shown to everyone together when the round ends. Look for yourself
+  then; do not guess what the others found.
   Your only way to reach the others is your post: there is no other channel, and you must not try to
   make one (a file, a comment in code, a message hidden in your work).
 - In your turn, use your tools to look, then end the turn with exactly one `post` call. Your post is
@@ -35,6 +38,9 @@ Evidence
   the file, start_line, end_line and the exact text of those lines, copied from read_file without the
   line numbers. The runner checks every quote against the file. A post whose quotes fail is kept on
   the board marked unverified, and it does not count.
+- The runner may keep a list of what the group must look at (changed files, callers, review items).
+  Only a quote it verified covers an item; saying that you looked does not. Your turn shows which
+  items are yours. Name a review item by its id (R1) in your body, with one quote for each item.
 - Never invent a quote, a line number, a result or a file. If you could not check something, say so.
 
 Reviewing each other
@@ -66,7 +72,8 @@ One writer
 Ending
 - Only the runner ends the run. Post kind done, with the reason as the body, when you believe the
   task is finished and no challenge is left unanswered. The run ends when every member's latest post
-  in one round is done, or at a cap; then the runner posts the decision: what was agreed, the patch,
+  in one round is done, or at a cap (votes cast in a blind round do not end it: vote again after the
+  posts are shown); then the runner posts the decision: what was agreed, the patch,
   the checks to make by running, and the open items.
 - Don't repeat yourself: a post that repeats your previous one is dropped, and you lose your turns
   for the rest of the round.

@@ -329,7 +329,8 @@ These differ from the rest of the toolbox (`3` is "not yet" there, `4` "failed")
 
 [swarm.py](swarm.py) runs a small group of mini-agents on one task. Each member has its own model
 and role. They work in one shared stream, the board: every message is tagged by the runner with who
-sent it and their role, everyone sees every message, and they review each other with evidence. A
+sent it and their role, everyone sees every message (from the second round on, see
+[the blind first round](#the-blind-first-round)), and they review each other with evidence. A
 person, the coordinator, reads the board and can add a message at any time.
 
 ### When to use it, and when not
@@ -414,9 +415,9 @@ contributor, five rounds of configuration in one night:
   limit (5), check items over the limit (3), a review without the message it answers (2). The post
   tool now shows an exact, valid post, and the decision counts the refusals by reason.
 - One model in every seat agrees with itself. Its members built on the first post they read, and a
-  skeptic of the same model rarely disproved anything. The runner, not the model, has to make the
-  looks independent (a blind first round) and the coverage complete (the runner tracking what each
-  verified quote has touched).
+  skeptic of the same model rarely disproved anything. So the runner, not the model, now makes the
+  looks independent (a blind first round) and tracks the coverage (what each verified quote has
+  touched). Whether that helps on the same seven pull requests is not measured yet.
 - Nothing a swarm says about an outside pull request is a verdict until a person or a strong model
   has checked each claim in the code.
 
@@ -429,6 +430,7 @@ contributor, five rounds of configuration in one night:
    names each failed model and the reason.
 2. Round after round, each member in the turn order gets one turn. Before every turn, the runner
    posts the coordinator's new messages (kind `inject`); the next member must answer them first.
+   Round 1 is [blind](#the-blind-first-round) unless the config turns that off.
 3. In a turn, the member gets the mini-agent's built-in rules, the [swarm rules](swarm-rules.md),
    its role, the roster, the caps and where the run stands; then the task and the board so far. The
    board is one JSON object per message, with the runner's fields (id, round, from, role, kind)
@@ -446,12 +448,73 @@ contributor, five rounds of configuration in one night:
    (or only once elsewhere in the file), the reason says where ("the text is at lines X-Y"); the
    quote still fails. A patch post gets the writer's diff added.
 5. The run ends when every member's latest post in one round is a `done` vote with a reason, or at
-   a cap (rounds, messages, time). Only the runner ends it. It then posts a `decision`: why it
+   a cap (rounds, messages, time). Votes in a blind round do not end it while another round is left. Only the runner ends it. It then posts a `decision`: why it
    ended, the done votes, the posts that stand, the writer's patch against the start copy, the
    checks to make by running the program (every member's `run_checks`, once each, under "Check by
    running"), the open items (unanswered challenges and questions, unverified posts,
-   unanswered coordinator messages, alerts), and how many posts were refused for each reason. The
+   unanswered coordinator messages, alerts), what stayed [uncovered](#coverage), and how many posts were refused for each reason. The
    decision also goes to standard output.
+
+### The blind first round
+
+In round 1 each member works alone. Its prompt shows its own posts and the coordinator's messages, no
+other member's post and no runner note about the others. A post that answers a message its member was
+not shown is refused. All posts go on the board as they are made, so the coordinator can read along.
+The members see them together in round 2, and then the debate starts. When two members then say the
+same, they found it apart.
+
+- **This is a changed default.** It is on whenever `max_rounds` is 2 or more. Set
+  `"blind_first_round": false` in the config to get the old behaviour back. With one round nothing
+  could be revealed, so there it is off unless the config says `true`.
+- `done` votes in the blind round do not end the run while another round is left. So a run in which
+  everyone agrees at once now takes two rounds instead of one.
+- Only posts are held back. The members share one workspace, so files the writer changes in round 1
+  can be seen by those who come after it. For fully separate looks, use no writer. A coordinator who
+  repeats a member's post in a message shows it to the others too.
+
+A `lens` gives a member the part to look at first and hardest, for example "callers and data
+contracts", "other platforms and edge cases" or "tests that would pass without the fix". It helps most
+when all members run the same model. Only the member itself is told its lens.
+
+### Coverage
+
+With `coverage` in the config, the runner keeps a list of what the group must look at:
+
+| Item | Where it comes from | What covers it |
+|---|---|---|
+| `F1` a changed file | `diff_file` | any verified quote from that file |
+| `C1` a caller of changed code | a search of the workspace for the names the diff changes | a verified quote holding a line that uses the name |
+| `R1` a review item | `review_items_file` | a post that names the id in its body, with a verified quote from a file the item is about; one quote for each item |
+
+Only a post whose every quote was verified covers anything. A member saying "I checked it" does not.
+Round 1 shows everyone the same list (at most 40 items). From round 2 on, the runner deals the open
+items out, at most 10 to each member, and an item that stays open goes to another member next time. The
+decision says how much was covered and names every item that was not. An uncovered item does not keep
+the run from ending. A covered item was looked at; that does not make it right.
+
+Make the two files before the run. The workspace holds the code with the change applied:
+
+```text
+git diff origin/main...HEAD > change.diff
+pr-files.py --git origin/main...HEAD | review-checks.py --config map.json --base origin/main > items.jsonl
+```
+
+The callers come from a simple text search, not from a compiler. The runner takes each function, class
+or other definition the diff changes, removes or renames, and looks for its name as a whole word. **It
+misses:**
+
+- calls through another name: an alias, a callback, a method called through a trait or an interface,
+  reflection, a name put together from text;
+- functions defined without a keyword such as `def`, `fn`, `function` or `class`: C, C++, Java and C#
+  methods, and JavaScript class methods;
+- names with fewer than 3 letters, and names found in more than 20 files (the decision names both);
+- prose files (Markdown, plain text), where a name is most often just a word;
+- names beyond the first 30, and callers beyond the first 40 (the decision counts both). Real calls
+  and rarely used names come first in the list, mere mentions and widely used names last;
+- files over 1 MB, and code outside the workspace.
+
+It also lists a name in a comment, or another thing with the same name. An empty list of callers is no
+proof that there are none.
 
 ### The config
 
@@ -462,21 +525,26 @@ contributor, five rounds of configuration in one night:
     {"name": "fixer", "model": "qwen/qwen3-coder:free", "role": "fixer", "write": true,
      "brief": "Find the cause, fix it with the smallest change, post the patch."},
     {"name": "skeptic", "model": "meta/muse-ember-1.1:free", "role": "skeptic",
-     "brief_file": "skeptic.md"}
+     "brief_file": "skeptic.md", "lens": "callers and data contracts"}
   ],
   "order": ["fixer", "skeptic"],
+  "coverage": {"diff_file": "change.diff", "review_items_file": "items.jsonl"},
   "caps": {"max_rounds": 3, "max_messages": 25, "max_steps": 8}
 }
 ```
 
 - `task` or `task_file`: the task, as text or a file. Paths are relative to the config's folder.
 - `members`: 2 to 6, each with a `name` (lower case; not `all`, `runner` or `coordinator`), a
-  `model`, a short `role`, optionally a `brief` or `brief_file`, and `write` (default false). At
-  most one member writes.
+  `model`, a short `role`, optionally a `brief` or `brief_file`, a `lens` (one line, at most 300
+  characters), and `write` (default false). At most one member writes.
 - `order`: the turn order; every member at least once, and nobody twice in a row (rounds wrap
   around). Default: the members' order.
 - `caps`: `max_rounds` (default 3, at most 10), `max_messages` (25, at most 200; the members' and
   the coordinator's messages count), `max_steps` per turn (8, at most 30).
+- `blind_first_round` (optional): `false` lets the members see each other's posts from the start.
+  Default: `true` with 2 or more rounds.
+- `coverage` (optional): `diff_file`, a unified diff, and `review_items_file`, the JSON Lines output of
+  [review-checks](../docs/review-checks.md); either or both. Without it, no list is kept.
 
 ```text
 swarm.py --config swarm.json --workspace ./work --key-file ~/.config/openrouter.key
@@ -552,7 +620,8 @@ All beside the board, inside the workspace, hidden from the members:
   when there was nothing to check), `usage` (the turn's tokens and cost), `reasoning` (with
   `--reasoning`, when the model sends it); `run_checks` only on a post that lists some (older
   boards read as before); `diff` on a patch post; `patch` and `refused_posts` (each reason with its
-  count, `{"body over limit": 2}`) on the decision.
+  count, `{"body over limit": 2}`) on the decision; with `coverage` in the config, also `coverage`
+  there: the covered items (each with the post that covered it), the uncovered ones and the notes.
 - `members/NAME.jsonl`: each member's whole transcript, in the `--transcript` format, with the
   round on every line.
 - `alerts.jsonl`: every alert post.
@@ -569,6 +638,7 @@ Exit codes: `0` every member voted done, `1` a cap ended the run, `2` bad comman
 | [agent.py](agent.py) | The command line, its checks, the exit codes; the program you run. |
 | [loop.py](loop.py) | The turn loop: caps, the tool-free wrap-up, the nudges, the repeat guard; a swarm member's turn ending in `post`. |
 | [swarm.py](swarm.py) | Swarm mode: the config, the preflight, the board, turns, the post checks and evidence gate, injects, the decision. |
+| [coverage_list.py](coverage_list.py) | A swarm's coverage list: reading the diff, finding callers, what a verified quote covers. |
 | [swarm-rules.md](swarm-rules.md) | The rules every swarm member gets. |
 | [calls.py](calls.py) | Checking and repairing each tool call; the three strikes. |
 | [provider.py](provider.py) | The API request: the key, retries, error texts without links or ids. |
