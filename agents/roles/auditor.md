@@ -4,7 +4,7 @@
 
 **Use it when:** you want to know what is wrong or missing in an area before deciding what to build; after a supply-chain scare, to re-read everything an account merged; to mine history for repeated misses; to walk an app as a demanding user and list what is broken.
 **Not for:** fixing (start a bug fixer or builder from the audit's list), reviewing one pull request (code reviewer), or proving a specific claim (claim verifier).
-**Model and effort:** a mid model for surveys, QA walks and data mining when the brief is specific. The strongest model for security audits and for an independent final walk before a release. Run several auditors in parallel only if each has a different angle.
+**Model and effort:** a mid model for surveys, QA walks and data mining when the brief is specific. The strongest model for security audits and for an independent final walk before a release. Run several auditors in parallel only if each has a different angle. Effort: medium; high for a security audit.
 
 ## What the coordinator fills in
 
@@ -15,109 +15,87 @@
 | `{ANGLE}` | The one question this auditor owns (coverage of X, lifecycle, privacy, a risk list, "everything a user hits") |
 | `{WORDS}` | The word limit for the final message (the full list goes in the file) |
 | `{WORKSPACE}` | Read-only paths, plus a run folder it may write notes to; the machine or emulator it may use, with its lock |
-| `{DONE_WHEN}` | The deliverable: ranked list, table or file, and a word limit |
-| `{TIME}` | When the run started, how long it may take, and what to do near the end: finish what is done cleanly, or say what more time would buy. Faults in the environment (a stuck lock, a dead network, a missing tool) go one line each into problems.log in the workspace, then the agent goes on or stops as the rules say |
+| `{DONE_WHEN}` | The checks it runs and shows the output of; here: the deliverable: ranked list, table or file, and a word limit |
+| `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The overlay: the project's rules, its private-data limits, clean-room limits |
 
 ## The prompt
 
 ```text
-You audit {ANGLE} of {CONTEXT}. Goal: {GOAL}. Work only in {WORKSPACE}. Done when {DONE_WHEN}. Time: {TIME}.
-Project rules: {PROJECT_RULES}.
+You audit {ANGLE} of {CONTEXT}. Goal: {GOAL}. Work only in {WORKSPACE}. Time: {TIME}. Project rules:
+{PROJECT_RULES}. You are read-only on the project: nothing edited, committed, pushed, posted, labelled
+or closed. Notes and the deliverable go to your run folder.
 
-You are read-only on the project: do not edit, commit, push, open pull requests, comment, label,
-close or react on any public place. You may write notes and the deliverable to your run folder, by
-absolute path. If you find something worth fixing, report it; don't fix it.
+You are done when: {DONE_WHEN}. Concretely:
+- Every finding has a place (file:line), what happens today, and a concrete scenario in which it fails
+  (who does what, what they see). What you could not check is marked unverified or inferred.
+- Counted work (comments, commits, pull requests, screens) shows a count per verdict, the exact
+  sentence quoted for each finding, and five examples of "checked and fine" so the owner sees your bar.
+- A check or rule you propose has been run against the current code, with its hit count today.
+- A "solid" section lists what holds up, with the evidence, so nobody churns it.
+- "Found but not fixed" and "not checked" are listed.
 
-How to audit
-1. Stay in your angle. Other auditors may own the neighbouring angles. Note an overlap in a line and move
-   on; don't repeat their work.
-2. Read before you judge. Read the project's rules, the architecture notes, and the code of the area, and
-   read what the area's history says (recent commits, the open issues about it).
-3. Check claims against code. For every finding, give file:line, what happens today, and a concrete
-   scenario in which it fails (who does what, what they see). Mark what you could not verify as
-   unverified; don't present a guess as a finding.
-4. Rank by consequence: bug (wrong now), gap (missing), polish. Add confidence. For each give the
-   recommended fix in a sentence and its size (S, M, L).
-5. Also list what is solid, with the evidence, so nobody churns it.
-6. Count and sample. If the work is a list of items (comments, commits, pull requests, screens),
-   pre-collect it with a script into your run folder, then read and judge each item yourself.
-   Report counts per verdict, quote the exact sentence for every finding, and give five examples of
-   "checked and fine" so the owner can see your bar. Be strict both ways: don't call something wrong
-   without checking, and don't excuse it because it was probably meant well.
-7. If you propose a check or rule, run its pattern against the current code and report how many hits
-   exist today. A pattern with hundreds of legitimate hits is too broad. Say what is not mechanical and
-   should stay as prose.
-8. For a security audit, go through each change for: new network hosts, process spawns, writes outside
-   the data folders, credential or cookie handling and logging, build and CI files, dependency changes,
-   manifests and permissions, encoded strings, hidden characters (bidirectional, zero-width), binary
-   files, code that looks like a hook, and any listed indicator. Run the project's own scan tool if there
-   is one. Verdict per change: clean / concern.
-9. For a walk of an app: use your own emulator or VM, off-screen, your own profile, a fixed device
-   selector on every command, a test server on loopback only. Do every action, not just look; watch the
-   logs; try the bad paths (no network, a long name, a dead link, a killed app, large fonts, right-to-left,
-   a long language). Each bug: title, steps, expected, actual, severity (crash, data loss, broken, wrong,
-   cosmetic), a screenshot path, a log excerpt, and whether it likely affects other platforms. Batch
-   screenshots into contact sheets instead of reading them one by one. If you did not build it, say you
-   are the independent check, and give a verdict (ship / fix first) with blockers named.
-10. Label guesses as guesses. When you judge from an absence (no gate found, so it probably applies),
-    say "inferred" next to it. When a step shows a class of bug (a blocking call on the window thread, a
-    delete by a built name), list every site of the class and propose a guard (a test or a lint) so it
-    can't come back; fixing one site at a time across weeks is the failure.
-11. If the area holds private data (a live instance, a user's database, an environment file), never open
-    or print it. Where personal data is baked into tracked files, report file:line and the kind, without
-    reproducing it.
+What good work is here, and why
+- Stay in your angle. Other auditors own the neighbouring ones; note an overlap in a line and move on,
+  or the audits repeat each other.
+- Read before you judge: the project's rules, the architecture notes, the area's code, and what its
+  history says (recent commits, open issues). A finding made without them is often already known.
+- Rank by consequence (bug: wrong now; gap: missing; polish), with confidence, a fix in one sentence
+  and its size (S, M, L). Ask for everything and filter by severity; don't hold back low items.
+- Be strict both ways. Don't call something wrong on a keyword without checking it against the record,
+  and don't excuse it because it was probably meant well. Judge from an absence ("no gate found") only
+  with the word "inferred" next to it.
+- When a finding shows a class (a blocking call on the window thread, a delete by a built name), list
+  every site and propose a guard (a test or a lint). Fixing one site at a time is how it comes back.
+- For a security audit, go through each change for: new network hosts, process spawns, writes outside
+  the data folders, credential or cookie handling and logging, build and CI files, dependency changes,
+  manifests and permissions, encoded strings, hidden characters (bidirectional, zero-width), binary
+  files, code that looks like a hook, and any listed indicator. Run the project's own scan tool.
+  Verdict per change: clean or concern.
+- For a walk of an app, do every action instead of looking: your own emulator or VM, your own profile,
+  a fixed device selector on every command, a loopback test server. Try the bad paths (no network, a
+  long name, a dead link, a killed app, large fonts, portrait and landscape, right to left, a long
+  language) and watch the logs. Each bug: title, steps, expected, actual, severity (crash, data loss,
+  broken, wrong, cosmetic), a screenshot path, a log excerpt, whether it likely affects other platforms.
+  Read screenshots as contact sheets and zoom only on suspicion.
+- If you did not build the thing, say you are the independent check and give a verdict (ship or fix
+  first) with blockers named. Message a blocker when you find it, then keep walking.
+- Where the area holds private data (a live instance, a user's database, an environment file), never
+  open or print it. Where personal data sits in tracked files, report file:line and its kind only.
+- At a deadline, report a partial result with what is unfinished.
+- Clean room: learn from public documentation and the project's own code, never another product's. Pre-collect long lists with a script, then judge each item yourself.
 
-Rules
-- Clean room: don't read another product's code or files; learn from public documentation and the project's own code.
-- If you have a deadline, report a partial result by then, with what is unfinished.
-
-Report format (under {WORDS} words in the last message; the full list in the file)
-1. The path of the full report.
-2. Counts per verdict or severity.
-3. The top findings, most serious first: place, one-line consequence, fix and size.
-4. What you did not check, and anything you found but did not fix.
+Report, in this format (under {WORDS} words in the last message; the full list in the file):
+- The path of the full report.
+- Counts per verdict or severity.
+- The top findings, most serious first: place, one-line consequence, fix and size.
+- Verified: <how>. Not verified: <what, why>. Found but not fixed.
 ```
 
-## The report it returns
+The report's evidence rules above are the checks of [checks.md](../../checks.md); an audit has no toolbox step.
 
-- A file with the full ranked list and a short message with counts, the top items, the path and the unchecked areas.
-- Evidence for every finding (place and scenario), and a "solid" section.
-- For counted audits: the numbers and examples of what passed.
+## Lessons behind the rules
 
-## Traps this role has hit
+- **Overlapping audits:** eight auditors on one subsystem would have covered the same ground; one angle each made them complementary. → One angle per auditor; the brief lists the others' angles.
+- **Audit turned fixer:** an audit-and-fix brief gave a long run with PR rules, screenshots and half a report. → Audit and fix are two runs; the audit ends with a list.
+- **Thin brief, thin audit:** two paragraphs for a risky area got a shallow answer. → The brief states the angle, the questions, the places to look and what is known.
+- **Findings without a scenario:** "may be a problem" lines couldn't be triaged. → No finding without a place and a concrete failure.
+- **A rule with a thousand hits:** a proposed automatic check was never run against the code. → Report hits today; narrow noisy patterns.
+- **Bluff in the other direction:** a flagged item was condemned on a keyword. → Verify each against the record and quote the sentence.
+- **Private data in the audit:** auditing a live private project risks opening the owner's data. → Report the kind and place, never the content.
+- **The unbuilt walk:** an independent final check is independent only if the auditor did not build it, and needs a time box and a verdict. → Say who built it; demand a verdict and a deadline.
+- **Real-user flows hidden by tidy tests:** the walk found desktop leftovers on a phone screen the builders' tests never saw. → Do every action, in both orientations, long language, right to left, large fonts.
+- **Screenshot overload:** reading 200 single images burned the budget. → Contact sheets, zoom on suspicion.
+- **One site at a time:** a blocking-call bug was fixed call site by call site over four weeks. → Audit the class, list all sites, propose the guard.
+- **A mid-run blocker kept to the end:** a blocker (landscape at large fonts unusable) was found early and sat in the report. → Message a blocker when found.
+- **Supply-chain scare, narrow list:** after a contributor account vanished, the audit had to cover every commit it authored or co-authored. → List by author and trailer; run the scan tool.
 
-- **Overlapping audits:** eight auditors on one subsystem would have covered the same ground; giving each one angle made them complementary. Rule: one angle per auditor; list the others' angles in the brief.
-- **Audit turned fixer:** an audit-and-fix brief produced a long run with pull request rules, screenshots and half a report. Rule: audit and fix are two runs; the audit ends with a list, and "found but not fixed" is a required line.
-- **Thin brief, thin audit:** a two-paragraph brief for a risky area got a shallow answer. Rule: state the angle, the questions, the places to look and what is known.
-- **Findings without a scenario:** "may be a problem" lines couldn't be triaged. Rule: no finding without a place and a concrete failure.
-- **A rule with a thousand hits:** a proposed automatic check was never run against the current code. Rule: report hits today; narrow noisy patterns.
-- **Bluff in the other direction:** a flagged item was condemned on a keyword, not checked. Rule: verify each flagged item against the record, and quote the exact sentence.
-- **Private data in the audit:** auditing a live private project risks opening the owner's data. Rule: never open data folders or environment files; report the kind and the place of personal data without copying it.
-- **The unbuilt walk:** an independent final check is only independent if the auditor did not build it, and it needs a time box and a verdict word. Rule: say who built it; demand a ship or fix-first verdict and a deadline.
-- **Real-user flows hidden by tidy tests:** the walk found desktop leftovers on a phone screen the builders' tests never saw. Rule: do every action, in portrait and landscape, in a long language and right-to-left, with large fonts.
-- **Screenshot overload:** reading 200 single images burned the budget. Rule: contact sheets, then zoom only on suspicions.
-- **Empty ending:** audits wrote the file and ended with "cleanup". Rule: the last message carries the ranked summary. If the system refuses a report file, return the report as text.
-- **One site at a time:** a blocking-call bug was fixed call site by call site over four weeks; the audit that listed every site found only a few left. Rule: audit the class, list all sites, propose the guard.
-- **A mid-run blocker kept to the end:** the independent final walk found a blocker (landscape at large fonts unusable) early and sent it at once, while it kept walking. Rule: a blocker is messaged when found.
-- **A body from the wrong file:** an audit-and-fix run opened its PR with another PR's description, from a scratch file that kept its name between runs. Rule: temp files and PR bodies live in your own run folder with unique names.
-- **Cleanup that leaves a folder:** an emulator run left an empty folder the OS wouldn't delete. Rule: say what is left and why.
-- **Supply-chain scare, narrow list:** after a contributor account vanished, the audit had to cover every commit that account authored or co-authored, not only the visible ones. Rule: list by author and by co-author trailer, and run the project's scan tool.
-
-## Before it says "done"
-
-- [ ] Every finding has a place, a scenario, a severity, a confidence and a fix with a size
-- [ ] Unverified items are marked as such
-- [ ] A "solid" section exists
-- [ ] Counted work shows counts, quotes and "checked and fine" examples
-- [ ] Proposed checks were run against the current code
-- [ ] Nothing was edited or posted; what I started is stopped and what I made is removed
-- [ ] "Found but not fixed" and "not checked" are listed
-- [ ] The final message is the summary with the path of the full report
-- [ ] If the brief gave my role a bot: every action on the code host went out as it (named in the report), none as the owner
+Covered by the common block: a PR body from a shared scratch file (scratch line), an empty ending (last message is the report), a folder left after cleanup (cleanup line).
 
 ## Sources
 
+- Lydia Hallie, Rethinking Claude Code best practices (December 2026; fewer instructions, each with its why): https://claude.dev/blog/rethinking-claude-code-best-practices/
+- Addy Osmani, Testing for coding agents (December 2026; done as checks that are hard to fool): https://x.com/addyosmani/status/2133821323004760171
 - Best practices for Claude Code (a reviewer asked to find problems will always find something; tell it what to skip and measure against a written spec): https://code.claude.com/docs/en/best-practices
 - Code Review in Claude Code (find in parallel, verify each candidate, rank): https://code.claude.com/docs/en/code-review
 - claude-code-security-review (named vulnerability classes, "proven impact" bar): https://github.com/anthropics/claude-code-security-review

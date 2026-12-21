@@ -63,17 +63,17 @@ $ python toolbox/components/pr-files.py 2 --repo owner/repo | python toolbox/com
 ## The promise
 Triggered by: README.md, agents/roles/coordinator.md, agents/roles/merge-integrator.md, agents/roles/triager.md, toolbox/README.md and 103 more
 
-- [ ] **Plain code.** One file per piece, plus a small shared [components/lib/](components/lib/) of helpers. Python 3.9 or newer, standard library only. No pip, no downloads, no minified or generated code, no `eval` or `exec`, no `shell=True`, no encoded blobs. Recipes are short POSIX `sh` files.
+- [ ] **Plain code.** One file per piece, plus a small shared [components/lib/](../components/lib/) of helpers. Python 3.9 or newer, standard library only. No pip, no downloads, no minified or generated code, no `eval` or `exec`, no `shell=True`, no encoded blobs. Recipes are short POSIX `sh` files.
 - [ ] **Read-only by default.** See above. Each piece's `--help` and its doc say what `--apply` does.
 - [ ] **Network only through `git` and `gh`.** Never raw HTTP, never telemetry. Each doc says what the piece calls.
 - [ ] **No secrets out.** No piece reads, prints or logs secrets or environment variables. The secret scanner reports file, line and the kind of match, never the value.
-- [ ] **Readable.** Each piece has a docstring (what, why, usage, examples, what it touches), comments on every step that isn't obvious, short functions, clear names and a working `--help`. The `--help` text is the canonical doc; the pages in [docs/](docs/) add real output.
-- [ ] **Tested.** Each piece has tests in [tests/](tests/): `unittest`, no network, `gh` faked, `git` only on temporary local repositories.
+- [ ] **Readable.** Each piece has a docstring (what, why, usage, examples, what it touches), comments on every step that isn't obvious, short functions, clear names and a working `--help`. The `--help` text is the canonical doc; the pages in [docs/](../docs/) add real output.
+- [ ] **Tested.** Each piece has tests in [tests/](../tests/): `unittest`, no network, `gh` faked, `git` only on temporary local repositories.
 
 ## Adding a piece
 Triggered by: toolbox/components/ci-approve-for-commit.py, toolbox/components/ci-cancel.py, toolbox/components/ci-failed-jobs.py, toolbox/components/ci-is-infra.py, toolbox/components/ci-job-times.py and 42 more
 
-- [ ] Copy the shape of a small component ([pr-head](components/pr-head.py) is a good start): a docstring with what, why, usage, reads, changes, calls and exit codes; `lib/common.py` for `gh` calls and records; a doc in [docs/](docs/) with real output; tests in [tests/](tests/); and a row in the table above. Keep it to one job. If two jobs share a pipe, they are two components and a recipe; if the job waits for hours and keeps state, it is a flow (see `lib/flow.py` for the event log, the hold file and the clock the flows share).
+- [ ] Copy the shape of a small component ([pr-head](../components/pr-head.py) is a good start): a docstring with what, why, usage, reads, changes, calls and exit codes; `lib/common.py` for `gh` calls and records; a doc in [docs/](../docs/) with real output; tests in [tests/](../tests/); and a row in the table above. Keep it to one job. If two jobs share a pipe, they are two components and a recipe; if the job waits for hours and keeps state, it is a flow (see `lib/flow.py` for the event log, the hold file and the clock the flows share).
 
 ## Running the tests
 Triggered by: toolbox/tests/helpers.py, toolbox/tests/test_comment_lure_scan.py, toolbox/tests/test_flow_merge_line.py, toolbox/tests/test_flow_merge_train.py, toolbox/tests/test_flow_nightly_sweep.py and 5 more

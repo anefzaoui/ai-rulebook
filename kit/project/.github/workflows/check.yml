@@ -1,0 +1,19 @@
+# Runs the same check script on every pull request, the one the agents' stop hook runs.
+# No path filter and no "if:": a skipped job counts as passed. Require this job by name in the
+# branch rules (source: GitHub Actions), with an up-to-date branch, for admins too.
+# No secrets here: this runs on every push, from any branch.
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checks
+        run: bash scripts/check.sh

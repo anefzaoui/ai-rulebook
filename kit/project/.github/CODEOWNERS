@@ -1,0 +1,9 @@
+# Every file that decides what passes, and the risky paths. A change to them needs the owner's
+# review, so an agent can't make its own work pass by editing the check. Replace @owner.
+# This blocks a merge only when the branch rules require a code owner's review.
+/.github/            @owner
+/.claude/            @owner
+/scripts/check.sh    @owner
+/tests/acceptance/   @owner
+/REVIEW.md           @owner
+# The risky paths (what a bug there costs the most): add them below.
