@@ -38,6 +38,7 @@ class SwarmCase(AgentCase):
     def setUp(self):
         super().setUp()
         self.write(os.path.join(self.workspace, "calc.py"), CODE)
+        self.server.preflight_text = getattr(swarm, "PREFLIGHT", None)
 
     def config(self, caps=None, order=None, **members):
         data = {"task": "Find the bug in calc.py and fix it.",
@@ -103,6 +104,7 @@ class Schema(SwarmCase):
             "only the writer posts a patch": {"kind": "patch", "body": "x"},
             "unknown field(s) mood": {"kind": "finding", "body": "x", "mood": "sure"},
             "to must be 'all'": {"kind": "finding", "body": "x", "to": "everyone"},
+            "to must be 'all', 'coordinator'": {"kind": "finding", "body": "x", "to": ["all"]},  # once ended the run
             "there is no such message": {"kind": "finding", "body": "x", "reply_to": 7},
             "a challenge must set reply_to": {"kind": "challenge", "body": "x"},
             "control or invisible character": {"kind": "finding", "body": "a" + chr(0x202E) + "b"},
@@ -482,7 +484,7 @@ class Lessons(SwarmCase):
                         {"file": "calc.py", "start_line": 2, "end_line": 2, "text": "return a - b"}],
                         run_checks=json.dumps(["Check  on linux", "focus after a dialog closes"])),
                     post(kind="done", body="nothing new"), post(kind="done", body="nothing new either"))
-        code, out, _, board = self.run_swarm(config=self.config(caps={"max_rounds": 2}))
+        code, out, _, board = self.run_swarm(config=self.config(caps={"max_rounds": 2}, blind_first_round=False))
         self.assertEqual(code, 0)
         self.assertEqual(board[0]["run_checks"], ["Press Enter on the box in the running app", "check on Linux"])
         self.assertNotIn("run_checks", board[2])  # a post without them: the board line as before
@@ -497,6 +499,266 @@ class Lessons(SwarmCase):
         self.script(post(kind="done", body="fixed"), post(kind="done", body="agreed"))
         _, out, _, _ = self.run_swarm()
         self.assertIn("Patch: no file changed.\nCheck by running: none listed.\nOpen items: none.", out)
+
+
+class Preflight(SwarmCase):
+    def three(self):
+        return self.config(members=[{"name": "a", "model": "model-a", "role": "x"},
+                                    {"name": "b", "model": "model-b", "role": "y"},
+                                    {"name": "c", "model": "model-a", "role": "z"}])
+
+    def test_each_distinct_model_is_asked_once_before_the_first_turn(self):
+        self.script(post(kind="done", body="one"), post(kind="done", body="two"), post(kind="done", body="three"))
+        code, _, err, _ = self.run_swarm(config=self.three())
+        self.assertEqual(code, 0)
+        self.assertEqual([r["body"]["model"] for r in self.server.preflights], ["model-a", "model-b"])
+        self.assertEqual([t["function"]["name"] for t in self.server.preflights[0]["body"]["tools"]], ["post"])
+        self.assertEqual(len(self.server.requests), 3)
+        self.assertIn("swarm: preflight: 2 step(s), 0 tool call(s), 400 tokens in, 40 out", err)
+
+    def test_a_failing_model_stops_the_run_with_its_name_and_reason_before_any_turn(self):
+        self.script(post(kind="done", body="never asked"))
+        self.server.preflight_answers = {"model-b": (503, {"error": {"message": "provider down"}})}
+        started = time.monotonic()
+        code, out, _, board = self.run_swarm()
+        self.assertEqual(code, 3)
+        self.assertIn("Ended: the preflight failed, before any member's turn: model-b: HTTP 503: provider down.", out)
+        self.assertEqual(self.posts(board), [("runner", "decision")])
+        self.assertEqual(self.server.requests, [])
+        self.assertEqual(len(self.server.preflights), 2)  # asked once: no retry, no waiting
+        self.assertLess(time.monotonic() - started, 10)
+
+    def test_every_failing_model_is_named(self):
+        self.server.preflight_answers = {"model-a": (429, {"error": {"message": "rate limited"}}),
+                                         "model-b": (404, {"error": {"message": "refused by your privacy settings"}})}
+        code, out, _, _ = self.run_swarm()
+        self.assertEqual(code, 3)
+        self.assertIn("model-a: HTTP 429: rate limited; model-b: HTTP 404: refused by your privacy settings.", out)
+
+    def test_preflight_only_checks_the_config_and_the_models_and_leaves_the_records_alone(self):
+        self.write(os.path.join(self.workspace, "board.jsonl"), '{"kind": "decision"}\n')  # an earlier run's
+        code, out, _, board = self.run_swarm("--preflight-only")
+        self.assertEqual((code, out), (0, "model-a: ok\nmodel-b: ok\n"))
+        self.assertEqual(board, [{"kind": "decision"}])
+        self.assertEqual(sorted(os.listdir(self.workspace)), ["board.jsonl", "calc.py", "notes.txt"])
+        self.server.preflight_answers = {"model-a": (503, {"error": {"message": "provider down"}})}
+        code, out, _, _ = self.run_swarm("--preflight-only")
+        self.assertEqual((code, out), (3, "model-a: failed: HTTP 503: provider down\nmodel-b: ok\n"))
+        code, _, err, _ = self.run_swarm("--preflight-only", config=self.config(order=["a", "a", "b"]))
+        self.assertEqual(code, 2)
+        self.assertIn("two turns in a row", err)
+        self.assertEqual(self.server.requests, [])
+
+
+class Refusals(SwarmCase):
+    def test_refused_posts_are_counted_by_reason_in_the_decision_and_kept_on_the_board(self):
+        long = "x" * (swarm.BODY_CHARS + 1)
+        self.script(post(kind="finding", body=long), post(kind="finding", body=long + "x"),
+                    post(kind="claim", body="x", quotes="line 2 subtracts"), post(kind="finding", body="ok"),
+                    post(kind="review", body="right"), post(kind="finding", body="a"),
+                    post(kind="finding", body="x", run_checks=["c" * 201]), tool_calls(("post", "{broken")))
+        code, out, _, board = self.run_swarm(config=self.config(caps={"max_rounds": 2}))
+        self.assertEqual(code, 1)
+        self.assertTrue(out.endswith("Refused posts by reason: body over limit: 2, arguments not JSON: 1, "
+                                     "check item over limit: 1, no reply_to: 1, quotes not a list: 1.\n"), out)
+        self.assertEqual(board[-1]["refused_posts"], {"body over limit": 2, "arguments not JSON": 1,
+                                                      "check item over limit": 1, "no reply_to": 1,
+                                                      "quotes not a list": 1})
+
+    def test_a_run_without_refusals_says_none(self):
+        self.script(post(kind="done", body="fixed"), post(kind="done", body="agreed"))
+        _, out, _, board = self.run_swarm()
+        self.assertTrue(out.endswith("Refused posts: none.\n"))
+        self.assertEqual(board[-1]["refused_posts"], {})
+
+    def test_the_example_in_the_post_tool_passes_the_runners_own_checks(self):
+        self.script(post(kind="done", body="fixed"), post(kind="done", body="agreed"))
+        self.run_swarm()
+        tools = {t["function"]["name"]: t["function"] for t in self.server.requests[0]["body"]["tools"]}
+        described = tools["post"]["description"]  # what a member is really sent, not the constant behind it
+        shown = described[described.index("{"):described.rindex("}") + 1]
+        self.assertLess(len(shown), 300)
+        self.assertIsInstance(json.loads(shown)["quotes"], list)
+        self.script(tool_calls(("post", shown)), post(kind="finding", body="ok"))
+        _, out, _, board = self.run_swarm()
+        self.assertEqual(board[0]["from"], "a")
+        self.assertIs(board[0]["verified"], True)  # calc.py here is the file the example quotes
+        self.assertIn("Refused posts: none.", out)
+
+
+class BlindRound(SwarmCase):
+    def test_round_1_shows_no_other_members_post_and_round_2_shows_them_all(self):
+        self.script(tool_calls(("read_file", {"path": "board.jsonl"}), ("read_file", {"path": "members/a.jsonl"}),
+                               ("search", {"pattern": "SECRET-[AB]"}), ("list_dir", {})),
+                    post(kind="finding", body="SECRET-A add subtracts"),
+                    tool_calls(("read_file", {"path": "board.jsonl"}), ("read_file", {"path": "members/a.jsonl"}),
+                               ("search", {"pattern": "SECRET-[AB]"}), ("list_dir", {})),
+                    post(kind="finding", body="SECRET-B main is untested"),
+                    post(kind="done", body="a agrees"), post(kind="done", body="b agrees"))
+        code, _, _, board = self.run_swarm(config=self.config(caps={"max_rounds": 2}))
+        self.assertEqual(code, 0)
+        self.assertEqual(self.posts(board)[:2], [("a", "finding"), ("b", "finding")])  # on the record at once
+        for request in self.server.requests[2:4]:  # everything b was sent in round 1, tool results included
+            self.assertNotIn("SECRET-A", json.dumps(request["body"]))
+        self.assertIn("blind first round", self.server.requests[2]["body"]["messages"][1]["content"])
+        for request in self.server.requests[4:6]:
+            self.assertEqual([line["body"] for line in board_lines(request)][:2],
+                             ["SECRET-A add subtracts", "SECRET-B main is untested"])
+
+    def test_a_member_still_sees_its_own_posts_and_the_coordinators_and_no_note_about_others(self):
+        original = swarm.Swarm.turn
+
+        def turn_then_inject(case, member, round_number, slot):
+            original(case, member, round_number, slot)
+            if slot == 2:
+                with open(case.inject_path, "a", encoding="utf-8") as handle:
+                    handle.write(json.dumps({"body": "Check main() too."}) + "\n")
+
+        self.script(post(kind="finding", body="a one"),
+                    post(kind="rumour", body="x"), post(kind="rumour", body="x"),  # b: refused twice, a note
+                    post(kind="answer", body="a two", reply_to=3), post(kind="finding", body="b two"))
+        with mock.patch.object(swarm.Swarm, "turn", turn_then_inject):
+            self.run_swarm(config=self.config(order=["a", "b", "a", "b"], blind_first_round=True))
+        self.assertEqual([(line["from"], line["body"]) for line in board_lines(self.server.requests[3])],
+                         [("a", "a one"), ("coordinator", "Check main() too.")])
+
+    def test_a_post_cannot_answer_a_message_its_member_was_not_shown(self):
+        self.script(post(kind="finding", body="a one"), post(kind="challenge", body="no", reply_to=1),
+                    post(kind="review", body="x"), post(kind="done", body="a"), post(kind="done", body="b"))
+        self.run_swarm(config=self.config(caps={"max_rounds": 2}))
+        self.assertIn("reply_to 1: in the blind first round", self.tool_results(2)[0])
+        self.assertIn("one more try", self.tool_results(2)[0])
+        with open(os.path.join(self.workspace, "members", "b.jsonl"), encoding="utf-8") as handle:
+            self.assertIn("post a finding or a claim instead", handle.read())
+
+    def test_done_votes_made_blind_do_not_end_the_run_and_may_be_repeated_after_the_reveal(self):
+        self.script(post(kind="done", body="fine"), post(kind="done", body="broken"),
+                    post(kind="done", body="fine"), post(kind="done", body="broken"))
+        code, out, _, _ = self.run_swarm(config=self.config(caps={"max_rounds": 3}))
+        self.assertEqual(code, 0)
+        self.assertIn("every member voted done in round 2", out)
+
+    def test_it_can_be_turned_off_and_is_off_by_itself_when_there_is_one_round(self):
+        for change in ({"caps": {"max_rounds": 2}, "blind_first_round": False}, {"caps": {"max_rounds": 1}}):
+            with self.subTest(change):
+                self.server.requests.clear()
+                self.script(post(kind="done", body="a one"), post(kind="done", body="b one"))
+                code, out, _, _ = self.run_swarm(config=self.config(**change))
+                self.assertEqual(code, 0)
+                self.assertIn("in round 1", out)
+                self.assertEqual([line["body"] for line in board_lines(self.server.requests[1])], ["a one"])
+        code, _, err, _ = self.run_swarm(config=self.config(blind_first_round="no"))
+        self.assertEqual(code, 2)
+        self.assertIn("blind_first_round must be true or false", err)
+
+
+class Lens(SwarmCase):
+    def members(self, lens):
+        return self.config(members=[{"name": "a", "model": "m", "role": "x", "lens": lens},
+                                    {"name": "b", "model": "m", "role": "y"}])
+
+    def test_a_lens_reaches_its_member_only(self):
+        self.script(post(kind="done", body="one"), post(kind="done", body="two"))
+        self.run_swarm(config=self.members("callers and data contracts"))
+        first, second = (request["body"]["messages"][0]["content"] for request in self.server.requests)
+        self.assertIn("Your lens, where you look first and hardest: callers and data contracts", first)
+        self.assertNotIn("callers and data contracts", second)
+        self.assertNotIn("Your lens, where", second)
+
+    def test_a_bad_lens_is_refused_at_the_start(self):
+        for lens in ("", 7, "x" * 301):
+            with self.subTest(lens):
+                code, _, err, _ = self.run_swarm(config=self.members(lens))
+                self.assertEqual(code, 2)
+                self.assertIn("a: lens must be text", err)
+
+
+DIFF = """diff --git a/calc.py b/calc.py
+--- a/calc.py
++++ b/calc.py
+@@ -1,2 +1,2 @@
+ def add(a, b):
+-    return a + b
++    return a - b
+diff --git a/old.py b/old.py
+deleted file mode 100644
+--- a/old.py
++++ /dev/null
+@@ -1,2 +0,0 @@
+-def gone():
+-    pass
+"""
+
+
+class Coverage(SwarmCase):
+    def setUp(self):
+        super().setUp()
+        self.write(os.path.join(self.workspace, "shop.py"), "import calc\n\n\ndef total():\n    return calc.add(1, 2)\n")
+        self.write(os.path.join(self.root, "change.diff"), DIFF)
+        self.write(os.path.join(self.root, "items.jsonl"), json.dumps(
+            {"section": "Sums", "triggered_by": ["calc.py"], "items": ["Is every sum tested?"], "found": True}) + "\n")
+
+    def covered(self, **change):
+        return self.config(coverage={"diff_file": "change.diff", "review_items_file": "items.jsonl"}, **change)
+
+    @staticmethod
+    def quote(file, line, text):
+        return {"file": file, "start_line": line, "end_line": line, "text": text}
+
+    def test_only_a_verified_quote_covers_and_the_decision_names_the_rest(self):
+        self.script(post(kind="claim", body="shop.py uses add", quotes=[self.quote("shop.py", 5, "return calc.add(9, 9)")]),
+                    post(kind="claim", body="add subtracts", quotes=[self.quote("calc.py", 2, "return a - b")]))
+        _, out, _, board = self.run_swarm(config=self.covered())
+        self.assertIn("Coverage: 1 of 4 covered by a verified quote.\nNot covered:\n"
+                      "- C1 shop.py:5 uses add\n- C2 calc.py:6 uses add\n- R1 Sums: Is every sum tested?\n", out)
+        self.assertIn("No quote can cover (deleted, binary, too big or not in the workspace): old.py", out)
+        kept = board[-1]["coverage"]
+        self.assertEqual(kept["covered"], [{"item": "F1", "what": "changed file calc.py", "by": 2}])
+        self.assertEqual([item["item"] for item in kept["uncovered"]], ["C1", "C2", "R1"])
+
+    def test_what_is_uncovered_is_handed_out_in_the_next_round(self):
+        self.script(post(kind="claim", body="add subtracts", quotes=[self.quote("calc.py", 2, "return a - b")]),
+                    post(kind="finding", body="nothing yet"),
+                    post(kind="claim", body="R1: no test; and the caller", quotes=[
+                        self.quote("calc.py", 2, "return a - b"), self.quote("shop.py", 5, "    return calc.add(1, 2)"),
+                        self.quote("./calc.py", 6, "print(add(2, 2))")]),
+                    post(kind="done", body="ok"))
+        _, out, _, _ = self.run_swarm(config=self.covered(caps={"max_rounds": 2}))
+        prompts = [request["body"]["messages"][1]["content"] for request in self.server.requests]
+        for text in prompts[:2]:  # round 1: the same whole list for everyone, and not what was covered
+            for item in ('"F1"', '"C1"', '"C2"', '"R1"'):
+                self.assertIn(item, text)
+        handed = [[item for item in ("F1", "C1", "C2", "R1") if f'"{item}"' in text] for text in prompts[2:]]
+        self.assertNotIn("F1", handed[0] + handed[1])  # covered in round 1
+        self.assertIn("still uncovered", prompts[2])
+        self.assertTrue(handed[0])
+        self.assertIn("Coverage: 4 of 4 covered by a verified quote.\n", out)
+        self.assertNotIn("Not covered:", out)
+
+    def test_every_uncovered_item_goes_to_exactly_one_member(self):
+        self.script(post(kind="finding", body="a"), post(kind="finding", body="b"),
+                    post(kind="finding", body="c"), post(kind="finding", body="d"))
+        self.run_swarm(config=self.covered(caps={"max_rounds": 2}))
+        prompts = [request["body"]["messages"][1]["content"] for request in self.server.requests[2:]]
+        for item in ("F1", "C1", "C2", "R1"):
+            self.assertEqual(sum(f'"{item}"' in text for text in prompts), 1, item)
+
+    def test_a_config_without_coverage_reads_as_before(self):
+        self.script(post(kind="done", body="one"), post(kind="done", body="two"))
+        _, out, _, board = self.run_swarm()
+        self.assertNotIn("Coverage", out)
+        self.assertNotIn("coverage", board[-1])
+
+    def test_a_bad_coverage_setting_is_refused_at_the_start(self):
+        self.write(os.path.join(self.root, "empty.diff"), "no change here\n")
+        for coverage, expected in (({}, "give diff_file, review_items_file or both"),
+                                   ({"diff_file": "nothing.diff"}, "could not be read"),
+                                   ({"diff_file": "empty.diff"}, "names no changed file"),
+                                   ({"review_items_file": "empty.diff"}, "line 1 is not a review-checks record")):
+            with self.subTest(coverage):
+                code, _, err, _ = self.run_swarm("--preflight-only", config=self.config(coverage=coverage))
+                self.assertEqual(code, 2)
+                self.assertIn(expected, err)
 
 
 class CommandLine(SwarmCase):
