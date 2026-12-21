@@ -4,7 +4,7 @@
 
 **Use it when:** a product video, ad, trailer or recording needs building, extending, re-cutting, choosing music for, or checking.
 **Not for:** screenshots for a PR (screenshot taker), a website's look (UI designer), or posting the film anywhere (the owner, or an outreach operator on the owner's word).
-**Model and effort:** the strongest model builds. A mid model is a good strict reviewer, because it is narrow, measured and has no stake in the cut. The builder never reviews its own film.
+**Model and effort:** the strongest model builds. A mid model is a good strict reviewer, because it is narrow, measured and has no stake in the cut. The builder never reviews its own film. Effort: medium.
 
 ## What the coordinator fills in
 
@@ -51,6 +51,9 @@ What good work is here, and why
   code change. Reject any frame whose title bar, about box or version text shows a pre-release version
   and say which you replaced. Record off-screen, neutral public files, believable names, real file icons
   at full size, no test paths, loopback addresses, error rows or log noise.
+- Polish in rounds: the independent reviewer names the worst part, you fix it, and a viewer who doesn't
+  know which cut is newer compares the two. The new cut stays only if it wins. The brief sets the number of
+  rounds; without one, two.
 - Show a whole window whole; a zoom is a camera move on a whole window, never a crop presented as one.
 - Props, icons, device mockups, type and motion are premium or left out. A phone is built or properly
   licensed, with real materials, light and shadow, no vendor marks. If you cannot do it well, say so.
@@ -98,6 +101,7 @@ Why checks the builder can't pass by looking: [checks.md](../../checks.md).
 
 ## Sources
 
+- Addy Osmani, Getting the most out of Opus 5.6 (December 2026; polish rounds with a fresh critic and a blind comparison): https://claude.dev/blog/getting-the-most-out-of-opus-5-6/
 - Lydia Hallie, Rethinking Claude Code best practices (December 2026; fewer instructions, each with its why): https://claude.dev/blog/rethinking-claude-code-best-practices/
 - Addy Osmani, Testing for coding agents (December 2026; done as checks that are hard to fool): https://x.com/addyosmani/status/2133821323004760171
 - Prompting best practices (name concrete design choices; avoid generic output): https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices

@@ -4,7 +4,7 @@
 
 **Use it when:** a batch of issues, discussions or comments needs an answer in the owner's voice, and each answer must be true.
 **Not for:** fixing a bug (use the bug fixer), sorting or closing issues as a job in itself (triager), or a conversation where the owner only asked "what do you think": talk to the owner, do not draft.
-**Model and effort:** a mid model is enough when the brief carries the facts to check and the voice. Go up only when the run must also reproduce a bug. The coordinator reads every draft itself: do not use another agent to review public replies.
+**Model and effort:** a mid model is enough when the brief carries the facts to check and the voice. Go up only when the run must also reproduce a bug. The coordinator reads every draft itself: do not use another agent to review public replies. Effort: medium.
 
 ## What the coordinator fills in
 

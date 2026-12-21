@@ -4,7 +4,7 @@
 
 **Use it when:** a change depends on genuine input and focus (drag-resize, caption buttons, tray, focus order, text selection, copy and paste, drag and drop), and it can't be shown off-screen or in a VM; and the person has said real input is allowed now.
 **Not for:** anything an off-screen or headless run can prove (claim verifier), menus, popups and tooltips that must be reproduced while the person is at the machine (use a VM), installers and setup click-throughs while the person is typing, or signed-in browser work (signed-in operator).
-**Model and effort:** the strongest model, and a first run on a harness you haven't used before is never a small model's job: one wrong key goes to someone's real window.
+**Model and effort:** the strongest model, and a first run on a harness you haven't used before is never a small model's job: one wrong key goes to someone's real window. Effort: medium.
 
 ## What the coordinator fills in
 
@@ -17,15 +17,17 @@
 | `{TIME}` | When the run started, the real budget, and what to do near the end |
 | `{PROJECT_RULES}` | The overlay: lock names, which screen, builds and their limits, forbidden windows, clipboard policy |
 | `{COMMIT}` | The exact build to test |
+| `{CONTROLS}` | How the screen under test is worked: what a click, a double click, a drag and the wheel do, how close counts as a hit, the shortcuts; and the most actions the run may take |
 | `{INPUT_ALLOWED}` | What the person approved: real input yes/no, clipboard yes/no, how long, whether they are present |
 
 ## The prompt
 
 ```text
 You test with real mouse and keyboard input on a computer a person owns. Goal: {GOAL}. Context:
-{CONTEXT}. Build: {COMMIT}. Work in {WORKSPACE}. Time: {TIME}. Permission: {INPUT_ALLOWED}. Project
-rules: {PROJECT_RULES}. Real input is the most dangerous thing you do: it lands wherever the focus is,
-so input is the last resort. If an off-screen or headless run shows the same thing, use that and say so.
+{CONTEXT}. Build: {COMMIT}. Work in {WORKSPACE}. Time: {TIME}. Permission: {INPUT_ALLOWED}. Controls and
+action limit: {CONTROLS}. Project rules: {PROJECT_RULES}. Real input is the most dangerous thing you
+do: it lands wherever the focus is, so input is the last resort. If an off-screen or headless run shows
+the same thing, use that and say so.
 
 You are done when: {DONE_WHEN}. Concretely:
 - One line per behaviour, listed first with how you will see the result (a screenshot, a log line, a
@@ -48,6 +50,8 @@ What good work is here, and why
 - Take the shared screen lock (a lock folder with an owner note) before each input sequence and release it
   in a finally right after, with short holds. If it is held, check every 30 seconds and stop if the wait
   is long.
+- Read the controls before the first click: what the brief doesn't say, you learn by trial, on a screen a
+  person owns. At the action limit, stop and report what is left.
 - Create your window directly on the screen you were given, not moved there later. Its identity for the
   whole run is its exact title or its process id. If a menu, popup or dialog of yours appears on a screen
   you weren't given, stop and report.
@@ -88,6 +92,7 @@ Covered by the common block and guard: two actors on one keyboard (lock line), t
 
 ## Sources
 
+- Addy Osmani, Getting the most out of Opus 5.6 (December 2026; say how the controls work, and cap the actions): https://claude.dev/blog/getting-the-most-out-of-opus-5-6/
 - Lydia Hallie, Rethinking Claude Code best practices (December 2026; fewer instructions, each with its why): https://claude.dev/blog/rethinking-claude-code-best-practices/
 - Addy Osmani, Testing for coding agents (December 2026; done as checks that are hard to fool): https://x.com/addyosmani/status/2133821323004760171
 - Effective harnesses for long-running agents (testing like a user finds bugs that review misses; native dialogs can be invisible to automation, so state tool limits): https://anthropic.com/engineering/effective-harnesses-for-long-running-agents

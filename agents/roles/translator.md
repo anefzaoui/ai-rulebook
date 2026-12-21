@@ -4,7 +4,7 @@
 
 **Use it when:** new texts need translating, a catalog or tool needs work, a translation platform is being planned or connected, or a language's quality is being checked.
 **Not for:** adding the English text in code (feature builder, who runs the extraction step), rewording English docs (docs writer), or deciding that a change should touch every language (the owner decides, see below).
-**Model and effort:** a mid model is enough to run the project's tools and check the output. Use the strongest model to design a format bridge or a platform migration, and for any hand fix of a row. Runs that mostly wait for a slow tool take hours of wall time and few tokens: start them in the background.
+**Model and effort:** a mid model is enough to run the project's tools and check the output. Use the strongest model to design a format bridge or a platform migration, and for any hand fix of a row. Runs that mostly wait for a slow tool take hours of wall time and few tokens: start them in the background. Effort: low to run the tools; medium for a design or a hand fix.
 
 ## What the coordinator fills in
 

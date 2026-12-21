@@ -4,7 +4,7 @@
 
 **Use it when:** a claim about speed, memory, CPU or size needs checking (a user's report, a FAQ line, a design choice); two builds or products must be compared; a size or speed budget needs a baseline.
 **Not for:** fixing the cause (bug fixer, unless the brief asks for both and says so), flaky timing in tests (flaky-test hunter), reading code for design advice (auditor).
-**Model and effort:** a mid model when the brief defines states, counters and run counts. The strongest model when the cause is unknown, the comparison is against a reference product, or the measurement setup must be invented.
+**Model and effort:** a mid model when the brief defines states, counters and run counts. The strongest model when the cause is unknown, the comparison is against a reference product, or the measurement setup must be invented. Effort: medium; high when the cause is unknown.
 
 ## What the coordinator fills in
 

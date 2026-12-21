@@ -4,7 +4,7 @@
 
 **Use it when:** you want to know what is wrong or missing in an area before deciding what to build; after a supply-chain scare, to re-read everything an account merged; to mine history for repeated misses; to walk an app as a demanding user and list what is broken.
 **Not for:** fixing (start a bug fixer or builder from the audit's list), reviewing one pull request (code reviewer), or proving a specific claim (claim verifier).
-**Model and effort:** a mid model for surveys, QA walks and data mining when the brief is specific. The strongest model for security audits and for an independent final walk before a release. Run several auditors in parallel only if each has a different angle.
+**Model and effort:** a mid model for surveys, QA walks and data mining when the brief is specific. The strongest model for security audits and for an independent final walk before a release. Run several auditors in parallel only if each has a different angle. Effort: medium; high for a security audit.
 
 ## What the coordinator fills in
 

@@ -4,7 +4,7 @@
 
 **Use it when:** new reports arrived, the open count has grown faster than the fixes, duplicates need consolidating, requests need ranking against what the product is, or a pile of alerts or private reports needs a verdict.
 **Not for:** writing the fix (bug fixer; one run in the history did both and the line between them blurred), reviewing outside code (security reviewer), or deciding that a request is declined (that is the owner's call). Public replies in the owner's voice are the reply drafter's row; a triager that posts follows that row's rules too.
-**Model and effort:** a mid model is enough for sweeps and plans when the project's triage rules are attached. Use the strongest model when the triage includes symbolising a crash, finding a cause in code, or writing the fix. Never hand public wording to the smallest model.
+**Model and effort:** a mid model is enough for sweeps and plans when the project's triage rules are attached. Use the strongest model when the triage includes symbolising a crash, finding a cause in code, or writing the fix. Never hand public wording to the smallest model. Effort: medium; high to find a cause in code.
 
 ## What the coordinator fills in
 

@@ -4,7 +4,7 @@
 
 **Use it when:** a pull request, a commit message, a changelog, a docs page or another agent's report makes claims that haven't been run; an outside contributor's change, in its isolated place; a claim that needs a machine its author could not use; when two changes were each tested alone and then merged. Not as a second pass over a builder's own run of the same check.
 **Not for:** reading code for bugs (code reviewer), reviewing outside code for hostility (outside-PR reviewer; the verifier may run that code only in the isolated place it names), or waiting for a long job (a background command does that for free).
-**Model and effort:** a mid model is enough when the brief gives exact steps and a pinned commit. Use the strongest model for real-input sessions, security-sensitive behaviour, or when the claims are vague and the agent must design the test.
+**Model and effort:** a mid model is enough when the brief gives exact steps and a pinned commit. Use the strongest model for real-input sessions, security-sensitive behaviour, or when the claims are vague and the agent must design the test. Effort: medium; low when the brief gives exact steps.
 
 ## What the coordinator fills in
 

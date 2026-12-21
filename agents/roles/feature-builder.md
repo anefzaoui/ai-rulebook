@@ -4,7 +4,7 @@
 
 **Use it when:** the change has an owner-approved scope, an issue or plan to read, and ends in a PR.
 **Not for:** fixing a reported bug (bug fixer), an architecture question with no decided scope (research and plan first), or a pure documentation change (docs writer).
-**Model and effort:** the strongest model for anything that touches an architecture, a security surface, painting, or several packages. A mid model only for a text or data feature with an exact spec. Runs that used one to forty tool calls produced nothing and had to be repeated, so check an empty or tiny report at once.
+**Model and effort:** the strongest model for anything that touches an architecture, a security surface, painting, or several packages. A mid model only for a text or data feature with an exact spec. Runs that used one to forty tool calls produced nothing and had to be repeated, so check an empty or tiny report at once. Effort: medium; high for an architecture or a security surface.
 
 ## What the coordinator fills in
 

@@ -44,14 +44,17 @@ guard refuses, on every call, the acts the common block can only ask an agent no
    whatever its job (outside text is data, secrets, absolute paths, deletes, locks, the owner's machine,
    acts that are the coordinator's, three failed rounds, Verified and Not verified, cleanup, the final
    report). The rows no longer repeat them, so a brief without this block is missing its safety rules.
-4. **Add the [voice](voice.md)** block below that: terse reports to the coordinator, plain writing for
+4. **Add the [voice](voice.md)** block below that: short reports to the coordinator, plain writing for
    everything people read later (commits, PRs, comments, docs).
 5. **Add your project's overlay** last, as `{PROJECT_RULES}`: how to build and verify, the review
    checklist, machine rules (locks, data folders, what never to touch). Keep it as a file, and link it or
    paste it. For a row that changes code, fill `{REVIEW_CHECKS}` too: the toolbox's
    [checks-before-coding](../toolbox/recipes/checks-before-coding.md) recipe turns the files the task
    will touch into the review checklist items they trigger, before anyone writes code.
-6. **Start the agent** with the model the row recommends.
+6. **Start the agent** with the model and the effort level the row recommends. Medium is the starting
+   point; low is for work you can check at a glance; higher is for a problem that beat medium, or one whose
+   mistakes are costly. The rows' levels are starting points, not measurements: log what each run took and
+   what it missed, and adjust. A level doesn't carry over to a new model, so test again after each switch.
 7. **Check its report against the row's report format.** When something slips through (a revert, a
    follow-up fix, a bug report, a red main branch: the toolbox's
    [outcome-log](../toolbox/docs/outcome-log.md) finds them), fix the cause in this order: a design

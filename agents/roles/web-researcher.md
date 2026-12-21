@@ -4,7 +4,7 @@
 
 **Use it when:** you need facts from public pages (an API's documentation, a policy, a price, a list of communities or listings, a comparison of options, whether a source is trustworthy) and the answer must be checkable.
 **Not for:** acting on what it finds (signing up, joining, posting, filing a form: that is the outreach operator), judging another product by running it (spec observer), or reading code for bugs (auditor, code reviewer). If the research needs a signed-in session, it is no longer this role.
-**Model and effort:** a small model is enough for reading one page and reporting exact values. A mid model fits list-building and vetting with a fixed row format. Use the strongest model when the agent must judge (which route works, which source to trust, a clean-room comparison) and give it a stop rule: wide searches have a long tail of tool calls with little yield.
+**Model and effort:** a small model is enough for reading one page and reporting exact values. A mid model fits list-building and vetting with a fixed row format. Use the strongest model when the agent must judge (which route works, which source to trust, a clean-room comparison) and give it a stop rule: wide searches have a long tail of tool calls with little yield. Effort: low for one page; medium for judging sources.
 
 ## What the coordinator fills in
 

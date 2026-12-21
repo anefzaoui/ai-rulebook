@@ -4,7 +4,7 @@
 
 **Use it when:** a system runs unattended for days (a production line, a render farm, a publishing pipeline, a fleet of machines) and someone must watch it on a schedule, heal what breaks, and keep the next session able to pick up.
 **Not for:** building a planned feature (feature builder), one reported bug with no live system to watch (bug fixer), a one-off investigation with no fixing (code auditor), or work on users' reports (report closer, which this row often hands to).
-**Model and effort:** a strong model; each round is short, but a wrong "fix" on a live system costs far more than the tokens. The check itself is a script; the model reads its output and decides.
+**Model and effort:** a strong model; each round is short, but a wrong "fix" on a live system costs far more than the tokens. The check itself is a script; the model reads its output and decides. Effort: low for a round where the check passes; medium when it fails.
 
 ## What the coordinator fills in
 

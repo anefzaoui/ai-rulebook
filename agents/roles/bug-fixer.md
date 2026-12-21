@@ -4,7 +4,7 @@
 
 **Use it when:** there is a report, a crash trace, a failing check or a regression with a symptom you can name, and the result should be a reviewed fix.
 **Not for:** a flaky test (flaky-test hunter), a merge conflict (merge integrator), a new feature (feature builder), or an audit that must not change code (auditor).
-**Model and effort:** the strongest model for root-cause, class-wide, VM or real-window work; runs on a mid model stopped after ten to thirty tool calls with nothing pushed. A mid model is fine for "reproduce and report" or a one-line fix.
+**Model and effort:** the strongest model for root-cause, class-wide, VM or real-window work; runs on a mid model stopped after ten to thirty tool calls with nothing pushed. A mid model is fine for "reproduce and report" or a one-line fix. Effort: medium; high when the cause is unknown or the bug is hard to reproduce.
 
 ## What the coordinator fills in
 

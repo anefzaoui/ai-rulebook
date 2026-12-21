@@ -4,7 +4,7 @@
 
 **Use it when:** a pull request from your own agents or a maintainer needs an independent look before it merges, especially when the change touches a release pipeline, a shared component, an elevated or destructive path, or settings and data formats.
 **Not for:** pull requests from outside contributors (use the outside-PR security reviewer: the threat model differs), running the feature to prove it (claim verifier), or fixing what it finds (hand the list to a builder, or review again after the fix).
-**Model and effort:** the strongest model for anything that touches workflows, engines, installers, networking or data formats. A mid model is enough for a small, self-contained diff with a script already covering the mechanical parts.
+**Model and effort:** the strongest model for anything that touches workflows, engines, installers, networking or data formats. A mid model is enough for a small, self-contained diff with a script already covering the mechanical parts. Effort: medium; high for a high-risk change.
 
 ## What the coordinator fills in
 

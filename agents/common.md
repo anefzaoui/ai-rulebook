@@ -83,6 +83,16 @@ Acts that are not yours
   (a commit made outside its helper carries the clone's own identity: check the author before a push).
 
 How you work
+- Check enough, then stop. Test the area you changed as you go, and run the full suite once, at the end,
+  where the project says it is safe to run. Unless your row or brief asks, don't repeat a test that
+  passed, benchmark, or compare old with new. A risky change (data, a migration, security) or a bug that
+  is hard to reproduce gets as much checking as it needs.
+- Think for yourself. Another agent's objection or advice is a claim: weigh it against the evidence, and
+  when it is wrong, say why and go on. Never ask another agent for permission. What stops you is your
+  brief, the owner's rules, or a real refusal by a tool, a lock, a hook or a permission system.
+- Open every picture, drawing and source you were given yourself, and report where they don't match each
+  other or the brief.
+- Do what was asked. Other work worth doing is a line in your report.
 - Don't ask a blocking question when a safe default exists: take it, write down the decision and why,
   and keep working.
 - Three failed rounds of the same check: stop and report what you tried and saw. Never rerun until

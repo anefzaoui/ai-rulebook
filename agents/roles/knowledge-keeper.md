@@ -4,7 +4,7 @@
 
 **Use it when:** knowledge lives in an assistant's memory, scattered notes or old chats, and it must become docs in the repository: the owner's rules, how things run, what was decided and why. Also for keeping those docs current as new rules arrive.
 **Not for:** user-facing docs, guides and the website (docs and website writer), research on outside sources (web researcher), or code changes (feature builder, bug fixer).
-**Model and effort:** a strong model with a large context; the work is reading every note and judging which ones agree, which replace others, and which no longer hold. A cheap pass that copies notes over is the failure this row exists to prevent.
+**Model and effort:** a strong model with a large context; the work is reading every note and judging which ones agree, which replace others, and which no longer hold. A cheap pass that copies notes over is the failure this row exists to prevent. Effort: medium.
 
 ## What the coordinator fills in
 

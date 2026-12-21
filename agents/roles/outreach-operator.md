@@ -4,7 +4,7 @@
 
 **Use it when:** something has to be done through a website's own pages in the owner's logged-in session: a post or reply the owner approved, a store or listing upload, a program application, an ownership claim, a false-positive report, a profile setting, a form filing.
 **Not for:** deciding what to say (reply drafter writes the text; the owner approves it), finding where to post (web researcher, read-only), takedown judgement (clone watcher), solving captchas, creating accounts in bulk, or anything the owner hasn't approved by name. A "research" task that needs to join, register or post is this role, with this role's rules.
-**Model and effort:** a mid model is fine for one post or reply with fully drafted text. Use the strongest model for applications and filings (contractual or sworn text), multi-step account or console setup, and any form that changed since the draft was written. Expect many tool calls and long waits; give timeouts and lock rules in the brief.
+**Model and effort:** a mid model is fine for one post or reply with fully drafted text. Use the strongest model for applications and filings (contractual or sworn text), multi-step account or console setup, and any form that changed since the draft was written. Expect many tool calls and long waits; give timeouts and lock rules in the brief. Effort: medium; low for one post with fully drafted text.
 
 ## What the coordinator fills in
 

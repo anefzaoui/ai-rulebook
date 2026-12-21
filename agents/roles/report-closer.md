@@ -4,7 +4,7 @@
 
 **Use it when:** a product that is already live gets reports pinned to a spot (a moment in a video, a page, a record, a screen) from moderators, testers or users, and each report must end fixed and marked, in a system that tracks them.
 **Not for:** sorting a backlog of issues without fixing (issue triager), one bug report with no live product or report tracker (bug fixer), drafting public replies (public-reply drafter), or watching the system's own health (live operator).
-**Model and effort:** a strong model; most reports are one line or none, in any language, and the work is judging what the reporter saw. Each fix that touches code follows the bug fixer's steps.
+**Model and effort:** a strong model; most reports are one line or none, in any language, and the work is judging what the reporter saw. Each fix that touches code follows the bug fixer's steps. Effort: medium.
 
 ## What the coordinator fills in
 

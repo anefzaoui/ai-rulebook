@@ -4,7 +4,7 @@
 
 **Use it when:** an outside contributor opens or updates a pull request, or a contributor's account turns out to be compromised or removed and what it merged must be re-read (that second job is the auditor's, with this row's checklist).
 **Not for:** your own agents' pull requests (code reviewer), running the change for real (claim verifier, in a VM or CI), or deciding whether to accept the feature (the owner decides what fits the product; the reviewer flags it).
-**Model and effort:** the strongest model. Anything touching CI, build scripts, dependencies, network listeners, TLS, installers, elevation, file deletion or archive extraction deserves it. Give each agent three or four pull requests at most; a queue of nine ended half-done.
+**Model and effort:** the strongest model. Anything touching CI, build scripts, dependencies, network listeners, TLS, installers, elevation, file deletion or archive extraction deserves it. Give each agent three or four pull requests at most; a queue of nine ended half-done. Effort: high.
 
 ## What the coordinator fills in
 

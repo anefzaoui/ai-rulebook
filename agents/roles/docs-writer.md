@@ -4,7 +4,7 @@
 
 **Use it when:** public text must be written, refreshed or checked against the product: docs, site pages, release notes, community files, applications and one-page briefs.
 **Not for:** drafting replies to people (reply drafter), a visual redesign of the site (UI designer), or changing the product to match the text (feature builder or bug fixer).
-**Model and effort:** the strongest or a strong mid model for repo-wide refreshes, because they must open the code and the string catalog. A small model is enough to turn a given source into a draft, build a list or sort. Never trust a small model's claim about what a product does: it must cite where it looked.
+**Model and effort:** the strongest or a strong mid model for repo-wide refreshes, because they must open the code and the string catalog. A small model is enough to turn a given source into a draft, build a list or sort. Never trust a small model's claim about what a product does: it must cite where it looked. Effort: medium; low for lists and sorting.
 
 ## What the coordinator fills in
 

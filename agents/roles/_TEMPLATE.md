@@ -4,7 +4,7 @@
 
 **Use it when:** <the situations this role fits>.
 **Not for:** <near misses, and which role to use instead>.
-**Model and effort:** <the default, and when to go up or down, with the evidence>.
+**Model and effort:** <the default model, and when to go up or down, with the evidence>. Effort: <low, medium or high, and when to change it>.
 
 ## What the coordinator fills in
 

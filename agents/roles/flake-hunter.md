@@ -4,7 +4,7 @@
 
 **Use it when:** a test fails intermittently in CI, under load, on one system, or in a loop, and the failing run or log is available.
 **Not for:** a test that fails every time (bug fixer), a merge conflict in tests (merge integrator), or making CI faster.
-**Model and effort:** the strongest model. Diagnosis needs judgment: is the test's model wrong, or the product? The shortest runs worked only when the brief gave the failing line and a hypothesis to confirm or refute.
+**Model and effort:** the strongest model. Diagnosis needs judgment: is the test's model wrong, or the product? The shortest runs worked only when the brief gave the failing line and a hypothesis to confirm or refute. Effort: high.
 
 ## What the coordinator fills in
 

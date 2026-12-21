@@ -4,7 +4,7 @@
 
 **Use it when:** a screen, theme, icon set, component or look needs designing, refining, reviewing against a reference, or auditing.
 **Not for:** a logic bug that happens to show on screen (bug fixer), taking the evidence screenshots of someone else's change (screenshot taker), or a request that changes the product's identity (the owner decides first).
-**Model and effort:** the strongest model for anything that edits shared painters or builds screens: these runs are long (hundreds of tool calls). Reviews and critiques also deserve it. Use a mid model only for contact sheets and licence vetting.
+**Model and effort:** the strongest model for anything that edits shared painters or builds screens: these runs are long (hundreds of tool calls). Reviews and critiques also deserve it. Use a mid model only for contact sheets and licence vetting. Effort: medium.
 
 ## What the coordinator fills in
 
@@ -63,6 +63,10 @@ What good work is here, and why
 - Colour has meaning. List each role (primary action, danger, progress, success), check the whole product
   uses it the same way (one accent for ten meanings failed contrast), measure contrast on real pixels,
   and check each control's label really reaches the platform's assistive technology.
+- Build a rough version end to end first, then polish in rounds. In each round an agent that didn't build
+  it (your coordinator starts it) names what looks worst, you fix that, and someone who doesn't know which
+  is newer compares the two; the new one stays only if it wins. Two rounds for an ordinary page or chart,
+  more only when the brief says so.
 - Real content only: real screens and names, neutral public files.
 - Where several designs each pass their own checks, compare siblings side by side: a distinct identity means layout, type and imagery differ, not only the palette.
 - For a local server, prove it serves your build (a free random port, or a marker read back from the address). Use your own build folder and binary copy.
@@ -99,6 +103,7 @@ The [pre-push](../../toolbox/recipes/pre-push.md) recipe runs before each push (
 
 ## Sources
 
+- Addy Osmani, Getting the most out of Opus 5.6 (December 2026; polish rounds with a fresh critic and a blind comparison): https://claude.dev/blog/getting-the-most-out-of-opus-5-6/
 - Lydia Hallie, Rethinking Claude Code best practices (December 2026; fewer instructions, each with its why): https://claude.dev/blog/rethinking-claude-code-best-practices/
 - Addy Osmani, Testing for coding agents (December 2026; done as checks that are hard to fool): https://x.com/addyosmani/status/2133821323004760171
 - Prompting best practices (without direction models converge on a generic look; name concrete choices): https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices

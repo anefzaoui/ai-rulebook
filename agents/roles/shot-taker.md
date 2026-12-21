@@ -4,7 +4,7 @@
 
 **Use it when:** a pull request needs screenshots of what it changed; docs or a website need re-shooting after a release; a store listing, ad or demo clip needs real captures.
 **Not for:** designing the look of a listing or a hero image from scratch (UI designer, though the captures are yours), testing behaviour (claim verifier), or posting the pictures (the coordinator does).
-**Model and effort:** a mid model for a fixed list of captures with a working harness. The strongest model for anything public and composed (listings, hero images, videos), and write the style down first.
+**Model and effort:** a mid model for a fixed list of captures with a working harness. The strongest model for anything public and composed (listings, hero images, videos), and write the style down first. Effort: low for a fixed list of captures; medium for anything composed.
 
 ## What the coordinator fills in
 

@@ -44,6 +44,23 @@ Status report without breaking the flow. Comes back with a current todo list: do
 Without stopping your work, give me a detailed status update: a current todo list showing what's done, what's in progress, and what's left. Then keep going.
 ```
 
+## Updates at turning points
+
+For a long task I'm half watching. A plan first, then silence until something changes.
+
+```
+Before you start, tell me your plan in one or two sentences. Then send a short update only when a major new part begins, the plan changes, or something slow starts, and say how long you expect it to take. No update for routine steps.
+```
+
+## How much to check
+
+Newer models test more by default, and it takes time. Say what the task deserves: this one is for
+ordinary changes. For a migration or a bug that is hard to reproduce, leave it out.
+
+```
+Test the area you change as you go, and run the full suite once, at the end. Don't benchmark, compare old and new versions, or repeat a test that passed unless I ask. Do only what I asked; list anything else worth doing at the end.
+```
+
 ## Self-Audit
 
 Makes the assistant verify its own report against the actual code instead of its memory of what it did. Catches the usual problem where it says something is done, wired up or tested when it isn't. I send this at the end of every task, and always after an autonomous run.
@@ -65,6 +82,23 @@ Before we change any code: we're going to [the change, and why]. Write the tests
 
 Once you've approved them, protect the folder: a permission rule that denies edits to it if your tool
 has one, and a diff of that folder against the approved commit right before you merge.
+
+## Change only this
+
+For a revision of something that is already good. Attach the current version, marked up, rather than
+describing it.
+
+```
+The attached image shows the current version. Change only what is marked; everything else stays exactly as it is, and the earlier checks still apply. Save the result in a new folder so I can compare the two. Tell me if anything in the image doesn't match the files.
+```
+
+## Polish rounds
+
+For work people will look at. Change the number: two is plenty for a page or a chart.
+
+```
+Build a rough version end to end first. Then do at most two rounds: have a fresh subagent that didn't build it critique it like a strict expert, fix the worst part, and compare the old and new versions blind. Keep the new one only if it wins. Finish by telling me what is still weak and what you didn't check.
+```
 
 ## Hand over a big task
 

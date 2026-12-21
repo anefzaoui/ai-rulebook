@@ -4,7 +4,7 @@
 
 **Use it when:** an open behaviour question ("what does Stop do on a stream that can't resume?", "which defaults does this dialog start with?", "which images does this menu list?") can be settled by watching a reference product, or measuring its screenshots, or studying another app's documented functionality.
 **Not for:** building the feature (feature builder), testing your own product (claim verifier, real-screen tester), or anything that needs the reference product's files, code or licence to be touched. If the answer can only come from reading its program or extension files, the answer is "not observable", and the agent says so.
-**Model and effort:** the strongest model for driving a real desktop program by window messages or accessibility patterns: it is fiddly, runs 100 to 270 tool calls, and mistakes cost clean-up. A mid model is enough for measuring pixels from screenshots you provide, or for an API-driven study in containers, when the questions are numbered.
+**Model and effort:** the strongest model for driving a real desktop program by window messages or accessibility patterns: it is fiddly, runs 100 to 270 tool calls, and mistakes cost clean-up. A mid model is enough for measuring pixels from screenshots you provide, or for an API-driven study in containers, when the questions are numbered. Effort: medium.
 
 ## What the coordinator fills in
 

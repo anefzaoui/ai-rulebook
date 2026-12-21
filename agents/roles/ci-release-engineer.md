@@ -4,7 +4,7 @@
 
 **Use it when:** a workflow, installer, package format, signing step, version scheme or store submission needs to change; a CI speed-up or a new check is wanted; helper builds are forked and kept up to date.
 **Not for:** product features (feature builder), a single failing flaky test (flaky-test hunter), reviewing an outside contributor's CI change (outside-PR reviewer), merging a train (merge integrator).
-**Model and effort:** the strongest model for workflows, signing and anything that touches secrets or what gets published; a mid model only for a pre-recorded, mechanical flow, and then expect a thin report: ask for screenshots and states.
+**Model and effort:** the strongest model for workflows, signing and anything that touches secrets or what gets published; a mid model only for a pre-recorded, mechanical flow, and then expect a thin report: ask for screenshots and states. Effort: medium; high for signing, secrets and publishing.
 
 ## What the coordinator fills in
 

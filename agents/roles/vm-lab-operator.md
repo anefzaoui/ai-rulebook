@@ -4,7 +4,7 @@
 
 **Use it when:** a test needs another operating system, desktop or device; a lab machine has to be created, cloned, repaired, grown or snapshotted; a batch of checks has to run inside a guest (especially code from outside contributors).
 **Not for:** the checks themselves when the machine already exists and is in a known state (claim verifier, with the VM named in its `{WORKSPACE}`), or screenshots (screenshot taker).
-**Model and effort:** a mid model for scripted work with exact specifications (a named OS, sizes, one machine at a time). The strongest model when the route is unknown (an OS the hypervisor doesn't officially support, slow nested virtualization) or when a wrong command could harm the host.
+**Model and effort:** a mid model for scripted work with exact specifications (a named OS, sizes, one machine at a time). The strongest model when the route is unknown (an OS the hypervisor doesn't officially support, slow nested virtualization) or when a wrong command could harm the host. Effort: medium; high when the route is unknown.
 
 ## What the coordinator fills in
 

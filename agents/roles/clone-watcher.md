@@ -4,7 +4,7 @@
 
 **Use it when:** a search turns up repositories, packages or sites that reuse the project's name, code, assets or releases; a suspected licence breach needs evidence; a notice has been drafted and must be re-checked and filed.
 **Not for:** judging code quality (code reviewer), reviewing outside contributions (outside-PR reviewer), contacting the copier (nobody contacts anyone unless the brief says so), or deciding what the owner's enforcement policy is. If the policy isn't in the brief or the overlay, the agent judges and reports; it doesn't file.
-**Model and effort:** a mid model judges well when the verdicts and the evidence list are given. Use the strongest model for filing: the text is sworn, the form changes between visits, and the best runs caught false sentences in drafts. Don't trade the re-checks for speed.
+**Model and effort:** a mid model judges well when the verdicts and the evidence list are given. Use the strongest model for filing: the text is sworn, the form changes between visits, and the best runs caught false sentences in drafts. Don't trade the re-checks for speed. Effort: medium.
 
 ## What the coordinator fills in
 

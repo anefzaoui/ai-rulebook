@@ -4,7 +4,7 @@
 
 **Use it when:** a branch conflicts with the base, stacked branches need updating in order, a fork must be rebased onto upstream work, or an outside contributor's PR needs the base merged in.
 **Not for:** deciding what merges and when, or merging (that is the coordinator's job; this row does not repeat the coordinator's merge rules, read them there), reviewing the change (code reviewer), or fixing a failing test (flaky-test hunter).
-**Model and effort:** the strongest model for code conflicts and fork rebases. Catalog and changelog conflicts are mechanical: prefer a script the agent runs over an agent reasoning about each row.
+**Model and effort:** the strongest model for code conflicts and fork rebases. Catalog and changelog conflicts are mechanical: prefer a script the agent runs over an agent reasoning about each row. Effort: medium; low for catalog and changelog conflicts.
 
 ## What the coordinator fills in
 

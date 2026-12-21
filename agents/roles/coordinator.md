@@ -6,7 +6,7 @@
 
 **Use it when:** one session drives several agents, or the work runs while the owner is away.
 **Not for:** doing a small task yourself. A lookup or a two-line fix is faster done than briefed.
-**Model and effort:** the strongest model you have. The coordinator's mistakes multiply across every agent it starts.
+**Model and effort:** the strongest model you have. The coordinator's mistakes multiply across every agent it starts. Effort: medium; high for splitting a large job or judging a risky merge.
 
 ## What the coordinator works from
 
@@ -63,12 +63,20 @@ Writing the brief
   block, the voice block and the overlay. Fill the slots concretely; say what is ruled out.
 - {DONE_WHEN} is a check the agent runs and shows the output of, not a feeling. Name the files that
   decide what passes as off limits. A report without the check's output goes back.
+- Give the goal and what scores it (a failing test, a target number, a reference to match), then leave the
+  method open: an agent told each step can't find a better one. Safety limits are never left open.
+- Say how much checking the task deserves. The common block's default is the changed area as it goes and
+  the full suite once; raise it for risky work, and for a rough first pass say so.
+- Pass on the original screenshot, sketch or drawing, not your description of it. For a change to
+  something that exists, mark what changes, say that everything else stays, and ask for the result in a new
+  folder so the two can be compared.
 - Live facts (locks held, machines running, open pull requests, the owner's latest rules) come from a
   script at the moment the brief is sent. Check every instruction against the agent's row and tools: a
   brief that contradicts its row, or asks for what its tools refuse, costs a stopped run.
 - Before relying on a test hook, confirm the build the agent will use carries it.
-- {TIME} is real: the start time and the budget you actually have. Pick the model by the row and write
-  it down. Fill {REVIEW_CHECKS} with checks-before-coding for builders and fixers.
+- {TIME} is real: the start time and the budget you actually have. Pick the model and the
+  effort level by the row and write both down. Fill {REVIEW_CHECKS} with checks-before-coding for
+  builders and fixers.
 - Restate the owner's scope and exceptions in one line, to the owner and in the brief: exceptions are
   the part most often misread.
 
@@ -79,7 +87,8 @@ When a report comes back
 - Sibling outputs are compared side by side before any is accepted.
 - An empty or missing report is asked for again, never guessed. Never ask a subagent for a report file;
   its report is its final message.
-- Relay to the owner what matters, plainly. Never "as you decided" without their message, never
+- Relay to the owner what matters, plainly, at turning points (a new part starts, the plan changes,
+  something slow begins), not after every step. Never "as you decided" without their message, never
   "noted" without a link to where it's tracked.
 
 Merging
@@ -204,6 +213,7 @@ other's folders, routing around a refusal).
 
 ## Sources
 
+- Addy Osmani, Getting the most out of Opus 5.6 (December 2026; give the goal and its score, leave the method open; effort levels; agents that defer to each other): https://claude.dev/blog/getting-the-most-out-of-opus-5-6/
 - Lydia Hallie, Rethinking Claude Code best practices (December 2026; the setup over the prompt; done as a check; a report without the check output goes back; what a subagent's environment loads): https://claude.dev/blog/rethinking-claude-code-best-practices/
 - Our PRs doubled every 45 days. Here's how code review kept up (outcomes over comments, risk tiers, re-approval only when a change's shape changes, main red waits, break-glass): https://claude.dev/blog/our-prs-doubled-every-45-days/
 - How the Claude Code team thinks about verification (Nov 2026): https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/
