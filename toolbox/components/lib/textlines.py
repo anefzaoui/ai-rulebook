@@ -33,7 +33,8 @@ def lines_of_file(path):
     """Every line of one text file, numbered from 1, without its line ending."""
     if not os.path.isfile(path) or is_binary(path):
         return
-    with open(path, encoding="utf-8", errors="replace", newline="") as handle:
+    # newline="\n": a line ends only at a line feed, as for git (newline="" also ends one at a lone "\r").
+    with open(path, encoding="utf-8", errors="replace", newline="\n") as handle:
         for number, line in enumerate(handle, start=1):
             yield path, number, line.rstrip("\r\n")
 
@@ -65,20 +66,73 @@ def lines_of_tracked_files():
 HUNK_HEADER = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
 
+# The same header in full, for reading a hunk by its line counts. A combined diff (a merge against
+# several parents) has one more "@" and one more "-start,count" for each extra parent.
+HUNK_COUNTS = re.compile(r"^@@+((?: -\d+(?:,\d+)?)+) \+(\d+)(?:,(\d+))? @@+")
+
+# How a diff is asked for, so that a person's own git settings can't change what comes back: file
+# names always start with a/ and b/, also under diff.noprefix or diff.mnemonicPrefix.
+DIFF_OPTIONS = ["-U0", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/"]
+
+# Git writes a name with quotes, backslashes, control characters or (by default) letters outside
+# ASCII as a C string: "b/caf\303\251.txt", each byte outside ASCII as three octal digits.
+C_ESCAPE = re.compile(rb"\\([0-7]{3}|.)")
+C_LETTERS = {b"a": b"\a", b"b": b"\b", b"t": b"\t", b"n": b"\n", b"v": b"\v", b"f": b"\f", b"r": b"\r"}
+
+
+def name_in_header(written):
+    """The file name a "+++ " line gives, or None for "/dev/null" (the file was deleted)."""
+    if written.endswith("\t"):   # git ends a name that holds a space with a tab
+        written = written[:-1]
+    if written.startswith('"') and written.endswith('"'):
+        def byte_of(match):
+            code = match.group(1)
+            return bytes([int(code, 8) & 0xFF]) if len(code) == 3 else C_LETTERS.get(code, code)
+        written = C_ESCAPE.sub(byte_of, written[1:-1].encode("utf-8")).decode("utf-8", errors="replace")
+    return written[2:] if written.startswith("b/") else None
+
+
+def added_lines(out):
+    """The added lines of `git diff` or `git log -p` output, as (commit or None, path, line number, text).
+
+    A hunk is read by the line counts in its header, so what a line of a file begins with ("++ ",
+    "-- ", "@@") is never taken for a header. Lines end only at a line feed, as they do for git:
+    str.splitlines() also splits at form feeds, Unicode line separators and others, and the rest of
+    such a line would come without its "+".
+    """
+    commit, path, number = None, None, 0
+    old_left, new_left = [], 0   # lines still to come in this hunk: from each parent, and in the new file
+    for line in out.split("\n"):
+        if new_left > 0 or any(left > 0 for left in old_left):
+            if line.startswith("\\"):   # "\ No newline at end of file" is not a line of either file
+                continue
+            signs = line[:len(old_left)].ljust(len(old_left))   # one column per parent
+            removed = "-" in signs
+            old_left = [left - (sign == ("-" if removed else " ")) for left, sign in zip(old_left, signs)]
+            if removed:
+                continue
+            if "+" in signs and path is not None:
+                yield commit, path, number, line[len(signs):].rstrip("\r")
+            number, new_left = number + 1, new_left - 1
+        elif line.startswith("commit "):
+            commit, path = line[7:19], None
+        elif line.startswith("diff "):
+            path = None
+        elif line.startswith("+++ "):
+            path = name_in_header(line[4:])
+        elif line.startswith("@@"):
+            match = HUNK_COUNTS.match(line)
+            if not match:   # guessing here would mean lines nobody scanned
+                raise common.ToolError("git wrote a diff header this scan can't read")
+            old_left = [int(part.partition(",")[2] or "1") for part in match.group(1).split()]
+            number, new_left = int(match.group(2)), int(match.group(3) or "1")
+
+
 def lines_of_diff(diff_range):
     """Only the added lines of `git diff <range>`, numbered as in the new version of the file."""
-    out = common.run(["git", "diff", "--no-color", "--no-ext-diff", "-U0", diff_range])
-    path, number = None, 0
-    for line in out.splitlines():
-        if line.startswith("+++ "):
-            # "+++ b/path" for a changed file, "+++ /dev/null" for a deleted one.
-            path = line[6:] if line.startswith("+++ b/") else None
-        elif line.startswith("@@"):
-            match = HUNK_HEADER.match(line)
-            number = int(match.group(1)) if match else 0
-        elif line.startswith("+") and path is not None:
-            yield path, number, line[1:]
-            number += 1
+    out = common.run(["git", "diff", *DIFF_OPTIONS, diff_range], exact=True)
+    for _, path, number, text in added_lines(out):
+        yield path, number, text
 
 
 def lines_of_history(revisions):
@@ -89,20 +143,10 @@ def lines_of_history(revisions):
     lines written only while resolving a merge conflict are the one thing this does not see (scan
     such a merge with --diff <merge>^1..<merge>).
     """
-    out = common.run(["git", "log", "-p", "-U0", "--no-color", "--no-ext-diff", "--no-merges",
-                      "--format=commit %H", *revisions])
-    commit, path, number = None, None, 0
-    for line in out.splitlines():
-        if line.startswith("commit ") and len(line) == 47:
-            commit, path = line[7:19], None
-        elif line.startswith("+++ "):
-            path = line[6:] if line.startswith("+++ b/") else None
-        elif line.startswith("@@"):
-            match = HUNK_HEADER.match(line)
-            number = int(match.group(1)) if match else 0
-        elif line.startswith("+") and path is not None and commit:
-            yield f"{commit}:{path}", number, line[1:]
-            number += 1
+    out = common.run(["git", "log", "-p", *DIFF_OPTIONS, "--no-merges", "--format=commit %H", *revisions],
+                     exact=True)
+    for commit, path, number, text in added_lines(out):
+        yield f"{commit}:{path}", number, text
 
 
 def add_input_options(parser):
