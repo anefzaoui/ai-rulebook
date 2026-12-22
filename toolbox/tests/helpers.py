@@ -50,7 +50,7 @@ class FakeRun:
         self.answers = {tuple(key): value for key, value in answers.items()}
         self.calls = []
 
-    def __call__(self, argv, stdin_text=None, allowed_codes=(0,), cwd=None):
+    def __call__(self, argv, stdin_text=None, allowed_codes=(0,), cwd=None, exact=False):
         self.calls.append(list(argv))
         best = None
         for key in self.answers:
@@ -183,8 +183,8 @@ class GitPassThrough(FakeRun):
         super().__init__(answers)
         self.real_run = real_run
 
-    def __call__(self, argv, stdin_text=None, allowed_codes=(0,), cwd=None):
+    def __call__(self, argv, stdin_text=None, allowed_codes=(0,), cwd=None, exact=False):
         if argv[0] == "git":
             self.calls.append(list(argv))
-            return self.real_run(argv, stdin_text, allowed_codes, cwd=cwd)
+            return self.real_run(argv, stdin_text, allowed_codes, cwd=cwd, exact=exact)
         return super().__call__(argv, stdin_text, allowed_codes)
