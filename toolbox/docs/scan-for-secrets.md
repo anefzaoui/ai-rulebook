@@ -38,6 +38,9 @@ Every added line is read, whatever its file is called (letters outside ASCII, sp
 whatever it begins with, and whatever your own git settings do to a diff's headers. A line ends only
 at a line feed, as for git, so the line numbers are the ones git and your editor show.
 
+In `text`, a character of a file's name that can't be printed (a line feed, an escape) is written as an
+escape (`\n`, `\x1b`), so a name can't start a line of its own in a CI log. `jsonl` keeps the exact name.
+
 ## What it looks for
 
 | Kind | Shape |

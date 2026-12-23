@@ -195,7 +195,8 @@ def print_summary(files):
         print(f"  {kind:11} {kinds[kind]['files']:5} files {kinds[kind]['lines']:7} lines   -> {check}")
     for record in files:
         if record["kind"] in ("code", "ci", "build/deps", "other"):
-            print(f"      {record['kind']}: {record['path']} (+{record['added']}/-{record['deleted']})")
+            print(f"      {record['kind']}: {common.shown(record['path'])} "
+                  f"(+{record['added']}/-{record['deleted']})")
 
 
 def main():

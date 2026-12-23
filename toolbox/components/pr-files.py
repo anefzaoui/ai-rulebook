@@ -68,7 +68,7 @@ def main():
     files = files_of_git_range(args.git) if args.git else files_of_pull_request(args.number, args.repo)
     for record in files:
         if args.format == "text":
-            print(f"+{record['added']:<6} -{record['deleted']:<6} {record['path']}")
+            print(f"+{record['added']:<6} -{record['deleted']:<6} {common.shown(record['path'])}")
         else:
             common.write_record(record)
     return common.OK

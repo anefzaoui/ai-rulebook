@@ -168,6 +168,13 @@ def write_record(record):
     print(json.dumps(record, sort_keys=False))
 
 
+def shown(name):
+    """A file's name for text output, on one line: a line feed in it would start a line of its own (in
+    a CI log, one the runner may read as a command), and an escape character would reach the terminal.
+    Characters that can't be printed become escapes; the JSON output keeps the exact name."""
+    return "".join(char if char.isprintable() else ascii(char)[1:-1] for char in name)
+
+
 def add_repo_option(parser):
     parser.add_argument("--repo", default=CURRENT_REPO, metavar="OWNER/NAME",
                         help="the GitHub repository (default: the one of the current folder's git remote)")
