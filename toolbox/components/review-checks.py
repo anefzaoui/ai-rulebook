@@ -118,7 +118,7 @@ def triggered(paths, config, sections):
 def as_text(records):
     lines = []
     for record in records:
-        shown = ", ".join(record["triggered_by"][:SHOWN_PATHS])
+        shown = ", ".join(common.shown(path) for path in record["triggered_by"][:SHOWN_PATHS])
         more = len(record["triggered_by"]) - SHOWN_PATHS
         lines.append(f"## {record['section']}")
         lines.append(f"Triggered by: {shown}{f' and {more} more' if more > 0 else ''}")

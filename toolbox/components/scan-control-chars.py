@@ -76,7 +76,8 @@ def main():
         for report in findings_in_line(path, number, text):
             found += 1
             if args.format == "text":
-                print(f"{report['path']}:{number}:{report['column']}: {report['kind']} {report['code']}")
+                print(f"{common.shown(report['path'])}:{number}:{report['column']}: "
+                      f"{report['kind']} {report['code']}")
             else:
                 common.write_record(report)
     # Always one summary line on standard error, in both formats: a clean scan that prints nothing

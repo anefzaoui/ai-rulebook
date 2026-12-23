@@ -21,6 +21,12 @@ class PrFiles(unittest.TestCase):
         self.assertEqual(records(out), [{"path": "src/new/x.py", "added": 5, "deleted": 0},
                                         {"path": "logo.png", "added": 0, "deleted": 0}])
 
+    def test_a_name_stays_on_its_own_line_in_text(self):
+        page = [{"filename": "a\n::error::b.py", "additions": 3, "deletions": 1}]
+        fake = FakeRun({gh_get("repos/owner/repo/pulls/7/files?per_page=100"): page})
+        _, out, _ = run_main(pr_files, ["7", "--repo", "owner/repo", "--format", "text"], fake)
+        self.assertEqual(out, "+3      -1      a\\n::error::b.py\n")
+
     def test_number_and_range_together_is_a_usage_error(self):
         self.assertEqual(run_main(pr_files, ["7", "--git", "a..b"])[0], 2)
 

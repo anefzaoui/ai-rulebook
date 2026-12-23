@@ -77,6 +77,10 @@ class ReviewChecks(unittest.TestCase):
         self.assertIn("## Translations\nTriggered by: locales/de.json\n\n- [ ] Every new text is in the source catalog.", out)
         self.assertNotIn("CI workflows", out)
 
+    def test_a_name_stays_on_its_own_line_in_text(self):
+        _, out, _ = self.run_checks(files("docs/a\n::error::b.md"), "--format", "text")
+        self.assertIn("Triggered by: docs/a\\n::error::b.md\n", out)
+
     def test_no_files_no_sections(self):
         code, out, _ = self.run_checks("", "--format", "text")
         self.assertEqual(code, 0)

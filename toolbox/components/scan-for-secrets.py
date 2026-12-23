@@ -112,7 +112,7 @@ def main():
             found += 1
             report = {"path": path.replace(os.sep, "/"), "line": number, "kind": kind}
             if args.format == "text":
-                print(f"{report['path']}:{number}: {kind}")
+                print(f"{common.shown(report['path'])}:{number}: {kind}")
             else:
                 common.write_record(report)
     # Always one summary line on standard error, in both formats: a clean scan that prints nothing

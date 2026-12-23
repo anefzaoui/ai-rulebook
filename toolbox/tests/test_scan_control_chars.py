@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from helpers import GitRepos, load_piece, records, run_main
+from helpers import FakeRun, GitRepos, load_piece, records, run_main
 
 piece = load_piece("scan-control-chars")
 
@@ -68,6 +68,12 @@ class CommandLine(unittest.TestCase):
         finally:
             os.chdir(here)
             repos.cleanup()
+
+    def test_a_name_stays_on_its_own_line_in_text(self):
+        diff = ('diff --git a/x b/x\n--- /dev/null\n+++ "b/a\\n::error::b.txt"\n@@ -0,0 +1 @@\n+x'
+                + chr(0x202E) + "\n")
+        _, out, _ = run_main(piece, ["--diff", "main...HEAD", "--format", "text"], FakeRun({("git", "diff"): diff}))
+        self.assertEqual(out, "a\\n::error::b.txt:1:2: bidirectional control U+202E\n")
 
 
 if __name__ == "__main__":

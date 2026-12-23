@@ -168,6 +168,16 @@ def write_record(record):
     print(json.dumps(record, sort_keys=False))
 
 
+def shown(name):
+    """A file's name for text output, on one line: a line feed in it would start a line of its own (in
+    a CI log, one the runner may read as a command), and an escape character would reach the terminal.
+    Characters that can't be printed become escapes. For the same reason a name that begins with "::"
+    gets "./" in front, and "##[" is broken up: GitHub's runner reads that older form anywhere in a
+    line. The JSON output keeps the exact name."""
+    line = "".join(char if char.isprintable() else ascii(char)[1:-1] for char in name).replace("##[", "##\\[")
+    return "./" + line if line.lstrip().startswith("::") else line
+
+
 def add_repo_option(parser):
     parser.add_argument("--repo", default=CURRENT_REPO, metavar="OWNER/NAME",
                         help="the GitHub repository (default: the one of the current folder's git remote)")

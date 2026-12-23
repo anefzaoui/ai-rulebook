@@ -48,6 +48,11 @@ class FilesByKind(unittest.TestCase):
             os.remove(config)
             os.rmdir(folder)
 
+    def test_a_name_stays_on_its_own_line_in_text(self):
+        line = json.dumps({"path": "a\n::error::b.py", "added": 3, "deleted": 1}) + "\n"
+        _, out, _ = run_main(files_by_kind, ["--format", "text"], stdin_text=line)
+        self.assertIn("code: a\\n::error::b.py (+3/-1)", out)
+
     def test_gitattributes_generated(self):
         folder = tempfile.mkdtemp()
         attributes = os.path.join(folder, ".gitattributes")
