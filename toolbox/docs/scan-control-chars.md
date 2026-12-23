@@ -31,6 +31,9 @@ python toolbox/components/scan-control-chars.py PATH [PATH ...] [--format jsonl|
 | `PATH ...` | These files, and every file inside these folders (`.git` skipped). |
 | `--format` | `jsonl` (default): `{"path", "line", "column", "kind", "code"}`. `text`: `path:line:column: kind U+XXXX`. |
 
+Lines are read as [scan-for-secrets](scan-for-secrets.md) reads them: a line ends only at a line feed,
+so a form feed or another separator inside a line is reported where it is.
+
 ## What it reports
 
 | Kind | Characters |

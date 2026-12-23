@@ -35,17 +35,25 @@ class ToolError(Exception):
     """A failure we can explain in one line (a command failed, input was not JSON, ...)."""
 
 
-def run(argv, stdin_text=None, allowed_codes=(0,), cwd=None):
+def run(argv, stdin_text=None, allowed_codes=(0,), cwd=None, exact=False):
     """Run a command given as a list (no shell), return its standard output as text.
 
     Raises ToolError with the command's own error message when its exit code is not one of
     `allowed_codes` (some git commands answer "no" with exit code 1, which is not a failure).
     `cwd` is the folder the command runs in (default: the current one).
+    With `exact`, carriage returns stay in the output: by default Python turns "\\r\\n" and a lone
+    "\\r" into "\\n", which makes two lines of what git counts as one.
     Tests replace this function with a fake, so no piece ever needs the network in a test.
     """
     try:
-        done = subprocess.run(argv, input=stdin_text, capture_output=True, text=True, cwd=cwd,
-                              encoding="utf-8", errors="replace", check=False)
+        if exact:
+            done = subprocess.run(argv, input=None if stdin_text is None else stdin_text.encode("utf-8"),
+                                  capture_output=True, cwd=cwd, check=False)
+            done.stdout = done.stdout.decode("utf-8", errors="replace")
+            done.stderr = done.stderr.decode("utf-8", errors="replace")
+        else:
+            done = subprocess.run(argv, input=stdin_text, capture_output=True, text=True, cwd=cwd,
+                                  encoding="utf-8", errors="replace", check=False)
     except FileNotFoundError:
         raise ToolError(f"'{argv[0]}' was not found: is it installed and on PATH?")
     if done.returncode not in allowed_codes:

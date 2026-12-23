@@ -114,5 +114,111 @@ class CommandLine(unittest.TestCase):
         self.assertIn("exactly one input", err)
 
 
+class EveryAddedLineIsRead(unittest.TestCase):
+    """--diff, --history and --git-files against real repositories: no added line is passed over,
+    whatever its file is called, whatever characters it holds and however it begins."""
+
+    def setUp(self):
+        self.repos, self.here = GitRepos(), os.getcwd()
+        self.repos.commit({"start.txt": "start\n"}, "start")
+        os.chdir(self.repos.checkout)
+
+    def tearDown(self):
+        os.chdir(self.here)
+        self.repos.cleanup()
+
+    def assert_found(self, argv, path, lines):
+        code, out, err = run_main(piece, argv)
+        self.assertEqual(records(out), [{"path": path, "line": line, "kind": "GitHub token"} for line in lines])
+        self.assertEqual(code, 1)
+        self.assertNotIn(FAKE_GITHUB_TOKEN, out + err)
+
+    def assert_found_in_a_commit(self, path, text, lines):
+        """Commit one file, then look for the token on these lines through each git input."""
+        sha = self.repos.commit({path: text}, "a change")
+        with self.subTest(input="--diff"):
+            self.assert_found(["--diff", "HEAD~1...HEAD"], path, lines)
+        with self.subTest(input="--history"):
+            self.assert_found(["--history"], f"{sha[:12]}:{path}", lines)
+        with self.subTest(input="--git-files"):
+            self.assert_found(["--git-files"], path, lines)
+
+    def test_a_file_name_outside_ascii(self):
+        name = chr(0x65E5) + chr(0x672C) + ".txt"
+        self.assert_found_in_a_commit(name, "fine\n" + FAKE_GITHUB_TOKEN + "\n", [2])
+
+    def test_a_file_name_with_a_space(self):
+        self.assert_found_in_a_commit("my notes.txt", "fine\n" + FAKE_GITHUB_TOKEN + "\n", [2])
+
+    def test_only_a_line_feed_ends_a_line(self):
+        # Python also splits at these; git, editors and GitHub's line numbers do not.
+        # The parent is an empty file each time, so every line of the text counts as added.
+        for code in (0x0B, 0x0C, 0x0D, 0x1C, 0x1D, 0x1E, 0x85, 0x2028, 0x2029):
+            with self.subTest(character=f"U+{code:04X}"):
+                text = "first\nbefore" + chr(code) + FAKE_GITHUB_TOKEN + "\nfine\n" + FAKE_GITHUB_TOKEN + "\n"
+                self.repos.commit({"start.txt": ""}, "emptied")
+                sha = self.repos.commit({"start.txt": text}, "a change")
+                self.assert_found(["--diff", "HEAD~1...HEAD"], "start.txt", [2, 4])
+                self.assert_found(["--history", f"{sha}~1..{sha}"], f"{sha[:12]}:start.txt", [2, 4])
+                self.assert_found(["--git-files"], "start.txt", [2, 4])
+
+    def test_windows_line_endings(self):
+        self.repos.git(self.repos.checkout, "config", "core.autocrlf", "false")
+        self.assert_found_in_a_commit("a.txt", "fine\r\n" + FAKE_GITHUB_TOKEN + "\r\n", [2])
+
+    def test_an_added_line_that_looks_like_a_file_header(self):
+        text = "++ counter\n" + FAKE_GITHUB_TOKEN + "\n++ b/other.txt\n" + FAKE_GITHUB_TOKEN + "\n"
+        self.assert_found_in_a_commit("a.txt", text, [2, 4])
+
+    def test_a_removed_line_that_looks_like_a_file_header(self):
+        self.repos.commit({"a.txt": "-- a/note\nkept\n"}, "a comment")
+        self.repos.commit({"a.txt": FAKE_GITHUB_TOKEN + "\nkept\n" + FAKE_GITHUB_TOKEN + "\n"}, "a change")
+        self.assert_found(["--diff", "HEAD~1...HEAD"], "a.txt", [1, 3])
+
+    def test_diff_settings_of_the_person_do_not_change_what_is_read(self):
+        # Each of these changes how `git diff` writes its headers or how much it shows.
+        text = "".join(f"line {number}\n" for number in range(1, 7))
+        self.repos.commit({"a.txt": text}, "six lines")
+        changed = text.replace("line 2\n", "changed\n").replace("line 5\n", FAKE_GITHUB_TOKEN + "\n")
+        sha = self.repos.commit({"a.txt": changed}, "a change")
+        for setting, value in (("diff.noprefix", "true"), ("diff.interHunkContext", "9")):
+            with self.subTest(setting=setting):
+                self.repos.git(self.repos.checkout, "config", setting, value)
+                try:
+                    self.assert_found(["--diff", "HEAD~1...HEAD"], "a.txt", [5])
+                    self.assert_found(["--history"], f"{sha[:12]}:a.txt", [5])
+                finally:
+                    self.repos.git(self.repos.checkout, "config", "--unset", setting)
+        with self.subTest(setting="diff.mnemonicPrefix"):   # "w/" instead of "b/", for uncommitted changes
+            self.repos.git(self.repos.checkout, "config", "diff.mnemonicPrefix", "true")
+            self.repos.git(self.repos.checkout, "reset", "--quiet", "--soft", "HEAD~1")
+            self.assert_found(["--diff", "HEAD"], "a.txt", [5])
+
+    def test_a_merge_against_all_its_parents(self):
+        # `<merge>^!` makes git write a combined diff: one sign column per parent, "@@@" headers.
+        base = self.repos.git(self.repos.checkout, "rev-parse", "HEAD")
+        self.repos.commit({"a.txt": "one\nours\nend\n"}, "ours", branch="ours", start=base)
+        self.repos.commit({"a.txt": "one\ntheirs\nend\n"}, "theirs", branch="theirs", start=base)
+        self.repos.git(self.repos.checkout, "merge", "--quiet", "--strategy=ours", "--no-commit", "ours")
+        self.repos.commit({"a.txt": "one\n" + FAKE_GITHUB_TOKEN + "\nend\n"}, "resolved", branch="theirs")
+        self.assert_found(["--diff", "HEAD^!"], "a.txt", [2])
+
+
+class FileNamesInADiff(unittest.TestCase):
+    def test_names_git_quotes_come_back_as_they_are(self):
+        # Quotes, tabs and line breaks can't be in a Windows file name, so this diff is written out.
+        names = {'"b/say \\"hi\\".txt"': 'say "hi".txt',
+                 '"b/tab\\there.txt"': "tab\there.txt",
+                 '"b/back\\\\slash.txt"': "back\\slash.txt",
+                 '"b/\\346\\227\\245 \\001.txt"\t': chr(0x65E5) + " \x01.txt",
+                 "b/two words.txt\t": "two words.txt"}
+        for written, name in names.items():
+            with self.subTest(name=ascii(name)):
+                diff = ("diff --git a/x b/x\n--- /dev/null\n+++ " + written + "\n@@ -0,0 +1 @@\n+"
+                        + FAKE_AWS_KEY + "\n\\ No newline at end of file\n")
+                _, out, _ = run_main(piece, ["--diff", "main...HEAD"], FakeRun({("git", "diff"): diff}))
+                self.assertEqual([record["path"] for record in records(out)], [name.replace(os.sep, "/")])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -34,6 +34,10 @@ python toolbox/components/scan-for-secrets.py PATH [PATH ...]   [--words FILE] [
 
 Give exactly one of `--diff`, `--git-files`, `--history` or paths.
 
+Every added line is read, whatever its file is called (letters outside ASCII, spaces, quotes),
+whatever it begins with, and whatever your own git settings do to a diff's headers. A line ends only
+at a line feed, as for git, so the line numbers are the ones git and your editor show.
+
 ## What it looks for
 
 | Kind | Shape |

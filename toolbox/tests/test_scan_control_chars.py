@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from helpers import load_piece, records, run_main
+from helpers import GitRepos, load_piece, records, run_main
 
 piece = load_piece("scan-control-chars")
 
@@ -54,6 +54,20 @@ class CommandLine(unittest.TestCase):
         finally:
             os.remove(path)
             os.rmdir(folder)
+
+    def test_a_form_feed_in_a_diff_is_reported_where_it_is(self):
+        # The form feed used to end the line it is on, so it was never seen and the next numbers were off.
+        repos, here = GitRepos(), os.getcwd()
+        try:
+            repos.commit({"brief.md": "one\n"}, "start")
+            repos.commit({"brief.md": "one\nC:" + chr(0x0C) + "iles\nsay " + chr(0x202E) + "hello\n"}, "a change")
+            os.chdir(repos.checkout)
+            _, out, _ = run_main(piece, ["--diff", "HEAD~1...HEAD"])
+            self.assertEqual([(found["line"], found["column"], found["code"]) for found in records(out)],
+                             [(2, 3, "U+000C"), (3, 5, "U+202E")])
+        finally:
+            os.chdir(here)
+            repos.cleanup()
 
 
 if __name__ == "__main__":
