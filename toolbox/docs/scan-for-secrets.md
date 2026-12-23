@@ -39,8 +39,9 @@ whatever it begins with, and whatever your own git settings do to a diff's heade
 at a line feed, as for git, so the line numbers are the ones git and your editor show.
 
 In `text`, a character of a file's name that can't be printed (a line feed, an escape) is written as an
-escape (`\n`, `\x1b`), and a name that begins with `::` gets `./` in front, so a name can't give a CI
-runner a `::error::` line to obey. `jsonl` keeps the exact name.
+escape (`\n`, `\x1b`; also a no-break space, `\xa0`), a name that begins with `::` gets `./` in front, and
+`##[` is written `##\[`. So a name can't give a CI runner a `::error::` or `##[error]` line to obey.
+`jsonl` keeps the exact name.
 
 ## What it looks for
 

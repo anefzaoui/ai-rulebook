@@ -236,6 +236,15 @@ class FileNamesInADiff(unittest.TestCase):
             _, out, _ = run_main(piece, ["--diff", "main...HEAD", "--format", "text"], FakeRun({("git", "diff"): diff}))
             self.assertEqual(out, f"./{name}:1: AWS access key id\n")
 
+    def test_a_name_that_holds_the_runners_older_command_is_broken_up_in_text(self):
+        # GitHub's runner looks for this form anywhere in a line, not only where it begins.
+        diff = f"diff --git a/x b/x\n--- /dev/null\n+++ b/e##[error]f.txt\n@@ -0,0 +1 @@\n+{FAKE_AWS_KEY}\n"
+        fake = FakeRun({("git", "diff"): diff})
+        _, out, _ = run_main(piece, ["--diff", "main...HEAD", "--format", "text"], fake)
+        self.assertEqual(out, "e##\\[error]f.txt:1: AWS access key id\n")
+        _, out, _ = run_main(piece, ["--diff", "main...HEAD"], fake)   # JSON keeps the exact name
+        self.assertEqual(records(out)[0]["path"], "e##[error]f.txt")
+
     def test_a_name_outside_ascii_is_shown_as_it_is(self):
         name = chr(0xE9) + "t" + chr(0xE9) + " " + chr(0x65E5) + ".txt"
         diff = f"diff --git a/x b/x\n--- /dev/null\n+++ b/{name}\t\n@@ -0,0 +1 @@\n+{FAKE_AWS_KEY}\n"
