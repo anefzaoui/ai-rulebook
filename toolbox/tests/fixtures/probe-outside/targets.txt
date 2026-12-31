@@ -1,0 +1,7 @@
+# Sites and mail after a cutover: one target a line, "#" after a space starts a comment.
+https://example.org/
+https://www.example.org/         # the www name is its own target: redirects to it are not followed otherwise
+smtp://mail.example.org:25       # STARTTLS on the MX port
+smtp://mail.example.org:587      # and on submission
+mail.example.org:993             # IMAPS: TLS straight away
+https://example.org/             # a duplicate is probed once
