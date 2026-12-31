@@ -1,0 +1,14 @@
+Id=backup.timer
+Triggers=nightly-backup.service
+
+Id=certbot.timer
+Triggers=certbot.service
+
+Id=old-sync.timer
+Triggers=old-sync.service
+
+Id=ssh.socket
+Triggers=ssh.service
+
+Id=systemd-journald.socket
+Triggers=systemd-journald.service

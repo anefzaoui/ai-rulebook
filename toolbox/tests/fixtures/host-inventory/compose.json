@@ -1,0 +1,4 @@
+{"name": "shop", "services": {
+  "web": {"image": "example/shop:3", "environment": {"APP_MODE": "fixture-env-value"},
+          "ports": [{"mode": "ingress", "host_ip": "127.0.0.1", "target": 80, "published": "8090", "protocol": "tcp"}]},
+  "worker": {"image": "example/shop:3", "environment": {}}}}

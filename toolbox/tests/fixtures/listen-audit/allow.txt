@@ -1,0 +1,8 @@
+# What this host may expose. PORT/PROTO SCOPE PURPOSE
+22/tcp     public    ssh
+80/tcp     public    web
+443/tcp    public    web over TLS
+25/tcp     public    mail from other servers
+3306/tcp   loopback  database, local apps only
+8080/tcp   public    the app behind the proxy
+51820/udp  private   VPN between our servers

@@ -1,0 +1,13 @@
+[
+  {"Id": "1111", "Name": "/app-web", "State": {"Status": "running"},
+   "Config": {"Env": ["APP_MODE=fixture-env-value"], "Cmd": ["node", "server.js"], "Image": "example/app:2"},
+   "HostConfig": {"RestartPolicy": {"Name": "unless-stopped", "MaximumRetryCount": 0},
+                  "PortBindings": {"80/tcp": [{"HostIp": "127.0.0.1", "HostPort": "8080"}]}}},
+  {"Id": "2222", "Name": "/app-web-old", "State": {"Status": "exited"},
+   "Config": {"Env": [], "Image": "example/app:1"},
+   "HostConfig": {"RestartPolicy": {"Name": "always", "MaximumRetryCount": 0},
+                  "PortBindings": {"80/tcp": [{"HostIp": "", "HostPort": "8081"}]}}},
+  {"Id": "3333", "Name": "/one-off", "State": {"Status": "running"},
+   "Config": {"Env": []},
+   "HostConfig": {"RestartPolicy": {"Name": "no", "MaximumRetryCount": 0}, "PortBindings": {}}}
+]

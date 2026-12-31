@@ -1,0 +1,8 @@
+{
+  "name": "app",
+  "services": {
+    "db": {"image": "postgres", "ports": [{"mode": "ingress", "target": 5432, "published": "5432", "protocol": "tcp"}]},
+    "web": {"image": "example/app", "ports": [{"mode": "ingress", "host_ip": "127.0.0.1", "target": 80, "published": "8080", "protocol": "tcp"}]},
+    "cache": {"image": "redis", "ports": [{"mode": "ingress", "host_ip": "127.0.0.1", "target": 6379, "published": "6379", "protocol": "tcp"}]}
+  }
+}

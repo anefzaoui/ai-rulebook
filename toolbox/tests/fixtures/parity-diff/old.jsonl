@@ -1,0 +1,23 @@
+{"label": "host-a", "kind": "maildir", "key": "/var/vmail/example.org/user-1", "value": 4, "unit": "messages"}
+{"label": "host-a", "kind": "maildir", "key": "/var/vmail/example.org/user-1/.Sent", "value": 2, "unit": "messages"}
+{"label": "host-a", "kind": "maildir", "key": "/var/vmail/example.org/user-1/.Archive.2024", "value": 4, "unit": "messages"}
+{"label": "host-a", "kind": "maildir", "key": "/var/vmail", "value": 10, "unit": "messages"}
+{"label": "host-a", "kind": "files", "key": "/var/www/site-a", "value": 120, "unit": "files"}
+{"label": "host-a", "kind": "bytes", "key": "/var/www/site-a", "value": 5242880, "unit": "bytes"}
+{"label": "host-a", "kind": "files", "key": "/var/www", "value": 120, "unit": "files"}
+{"label": "host-a", "kind": "bytes", "key": "/var/www", "value": 5242880, "unit": "bytes"}
+{"label": "host-a", "kind": "tables", "key": "mysql:shop", "value": 2, "unit": "tables"}
+{"label": "host-a", "kind": "rows", "key": "mysql:shop.orders", "value": 1520, "unit": "rows"}
+{"label": "host-a", "kind": "rows", "key": "mysql:shop.users", "value": 37, "unit": "rows"}
+{"label": "host-a", "kind": "sockets", "key": "tcp 0.0.0.0:443", "value": "nginx", "unit": null}
+{"label": "host-a", "kind": "sockets", "key": "tcp 127.0.0.1:3000", "value": "node", "unit": null}
+{"label": "host-a", "kind": "units", "key": "nginx.service", "value": "active enabled", "unit": null}
+{"label": "host-a", "kind": "units", "key": "app-worker.service", "value": "inactive enabled", "unit": null}
+{"label": "host-a", "kind": "units", "key": "docker.service", "value": "active enabled", "unit": null}
+{"label": "host-a", "kind": "units", "key": "pm2-app-user.service", "value": "active enabled", "unit": null}
+{"label": "host-a", "kind": "pm2", "key": "daemon:app-user", "value": "running", "unit": null}
+{"label": "host-a", "kind": "pm2", "key": "app-user/app-1", "value": "stopped saved", "unit": null}
+{"label": "host-a", "kind": "pm2", "key": "boot:pm2-app-user.service", "value": "active enabled", "unit": null}
+{"label": "host-a", "kind": "containers", "key": "app-web", "value": "exited always", "unit": null}
+{"label": "host-a", "kind": "container-ports", "key": "app-web", "value": "127.0.0.1:8080->80/tcp", "unit": null}
+{"label": "host-a", "kind": "containers", "key": "boot:docker.service", "value": "active enabled", "unit": null}

@@ -1,0 +1,1 @@
+[{"name":"app-1","pm_exec_path":"/srv/app-1/server.js","env":{"APP_MODE":"fixture-env-value"}},{"name":"app-3","env":{}},{"name":"app-4","env":{}}]
