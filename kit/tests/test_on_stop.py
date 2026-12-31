@@ -2,11 +2,14 @@
 it stop with a message; a passing check lets it stop at once; outside a safe session it does nothing.
 Run: python3 kit/tests/test_on_stop.py
 """
+import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import uuid
 
@@ -180,6 +183,42 @@ class SecretInReply(unittest.TestCase):
         code, _, _ = stop(PASS, session=session(), message="key " + FAKE_AWS_ID,
                           config={"allow": ["secret-in-reply"]})
         self.assertEqual(code, 0)
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+SCANNER = os.path.join(os.path.dirname(HOOK), "..", "..", "toolbox", "components", "scan-for-secrets.py")
+
+
+class SecretShapes(unittest.TestCase):
+    """The hook's copy of the scanner's shapes, read in this process (no hook run)."""
+
+    def setUp(self):
+        self.hook = load(HOOK, "on_stop_under_test")
+
+    @unittest.skipUnless(os.path.isfile(SCANNER), "the toolbox is not next to the kit")
+    def test_the_copy_equals_the_scanners_shapes(self):
+        scanner = load(SCANNER, "scan_for_secrets_under_test")
+        ours = [(kind, shape.pattern, shape.flags) for kind, shape in self.hook.SECRET_SHAPES
+                if isinstance(shape, re.Pattern)]
+        theirs = [(kind, shape.pattern, shape.flags) for kind, shape in scanner.SECRET_SHAPES]
+        self.assertEqual(ours, theirs, "copy scan-for-secrets' SECRET_SHAPES into on_stop.py again")
+
+    def test_a_long_run_of_scheme_characters_is_checked_fast(self):
+        # The URL shape once read every start in "a.a.a..." to the end: 200,000 characters took 15 s.
+        for text in ("a." * 100000, "a-" * 100000, "a" * 200000):
+            started = time.monotonic()
+            self.assertEqual(self.hook.secrets_in(text), [])
+            self.assertLess(time.monotonic() - started, 2.0, text[:6])
+
+    def test_a_password_in_a_url_is_found(self):
+        url = "postgresql://deploy:" + "hunter22" + "@db.example.org/app"
+        self.assertEqual(self.hook.secrets_in("Connect with " + url), [("password in a URL", 1)])
 
 
 if __name__ == "__main__":

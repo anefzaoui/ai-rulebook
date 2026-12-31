@@ -242,7 +242,8 @@ what looks like a secret before anything is sent ([redact.py](redact.py)). It is
 
 - **What goes through it:** every tool result and every tool error (an `edit_file` refusal quotes
   the file), the task, the role's brief with its slots, the `--system-file`, the reduce task and
-  every map chunk.
+  every map chunk; in swarm mode also the swarm's task, roles, briefs, lenses, review items and
+  coordinator messages (see [The safety model](#the-safety-model)).
 - **What it hides:** the secret scanner's shapes (tokens of known providers, JSON web tokens, a
   password in a URL, a quoted secret assigned in code; a copy of
   [scan-for-secrets](../docs/scan-for-secrets.md)'s list, kept equal by a test, so this folder stays
@@ -777,6 +778,14 @@ with almost no monitoring. So:
 - **A line to the person.** The coordinator can write at any time (append a line, `{"body": "..."}`,
   to the inject file); members can raise an `alert`, which also goes to `alerts.jsonl` and standard
   error.
+- **Redacted, as for one mini-agent.** Every member's tool results and errors pass through
+  [Redaction](#redaction), and so does the swarm's own text before a model sees it: the task, each
+  member's role, brief and lens (also when read from `task_file` or `brief_file`), the review items
+  of `coverage`, and each coordinator message (redacted before it is cut to the body limit, so a cut
+  can't leave half a secret). The board keeps the redacted text. The summary on standard error ends
+  each member's line with what its tools hid (`swarm: a: ..., redacted 1 (1 URL credentials)`) and
+  adds `swarm: task, briefs and coordinator: redacted N (...)` for the rest; the decision says
+  `Redacted before any model saw it: N (...)`. Counts by kind only, never a value.
 - **Not a sandbox**, as for one mini-agent. Every member runs with the same path checks; against a
   hostile model or input, use a container or a VM.
 
@@ -789,7 +798,8 @@ All beside the board, inside the workspace, hidden from the members:
   when there was nothing to check), `usage` (the turn's tokens and cost), `reasoning` (with
   `--reasoning`, when the model sends it); `run_checks` only on a post that lists some (older
   boards read as before); `diff` on a patch post; `patch` and `refused_posts` (each reason with its
-  count, `{"body over limit": 2}`) on the decision; with `coverage` in the config, also `coverage`
+  count, `{"body over limit": 2}`) on the decision, and `redacted` (the run's redaction counts by
+  kind) there when anything was redacted; with `coverage` in the config, also `coverage`
   there: the covered items (each with the post that covered it), the uncovered ones and the notes.
 - `members/NAME.jsonl`: each member's whole transcript, in the `--transcript` format, with the
   round on every line.
@@ -830,7 +840,7 @@ Tests: `toolbox/tests/test_agent_*.py`, one file per part, against a fake API on
   `write_file` over a file whose secrets the model never saw can still drop those lines, if the new
   content leaves them out instead of copying the mark.
 - In swarm mode, members see redacted files too, so a quote of a redacted line fails the evidence
-  gate. The swarm's own task and briefs are not redacted.
+  gate.
 - It is as careful as the model, and it is not a sandbox. The built-in rules ask the model to treat
   what it reads as data, but a weak model can still be steered by a file or page. Keep the tools it
   does not need off, and keep secrets out of the workspace.

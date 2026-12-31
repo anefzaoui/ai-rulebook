@@ -20,7 +20,9 @@ import urllib.request
 from safety import OPENER, Usage
 
 REQUEST_SECONDS, RETRIES, RETRY_WAIT_CAP = 300, 5, 120
-LINK = re.compile(r"(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.)\S+")
+# The scheme is capped at 32 characters, as in the secret scanner: uncapped, a long run like
+# "a.a.a..." in an error body made this search take close to a minute.
+LINK = re.compile(r"(?i)\b(?:[a-z][a-z0-9+.-]{0,31}://|www\.)\S+")
 TOKEN = re.compile(r"[A-Za-z0-9_\-]{16,}")  # removed when it holds a digit: an id, not a word
 CONTEXT_FULL = re.compile(r"(?i)context.{0,30}(length|window|limit|too long|exceed)|too many tokens|maximum.{0,20}tokens")
 

@@ -15,6 +15,10 @@ votes done in the same round, or at a cap. Then it posts a decision: what was ag
 patch, the checks to make by running the program, the open items. The rules the members get:
 toolbox/agent/swarm-rules.md. The whole story: toolbox/agent/README.md, "Swarm mode".
 
+Redaction (redact.py), as for one mini-agent: each member's tool results, and the swarm's own text
+before a model sees it (the task, each member's role, brief and lens, the review items, each
+coordinator message). The summary and the decision count what was hidden, by kind, never a value.
+
 Before the first turn, a preflight sends one small request to each distinct model: a model that is
 down, rate-limited or refused stops the run at once, with its name and the reason.
 
@@ -51,6 +55,7 @@ import coverage_list  # noqa: E402
 import loop  # noqa: E402
 import prompt  # noqa: E402
 import provider  # noqa: E402
+import redact  # noqa: E402
 import roles  # noqa: E402
 from provider import ApiFailed  # noqa: E402
 from safety import SPECIAL, Folder, Refused, Usage, error_text, hidden_character  # noqa: E402
@@ -293,10 +298,12 @@ class Board:
 
 
 class Inbox:
-    """The coordinator's inbox: lines added to the --inject file after the run started."""
+    """The coordinator's inbox: lines added to the --inject file after the run started. Each message
+    is redacted (and counted by `redactor`) before it is cut to size, so a cut can't halve a secret
+    out of its shape."""
 
-    def __init__(self, path):
-        self.path = path
+    def __init__(self, path, redactor=None):
+        self.path, self.redactor = path, redactor or redact.Redactor()
         if not os.path.exists(path):
             open(path, "a", encoding="utf-8").close()
         self.offset = os.path.getsize(path)  # older lines belong to an earlier run
@@ -320,7 +327,7 @@ class Inbox:
                 item = line
             text = item.get("body") if isinstance(item, dict) else item if isinstance(item, str) else None
             if isinstance(text, str) and text.strip():
-                found.append(clean(text.strip())[:BODY_CHARS])
+                found.append(clean(self.redactor.clean(text.strip()))[:BODY_CHARS])
         return found
 
 
@@ -448,18 +455,31 @@ class Swarm:
             return  # everything is checked; the records of an earlier run stay as they are
         self.start = self.snapshot()
         self.round, self.coverage = 1, None
+        # The runner's own text for the models, redacted once here (and each coordinator message as it
+        # comes): the task, each member's role, brief and lens, the review items. Counted apart from
+        # what each member's tools hid.
+        self.redactor = redact.Redactor()
+        config["task"] = self.redactor.clean(config["task"])
+        for member in self.members.values():
+            for field in ("role", "brief", "lens"):
+                member[field] = self.redactor.clean(member[field])
         if config["coverage"]:
             own = {self.folder.show(path) for path in config["coverage"]["files"] if self.folder.inside(path)}
             texts = {path: text for path, text in self.start.items() if path not in own}  # they'd match every name
-            self.coverage = coverage_list.CoverageList(self.folder, texts, config["coverage"]["changes"],
-                                                       config["coverage"]["records"])
+            records = [dict(record, section=self.redactor.clean(str(record.get("section") or "")),
+                            items=[self.redactor.clean(item) for item in record["items"]])
+                       for record in config["coverage"]["records"]]  # before the list cuts an item short
+            self.coverage = coverage_list.CoverageList(self.folder, texts, config["coverage"]["changes"], records)
+            for item in self.coverage.items:  # a changed file's or a caller's path and name
+                item["what"] = self.redactor.clean(item["what"])
         os.makedirs(self.members_dir, exist_ok=True)
         open(self.alerts_path, "w", encoding="utf-8").close()
-        self.board, self.inbox = Board(self.board_path), Inbox(self.inject_path)
+        self.board, self.inbox = Board(self.board_path), Inbox(self.inject_path, self.redactor)
         self.rules = roles.first_text_block(RULES)
         self.pending, self.skipped, self.last_body, self.totals = [], {}, {}, {}
         for name, member in self.members.items():
-            toolset = Toolset(args.workspace, allow_write=member["write"], hidden_env=args.key_env)
+            toolset = Toolset(args.workspace, allow_write=member["write"], hidden_env=args.key_env,
+                              redactor=self.redactor.fresh())  # its own counts, for its summary line
             for path in self.hidden:
                 toolset.folder.hide(path)
             member["toolset"] = toolset
@@ -911,6 +931,10 @@ class Swarm:
         refused = dict(sorted(self.refused.items(), key=lambda item: (-item[1], item[0])))
         lines.append("Refused posts by reason: " + ", ".join(f"{why}: {count}" for why, count in refused.items()) + "."
                      if refused else "Refused posts: none.")
+        redacted = self.redactions()
+        if redacted:  # only when something was hidden: other boards read as before
+            lines.append(f"Redacted before any model saw it: {redact.summary(redacted)}.")
+            extra["redacted"] = redacted
         message = self.board.add(round_number, "runner", "runner", "decision", "\n".join(lines),
                                  patch=patch[:DIFF_KEEP], refused_posts=refused, **extra)
         self.say(message)
@@ -923,8 +947,21 @@ class Swarm:
             tokens = (f", {usage.get('tokens_in', 0)} tokens in, {usage.get('tokens_out', 0)} out"
                       if "tokens_in" in usage or "tokens_out" in usage else "")
             cost = f", cost {usage['cost']:g}" if "cost" in usage else ""
-            lines.append(f"swarm: {name}: {totals.steps} step(s), {totals.tool_calls} tool call(s){tokens}{cost}")
+            hidden = self.members[name]["toolset"].redactor.counts if name in self.members else {}
+            redacted = f", redacted {redact.summary(hidden)}" if hidden else ""  # counts by kind, never a value
+            lines.append(f"swarm: {name}: {totals.steps} step(s), {totals.tool_calls} tool call(s){tokens}{cost}"
+                         f"{redacted}")
+        if self.redactor.counts:
+            lines.append(f"swarm: task, briefs and coordinator: redacted {redact.summary(self.redactor.counts)}")
         return "\n".join(lines)
+
+    def redactions(self):
+        """What was redacted in the whole run, by kind: the runner's text and every member's tools."""
+        counts = {}
+        for counter in [self.redactor, *(member["toolset"].redactor for member in self.members.values())]:
+            for kind, number in counter.counts.items():
+                counts[kind] = counts.get(kind, 0) + number
+        return dict(sorted(counts.items()))
 
 
 def main(argv=None):

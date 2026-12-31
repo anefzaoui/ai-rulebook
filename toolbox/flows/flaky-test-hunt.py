@@ -68,10 +68,11 @@ def run_once(argv, cwd, timeout):
                               timeout=timeout, check=False)
         return done.returncode, False, done.stdout + done.stderr
     except subprocess.TimeoutExpired as expired:
-        partial = (expired.stdout or "") + (expired.stderr or "")
-        if isinstance(partial, bytes):
-            partial = partial.decode("utf-8", errors="replace")
-        return None, True, partial
+        # On a time-out each stream may come back as bytes even with text=True (newer Pythons
+        # mix them: one bytes, one str), so each is decoded on its own before they are joined.
+        parts = [p.decode("utf-8", errors="replace") if isinstance(p, bytes) else (p or "")
+                 for p in (expired.stdout, expired.stderr)]
+        return None, True, "".join(parts)
     except FileNotFoundError:
         raise common.ToolError(f"'{argv[0]}' was not found")
 

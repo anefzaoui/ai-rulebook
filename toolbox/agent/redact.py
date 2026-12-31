@@ -3,7 +3,8 @@
 Everything the model reads goes to its provider, and a free model's provider may log it. So the
 runner, not the model, removes what looks like a secret first: every tool result and tool error
 (safety.fence, safety.error_text), the task, the role's brief with its slots, the --system-file,
-and every map chunk pass through Redactor.clean. Each match becomes "[redacted: KIND]". The run
+every map chunk, and a swarm's task, briefs, review items and coordinator messages pass through
+Redactor.clean. Each match becomes "[redacted: KIND]". The run
 counts the matches by kind and prints only the counts, never a value.
 
 What it looks for, in this order:
@@ -53,7 +54,7 @@ SECRET_SHAPES = [
     ("npm token", re.compile(r"\bnpm_[A-Za-z0-9]{36}\b")),
     ("JSON web token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
     # A scheme, "://", a user name, ":", a password, then "@" and the host. Neither part holds "/".
-    ("password in a URL", re.compile(r"\b[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]{3,}@")),
+    ("password in a URL", re.compile(r"\b[a-z][a-z0-9+.-]{0,31}://[^/\s:@]+:[^/\s@]{3,}@")),
     # password = "longer than eight characters", in most languages and config formats.
     ("secret assigned in code", re.compile(
         r"(?i)\b(password|passwd|secret|token|api[_-]?key)\b[\"']?\s*[:=]\s*[\"'][^\"'\s]{8,}[\"']")),

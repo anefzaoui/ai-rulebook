@@ -56,7 +56,8 @@ SECRET_SHAPES = [
     ("npm token", re.compile(r"\bnpm_[A-Za-z0-9]{36}\b")),
     ("JSON web token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
     # A scheme, "://", a user name, ":", a password, then "@" and the host. Neither part holds "/".
-    ("password in a URL", re.compile(r"\b[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]{3,}@")),
+    # The scheme is capped at 32 characters: uncapped, a run like "a.a.a..." took quadratic time.
+    ("password in a URL", re.compile(r"\b[a-z][a-z0-9+.-]{0,31}://[^/\s:@]+:[^/\s@]{3,}@")),
     # password = "longer than eight characters", in most languages and config formats.
     ("secret assigned in code", re.compile(
         r"(?i)\b(password|passwd|secret|token|api[_-]?key)\b[\"']?\s*[:=]\s*[\"'][^\"'\s]{8,}[\"']")),

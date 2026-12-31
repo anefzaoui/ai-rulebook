@@ -179,6 +179,41 @@ class RemoteCommand(unittest.TestCase):
         self.assertIsNone(rule("ssh host 'pkill -f app'", allow=["kill-by-name"]))
 
 
+class PgrepListing(unittest.TestCase):
+    """pgrep -a / --list-full, and -l with -f, print each match's command line; ids, names and counts do not."""
+    refused = [
+        "pgrep -a node", "pgrep -af server.py", "pgrep -fa server.py", "pgrep -fl worker", "pgrep -lf worker",
+        "pgrep -f -l worker", "pgrep -l -f worker", "pgrep --list-full node", "pgrep --list-f node",
+        "pgrep --full --list-name worker", "pgrep -fla app", "pgrep -u app -a node", "pgrep -uapp -af node",
+        "pgrep node -a",  # options may follow the pattern
+        "sudo pgrep -af gunicorn", "/usr/bin/pgrep -a node", "pgrep -af node | head -3",
+        "ssh host pgrep -af node", "ssh -p 2222 user@host 'pgrep --list-full python'",
+        "ssh host \"sudo bash -c 'pgrep -fl worker'\"", "ssh jump ssh inner 'pgrep -a nginx'",
+    ]
+    allowed = [
+        "pgrep -x nginx", "pgrep -c node", "pgrep -f server.py", "pgrep -l nginx", "pgrep -u app node",
+        "pgrep -d, node",  # -d takes a value: the "," is the delimiter
+        "pgrep -da node",  # "a" is the delimiter here, not --list-full
+        "pgrep -F /run/app.pid", "pgrep -- -a",  # after --, "-a" is the pattern
+        "ssh host pgrep -x nginx", "ssh host 'pgrep -c node'", "echo 'pgrep -af node'",
+    ]
+
+    def test_command_line_listings_are_refused(self):
+        for command in self.refused:
+            with self.subTest(command=command):
+                self.assertEqual(rule(command), "process-args")
+
+    def test_ids_names_and_counts_pass(self):
+        for command in self.allowed:
+            with self.subTest(command=command):
+                self.assertIsNone(rule(command))
+
+    def test_the_remote_refusal_says_so(self):
+        with self.assertRaises(guard.Refusal) as caught:
+            guard.check_command("ssh host 'pgrep -af node'", cfg(), WS)
+        self.assertIn("another machine", caught.exception.text())
+
+
 class RemoteReboot(unittest.TestCase):
     """A reboot was scheduled on a remote machine without the owner's approval."""
     refused = [

@@ -3,6 +3,7 @@ and the edit tools' refusal of a placeholder. The fake secrets are built at run 
 this file holds no string that the repository's own scanner would flag."""
 import json
 import os
+import time
 import unittest
 
 from agent_testkit import AgentCase, final, tool_calls
@@ -26,6 +27,13 @@ class CopyOfTheScanner(unittest.TestCase):
         scanner = load_piece("scan-for-secrets")
         self.assertEqual([(kind, shape.pattern, shape.flags) for kind, shape in redact.SECRET_SHAPES],
                          [(kind, shape.pattern, shape.flags) for kind, shape in scanner.SECRET_SHAPES])
+
+    def test_a_long_run_of_scheme_characters_is_cleaned_fast(self):
+        # The URL shape once read every start in "a.a.a..." to the end: 200,000 characters took 15 s.
+        for text in ("a." * 100000, "a-" * 100000, "a" * 200000):
+            started = time.monotonic()
+            self.assertEqual(redact.Redactor().clean(text), text)
+            self.assertLess(time.monotonic() - started, 2.0, text[:6])
 
 
 class Shapes(unittest.TestCase):

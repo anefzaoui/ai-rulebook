@@ -18,8 +18,9 @@ What it does
                     is the maintainer's act. Write "Refs #N".
   [env-dump]        env, printenv, set, export -p, declare -x/-p, Get-ChildItem env: and the like:
                     they print every secret in the environment.
-  [process-args]    process listings with command lines (ps aux, ps -ef, wmic ... commandline,
-                    Win32_Process ... CommandLine): a secret passed as an argument would be printed.
+  [process-args]    process listings with command lines (ps aux, ps -ef, pgrep -a, pgrep -fl,
+                    pgrep --list-full, wmic ... commandline, Win32_Process ... CommandLine): a secret
+                    passed as an argument would be printed.
   [secret-read]     reading a configured secret path (by the file tools or cat/type/Get-Content/...).
   [wildcard-delete] a delete with a wildcard, a delete through find -delete or xargs: it can hit
                     files the agent did not create.
@@ -136,6 +137,11 @@ SYSTEMD_RUN_LONG_VALUES = {"--unit", "--property", "--description", "--slice", "
                            "--on-startup", "--on-unit-active", "--on-unit-inactive", "--on-calendar",
                            "--timer-property", "--path-property", "--socket-property",
                            "--service-type", "--host", "--machine", "--capsule"}
+# pgrep's options with a value (procps and BSD), so a bundle like -d, or -u app is read right.
+PGREP_VALUES = set("dgGOPstuUFrQ")
+PGREP_LONG_VALUES = {"--delimiter", "--pgroup", "--group", "--older", "--parent", "--session",
+                     "--terminal", "--euid", "--uid", "--pidfile", "--runstates", "--ns", "--nslist",
+                     "--cgroup", "--env", "--signal", "--queue"}
 MAX_DEPTH = 8  # nested shells, ssh calls and $( ) followed; deeper ones are not judged
 
 # Commands that reboot or power off the machine, and the systemctl/loginctl verbs that do.
@@ -423,6 +429,39 @@ def operands(args, with_value, long_with_value=()):
             out.append(a)
         j += 1
     return out
+
+
+def pgrep_prints_command_lines(args):
+    """Does a pgrep call print each match's command line? -a / --list-full does, and -l / --list-name
+    with -f / --full does (procps and BSD alike), bundled too (-af, -lf). -l alone prints names, -c a
+    count. Options are case-sensitive (-F is a pid file) and may follow the pattern; a letter that takes
+    a value ends its bundle (-da: "a" is the delimiter)."""
+    shorts, longs, j = set(), set(), 0
+    while j < len(args):
+        a = args[j]
+        if a == "--":
+            break
+        if a.startswith("--"):
+            name = a.split("=", 1)[0]
+            longs.add(name)
+            if "=" not in a and name in PGREP_LONG_VALUES:
+                j += 1
+        elif a.startswith("-") and len(a) > 1:
+            for k, ch in enumerate(a[1:], 1):
+                if ch in PGREP_VALUES:
+                    if k == len(a) - 1:
+                        j += 1
+                    break
+                shorts.add(ch)
+        j += 1
+
+    def has_long(full, shortest):  # getopt takes any unambiguous start: --list-f, --fu
+        return any(len(o) >= len(shortest) and full.startswith(o) for o in longs)
+
+    full_list = "a" in shorts or has_long("--list-full", "--list-f")
+    names = "l" in shorts or has_long("--list-name", "--list-n")
+    full = "f" in shorts or has_long("--full", "--fu")
+    return full_list or (names and full)
 
 
 def unwrap(argv):
@@ -764,6 +803,10 @@ def check_command(text, cfg, cwd=None):
         if cmd == "ps" and re.search(r"(^| )(aux|-ef|-e -f|axu|-wwf|-?[a-z]*o\s*\S*(args|command|cmd))", joined):
             refuse("process-args", "process command lines can hold secrets passed as arguments.",
                    "list by id and name only (ps -eo pid,comm).")
+        if cmd == "pgrep" and pgrep_prints_command_lines(args):
+            refuse("process-args", "pgrep -a, or -l with -f, prints each match's command line, which "
+                   "can hold secrets passed as arguments.", "list ids (pgrep -f pattern), names (pgrep -l "
+                   "name) or a count (pgrep -c name).")
 
         if (cmd in ("pkill", "killall") and "-p" not in low) or (cmd == "taskkill" and "/im" in low) or \
                 (cmd == "stop-process" and "-name" in low):
