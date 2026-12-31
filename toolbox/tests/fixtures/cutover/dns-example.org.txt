@@ -1,0 +1,11 @@
+; Collected with: dig +noall +question +answer @ns1.example.net NAME TYPE, one query after the other.
+;example.org.                   IN      A
+example.org.            300     IN      A       192.0.2.10
+;www.example.org.               IN      CNAME
+www.example.org.        300     IN      CNAME   example.org.
+;mail.example.org.              IN      A
+mail.example.org.       300     IN      A       192.0.2.10
+;example.org.                   IN      MX
+example.org.            3600    IN      MX      10 mail.example.org.
+;example.org.                   IN      TXT
+example.org.            300     IN      TXT     "v=spf1 mx -all"

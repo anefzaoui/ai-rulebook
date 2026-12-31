@@ -1,0 +1,61 @@
+{
+  "dns_hosts": {
+    "registrar-a": "the registrar's DNS page",
+    "dns-provider-b": "the DNS provider's zone editor"
+  },
+  "defaults": {
+    "old": {"label": "host-a", "address": "198.51.100.7"},
+    "new": {"label": "host-b", "address": "192.0.2.10"}
+  },
+  "parity": {"rules": ["bytes=within:2%"]},
+  "domains": [
+    {
+      "domain": "example.org",
+      "dns_host": "registrar-a",
+      "services": {"pm2": ["app-user/shop"], "units": ["shop-worker.service"]},
+      "parity_keys": ["files:/var/www/example.org*", "bytes:/var/www/example.org*", "rows:mysql:shop.*",
+                      "maildir:/var/vmail/example.org*"],
+      "web": ["example.org", "www.example.org"],
+      "mail": true,
+      "mail_hosts": ["mail.example.org"],
+      "records": {
+        "set": [
+          {"name": "example.org", "type": "A", "value": "192.0.2.10", "ttl": 300},
+          {"name": "mail.example.org", "type": "A", "value": "192.0.2.10", "ttl": 300}
+        ],
+        "keep": [
+          {"name": "www.example.org", "type": "CNAME", "value": "example.org"},
+          {"name": "example.org", "type": "MX", "value": "10 mail.example.org"},
+          {"name": "example.org", "type": "TXT", "value": "\"v=spf1 mx -all\""}
+        ]
+      }
+    },
+    {
+      "domain": "example.com",
+      "dns_host": "dns-provider-b",
+      "services": {"containers": ["blog-web"]},
+      "parity_keys": ["files:/var/www/example.com*"],
+      "records": {
+        "set": [
+          {"name": "example.com", "type": "A", "value": "192.0.2.10", "ttl": 300},
+          {"name": "www.example.com", "type": "A", "value": "192.0.2.10", "ttl": 300}
+        ],
+        "keep": [
+          {"name": "example.com", "type": "MX", "value": "10 mx1.mail-provider.example.net"},
+          {"name": "example.com", "type": "MX", "value": "20 mx2.mail-provider.example.net"}
+        ]
+      }
+    },
+    {
+      "domain": "example.net",
+      "dns_host": "registrar-a",
+      "services": {"units": ["docs-api.service"]},
+      "parity_keys": ["files:/var/www/example.net*"],
+      "records": {
+        "set": [
+          {"name": "example.net", "type": "A", "value": "192.0.2.10", "ttl": 300}
+        ]
+      }
+    }
+  ]
+}

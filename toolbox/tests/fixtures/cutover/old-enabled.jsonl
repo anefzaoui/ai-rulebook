@@ -1,0 +1,9 @@
+{"label": "host-a", "kind": "units", "key": "nginx.service", "value": "active enabled", "unit": null}
+{"label": "host-a", "kind": "units", "key": "docker.service", "value": "active enabled", "unit": null}
+{"label": "host-a", "kind": "units", "key": "pm2-app-user.service", "value": "active enabled", "unit": null}
+{"label": "host-a", "kind": "pm2", "key": "daemon:app-user", "value": "running", "unit": null}
+{"label": "host-a", "kind": "pm2", "key": "app-user/shop", "value": "stopped not-saved", "unit": null}
+{"label": "host-a", "kind": "pm2", "key": "boot:pm2-app-user.service", "value": "active enabled", "unit": null}
+{"label": "host-a", "kind": "containers", "key": "blog-web", "value": "exited always", "unit": null}
+{"label": "host-a", "kind": "container-ports", "key": "blog-web", "value": "-", "unit": null}
+{"label": "host-a", "kind": "containers", "key": "boot:docker.service", "value": "active enabled", "unit": null}
