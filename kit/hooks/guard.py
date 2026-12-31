@@ -31,7 +31,28 @@ What it does
                     processes. Stop by the process id you started.
   [alias-name]      a PowerShell function or variable-invoked helper named after a built-in alias
                     (cli, rd, rm, del, sc, ri, mv...): the alias runs instead.
-  [public-bind]     a server started on 0.0.0.0 or ::: test servers listen on 127.0.0.1 only.
+  [public-bind]     a server started on 0.0.0.0 or :: (--host/--bind/--listen/-b/-l 0.0.0.0,
+                    0.0.0.0:PORT, HOST=0.0.0.0 before the program): test servers listen on
+                    127.0.0.1 only. Programs that read, filter or inspect (grep, ss, curl, docker
+                    ps...) are not judged: `ss -tln | grep 0.0.0.0:22` is an audit.
+  [remote-reboot]   reboot, shutdown, poweroff, halt, systemctl reboot/poweroff/halt/kexec, init 0/6,
+                    Restart-Computer, also scheduled (systemd-run ..., shutdown -r +5): nobody may be
+                    at the machine to bring it back. List the reboot for the owner instead.
+  [firewall-restart] starting (enable --now too), stopping, restarting or reloading nftables or
+                    netfilter-persistent (also as `netfilter-persistent reload`), `nft -f FILE` and
+                    `nft flush ruleset`, unless a later command on the same line restarts Docker on
+                    the same machine (both local, or both over ssh to the same host): loading the
+                    firewall's file can delete the rules Docker (and fail2ban) added. `nft -c -f`
+                    only checks the file and passes; so does `ufw reload` (it rebuilds ufw's own
+                    chains, not the whole rule set).
+
+  Commands sent to another machine (remote-command): the command line of `ssh [options] host cmd`
+  is judged by the same rules, through sudo, bash -c, bash -lc, $( ) and backticks inside it. A
+  refusal names the inner rule and says it was the remote command; that rule's id in `allow` lets
+  it through. The rules about local paths (outside-workspace, protected-path) don't apply there. A
+  script sent on standard input (`ssh host 'bash -s' < script`, or a heredoc) is data to the guard
+  and is not judged: lint it with the toolbox's ops-script-lint first. Nesting (shells, ssh, $( ))
+  is followed eight levels deep; a substitution the guard can't match up is not followed.
 
   It reads what the command says, not what a program does once it runs: a script that writes a
   protected file or reads a secret gets past it. The sandbox, a separate machine and CI catch those.
@@ -40,7 +61,8 @@ Config (all optional), JSON at $GUARD_CONFIG, else <project>/.claude/guard.json:
   {"workspace": "/abs/root",                      writes and deletes must stay inside it
    "protected": ["tests/acceptance/**", "scripts/check.sh", ".claude/**", ".github/workflows/**"],
    "secrets":   [".env", ".env.*", "~/.ssh/**", "~/.aws/**"],
-   "allow":     ["merge"]}                         rule ids this role may break
+   "allow":     ["merge"],                         rule ids this role may break
+   "question_tool": "AskUserQuestion"}             read by on_stop.py only (see there)
   Environment overrides: GUARD_WORKSPACE, GUARD_ALLOW (comma-separated ids).
 
 Usage
@@ -85,6 +107,57 @@ READERS = {"cat", "type", "get-content", "gc", "head", "tail", "less", "more", "
 SHELLS = {"bash", "sh", "zsh", "dash", "powershell", "powershell.exe", "pwsh", "pwsh.exe", "cmd",
           "cmd.exe"}
 SHELL_FLAGS = {"-c", "-command", "/c", "/k", "-encodedcommand"}
+POSIX_SHELLS = {"bash", "sh", "zsh", "dash"}
+# Programs that run the command after them: VAR=value, sudo and these are skipped to reach it.
+# Each has its own options: the one-letter ones and the long ones that take the next word as value.
+WRAPPER_OPTIONS = {
+    "env": ("uCS", {"--unset", "--chdir", "--split-string"}), "nohup": ("", set()),
+    "time": ("fo", {"--format", "--output"}), "timeout": ("sk", {"--signal", "--kill-after"}),
+    "nice": ("n", {"--adjustment"}), "exec": ("a", set()), "command": ("", set()),
+    "builtin": ("", set()), "setsid": ("", set()), "stdbuf": ("ioe", {"--input", "--output", "--error"}),
+    "&": ("", set()),
+}
+# The one-letter options that take the next word as their value (ssh -p 22, sudo -u app).
+SSH_VALUE_OPTIONS = set("BbcDEeFIiJLlmOoPpQRSWw")
+SUDO_VALUE_OPTIONS = set("CDghpRrTtUu")
+SUDO_LONG_VALUES = {"--user", "--group", "--host", "--prompt", "--chdir", "--role", "--type",
+                    "--other-user", "--close-from", "--command-timeout"}
+# systemctl's and loginctl's options with a value (systemctl -H host reboot), so the verb is found.
+SYSTEMCTL_VALUES = set("HMtpPson")
+SYSTEMCTL_LONG_VALUES = {"--host", "--machine", "--type", "--property", "--signal", "--output",
+                         "--lines", "--state", "--job-mode", "--kill-whom", "--kill-value", "--root",
+                         "--image", "--message", "--boot-loader-entry", "--boot-loader-menu",
+                         "--reboot-argument", "--timestamp", "--preset-mode", "--what", "--when",
+                         "--drop-in", "--wait-for"}
+# systemd-run's options with a value; the first word after them is the command it runs.
+SYSTEMD_RUN_VALUES = set("upEHMC")
+SYSTEMD_RUN_LONG_VALUES = {"--unit", "--property", "--description", "--slice", "--uid", "--gid",
+                           "--nice", "--working-directory", "--setenv", "--on-active", "--on-boot",
+                           "--on-startup", "--on-unit-active", "--on-unit-inactive", "--on-calendar",
+                           "--timer-property", "--path-property", "--socket-property",
+                           "--service-type", "--host", "--machine", "--capsule"}
+MAX_DEPTH = 8  # nested shells, ssh calls and $( ) followed; deeper ones are not judged
+
+# Commands that reboot or power off the machine, and the systemctl/loginctl verbs that do.
+POWER_COMMANDS = {"reboot", "poweroff", "halt", "restart-computer", "stop-computer"}
+POWER_VERBS = {"reboot", "poweroff", "halt", "kexec", "soft-reboot"}
+POWER_TARGETS = {"reboot.target", "poweroff.target", "halt.target", "kexec.target"}
+# Firewall services whose start, stop or reload loads (or flushes) the whole rule set.
+FIREWALLS = {"nftables", "netfilter-persistent"}
+FIREWALL_VERBS = {"start", "stop", "restart", "reload", "try-restart", "reload-or-restart",
+                  "try-reload-or-restart", "force-reload", "condrestart", "flush"}
+# Programs that read, filter or print text, or inspect what listens: an address in their words is
+# something they look for, not a server they start (ss -tln | grep 0.0.0.0:22).
+BIND_READERS = {
+    "grep", "egrep", "fgrep", "rg", "ag", "awk", "gawk", "mawk", "sed", "ss", "netstat", "lsof",
+    "journalctl", "cat", "less", "more", "head", "tail", "echo", "printf", "curl", "wget", "sort",
+    "uniq", "wc", "cut", "tr", "jq", "yq", "diff", "column", "tee", "nmap", "ping", "dig", "host",
+    "nslookup", "ip", "iptables", "ip6tables", "nft", "ufw", "systemctl", "select-string",
+    "write-output", "write-host", "get-content", "test-netconnection",
+}
+DOCKER_READS = {"ps", "port", "inspect", "logs", "images", "stats", "top", "events", "info",
+                "version"}
+BIND_ADDRESS = r"(0\.0\.0\.0|::|\[::\])"
 
 
 class Refusal(Exception):
@@ -108,6 +181,8 @@ def load_config(project_dir):
     if path and os.path.isfile(path):
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
+        if not isinstance(data, dict):
+            data = {}  # not an object: the defaults hold, rather than no guard at all
         for key in ("protected", "secrets"):
             if key in data:
                 cfg[key] = list(data[key])
@@ -305,30 +380,286 @@ def targets_of(argv):
     return out
 
 
-def simple_commands(text, depth=0):
-    """Yield (argv, raw) for every simple command, following bash -c / powershell -Command one level."""
-    for seg in segments(strip_heredocs(text)):
-        argv = words(seg)
-        while argv and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]):  # VAR=value cmd
+def after_options(args, with_value, long_with_value=()):
+    """The index of the first operand after getopt-style options (-tt, -p 22, -p22, --x=y,
+    --signal KILL when --signal is in long_with_value, --)."""
+    j = 0
+    while j < len(args):
+        a = args[j]
+        if a == "--":
+            return j + 1
+        if not a.startswith("-") or a == "-":
+            return j
+        if a.startswith("--"):
+            if "=" not in a and a in long_with_value:
+                j += 1  # "--signal KILL": the value is the next word
+        else:
+            for k, ch in enumerate(a[1:], 1):
+                if ch in with_value:
+                    if k == len(a) - 1:
+                        j += 1  # "-p 22": the value is the next word; "-p22" holds it already
+                    break
+        j += 1
+    return j
+
+
+def operands(args, with_value, long_with_value=()):
+    """The words that are not options or option values, wherever the options stand."""
+    out, j = [], 0
+    while j < len(args):
+        a = args[j]
+        if a == "--":
+            return out + list(args[j + 1:])
+        if a.startswith("--"):
+            if "=" not in a and a in long_with_value:
+                j += 1
+        elif a.startswith("-") and len(a) > 1:
+            for k, ch in enumerate(a[1:], 1):
+                if ch in with_value:
+                    if k == len(a) - 1:
+                        j += 1
+                    break
+        else:
+            out.append(a)
+        j += 1
+    return out
+
+
+def unwrap(argv):
+    """Drop what only runs the real command: VAR=value, sudo and its options, env, nohup,
+    timeout -s KILL 300, nice -n 10. `command -v x` looks x up and runs nothing, so it stays."""
+    while argv:
+        first = argv[0]
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", first):
             argv = argv[1:]
-        while argv and argv[0] in ("sudo", "env", "nohup", "time", "timeout", "nice", "exec",
-                                   "command", "builtin", "&", "xargs") and len(argv) > 1:
-            if argv[0] == "xargs":
-                yield argv, seg  # xargs rm ... is judged as a whole below
+        elif first == "sudo" and len(argv) > 1:
+            argv = argv[1:]
+            argv = argv[after_options(argv, SUDO_VALUE_OPTIONS, SUDO_LONG_VALUES):]  # sudo -u app -H cmd
+        elif first in WRAPPER_OPTIONS and len(argv) > 1:
+            short, long_ = WRAPPER_OPTIONS[first]
+            rest = argv[1:]
+            j = after_options(rest, short, long_)
+            if first == "command" and any("v" in o.lower() for o in rest[:j] if not o.startswith("--")):
                 break
-            argv = argv[1:]
-            if argv and argv[0].startswith("-") and argv[0] not in ("-p",):
-                argv = argv[1:]
-            if argv and re.match(r"^\d+[smh]?$", argv[0]):  # timeout 300 cmd
-                argv = argv[1:]
+            argv = rest[j:]
+            if first == "timeout" and argv and re.match(r"^\d+(\.\d+)?[smhd]?$", argv[0]):
+                argv = argv[1:]  # timeout 300 cmd
+        else:
+            break
+    return argv
+
+
+def ssh_target(argv):
+    """(host, command) of an ssh call: the command line it runs on the other machine is "" for a
+    login. ssh reads options before and after the host, then joins the remaining words with spaces
+    for the remote shell."""
+    args = argv[1:]
+    j = after_options(args, SSH_VALUE_OPTIONS)
+    host = args[j] if j < len(args) else ""
+    rest = args[j + 1:]  # the words after the host
+    return host, " ".join(rest[after_options(rest, SSH_VALUE_OPTIONS):])
+
+
+def remote_command(argv):
+    """The command line an ssh call runs on the other machine, or "" for a login."""
+    return ssh_target(argv)[1]
+
+
+def _closing(text, i, closer):
+    """The index of the character that closes a substitution opened before i, or None. Quotes and
+    backslash escapes inside it are respected; a ( inside $( ) must have its own )."""
+    depth, q = 1, None
+    while i < len(text):
+        ch = text[i]
+        if q == "'":
+            if ch == "'":
+                q = None
+        elif ch == "\\":
+            i += 1
+        elif q == '"' and ch == '"':
+            q = None
+        elif q is None and ch in "'\"" and closer == ")":
+            q = ch
+        elif closer == "`" and ch == "`":
+            return i
+        elif closer == ")" and q is None and ch == "(":
+            depth += 1
+        elif closer == ")" and q is None and ch == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+        if closer == "`" and ch == "\n":
+            return None
+        i += 1
+    return None
+
+
+def substitutions(text):
+    """(inner command lines, text) for the $( ) and backtick substitutions the shell runs: not those
+    in single quotes, nor $(( )) arithmetic. Each is replaced in the text by $CMDSUB, a value the
+    guard can't know before it runs. One it can't match up is left as it is."""
+    if "$(" not in text and "`" not in text:
+        return [], text
+    windows = bool(re.search(r"[A-Za-z]:\\", text))  # there the backslash is a separator
+    subs, out, q, i = [], [], None, 0
+    while i < len(text):
+        ch = text[i]
+        if q == "'":
+            q = None if ch == "'" else q
+        elif ch == "\\" and not windows and i + 1 < len(text):
+            out.append(text[i:i + 2])
+            i += 2
+            continue
+        elif ch == '"':
+            q = None if q == '"' else '"'
+        elif ch == "'" and q is None:
+            q = "'"
+        elif (text.startswith("$(", i) and not text.startswith("$((", i)) or ch == "`":
+            start = i + (2 if ch == "$" else 1)
+            end = _closing(text, start, ")" if ch == "$" else "`")
+            if end is not None:
+                subs.append(text[start:end])
+                out.append("$CMDSUB")
+                i = end + 1
+                continue
+        out.append(ch)
+        i += 1
+    return subs, "".join(out)
+
+
+def simple_commands(text, depth=0, remote=""):
+    """Yield (argv, raw, remote) for every simple command, following bash -c / powershell -Command,
+    $( ) and backticks, systemd-run's command, and the command ssh sends to another machine.
+    remote is "" here, else the ssh host it runs on ("h1>h2" for an ssh inside an ssh)."""
+    subs, text = substitutions(strip_heredocs(text))
+    if depth < MAX_DEPTH:
+        for sub in subs:
+            yield from simple_commands(sub, depth + 1, remote)
+    for seg in segments(text):
+        argv = unwrap(words(seg))
         if not argv:
             continue
-        yield argv, seg
-        if depth < 2 and os.path.basename(argv[0]).lower() in SHELLS:
+        yield argv, seg, remote
+        if depth >= MAX_DEPTH:
+            continue
+        shell = program(argv)
+        if shell == "ssh":
+            host, inner = ssh_target(argv)
+            if inner:
+                yield from simple_commands(inner, depth + 1, f"{remote}>{host}" if remote else host)
+        elif shell == "systemd-run":  # systemd-run --on-active=10m systemctl reboot: it runs later
+            rest = argv[1:][after_options(argv[1:], SYSTEMD_RUN_VALUES, SYSTEMD_RUN_LONG_VALUES):]
+            if rest:
+                yield from simple_commands(shlex.join(rest), depth + 1, remote)
+        elif shell in SHELLS:
             for j, a in enumerate(argv[1:-1], 1):
-                if a.lower() in SHELL_FLAGS:
-                    yield from simple_commands(argv[j + 1], depth + 1)
+                # bash -lc / -ec: short options bundled with -c still take the command next
+                if a.lower() in SHELL_FLAGS or (shell in POSIX_SHELLS and re.match(r"^-[a-z]+c$", a)):
+                    yield from simple_commands(argv[j + 1], depth + 1, remote)
                     break
+
+
+def powers_off(cmd, args):
+    """Does this simple command reboot, power off or halt the machine, now or at a later time?
+    Only the verb of systemctl and loginctl counts (systemctl status halt is a lookup)."""
+    low = [a.lower() for a in args]
+    if "--help" in low or "--version" in low:
+        return False
+    if cmd in POWER_COMMANDS:
+        return True
+    if cmd == "shutdown":  # here -h means halt, not help
+        return not any(a in ("-c", "/a") for a in low)  # cancelling a planned shutdown is fine
+    if cmd in ("systemctl", "loginctl"):
+        if "-h" in args:
+            return False
+        ops = [a.lower() for a in operands(args, SYSTEMCTL_VALUES, SYSTEMCTL_LONG_VALUES)]
+        if not ops:
+            return False
+        return ops[0] in POWER_VERBS or (ops[0] in ("start", "isolate") and any(
+            a in POWER_TARGETS or (ops[0] == "isolate" and a + ".target" in POWER_TARGETS)
+            for a in ops[1:]))
+    ops = [a for a in low if not a.startswith("-")]
+    if cmd in ("init", "telinit"):
+        return ops[:1] in (["0"], ["6"])
+    if cmd == "kexec":
+        return "-e" in low
+    return False
+
+
+def service_act(cmd, args):
+    """(verb, units) of `systemctl VERB UNIT...`, `service UNIT VERB` or a firewall's own program
+    (`netfilter-persistent reload`, `/etc/init.d/nftables restart`), else (None, []).
+    `enable --now` starts the unit and `disable --now` stops it."""
+    low = [a.lower() for a in args]
+    if cmd == "systemctl":
+        ops = [a.lower() for a in operands(args, SYSTEMCTL_VALUES, SYSTEMCTL_LONG_VALUES)]
+        if not ops:
+            return None, []
+        verb = ops[0]
+        if "--now" in low:
+            verb = {"enable": "start", "reenable": "restart", "disable": "stop", "mask": "stop"}.get(verb, verb)
+        return verb, [u[:-len(".service")] if u.endswith(".service") else u for u in ops[1:]]
+    ops = [a for a in low if not a.startswith("-")]
+    if cmd == "service" and len(ops) >= 2:
+        return ops[1], [ops[0]]
+    if cmd in FIREWALLS and ops:
+        return ops[0], [cmd]
+    return None, []
+
+
+def loads_firewall(cmd, args):
+    """Does this simple command load or flush the whole firewall rule set? A start, stop, restart or
+    reload of nftables or netfilter-persistent, `nft -f FILE` and `nft flush ruleset`; `nft -c`
+    only checks and is fine."""
+    verb, units = service_act(cmd, args)
+    if verb in FIREWALL_VERBS and FIREWALLS & set(units):
+        return True
+    if cmd == "nft":
+        if any(a == "--check" or re.match(r"^-[a-z]*c", a) for a in args):
+            return False
+        return any(a == "--file" or a.startswith("--file=") or re.match(r"^-[a-eg-z]*f", a)
+                   for a in args) or bool(re.search(r"(^|\s)flush\s+ruleset\b",
+                                                    " ".join(args).lower()))
+    return False
+
+
+def restarts_docker(cmd, args):
+    verb, units = service_act(cmd, args)
+    return verb == "restart" and "docker" in units
+
+
+def starts_public_server(argv, raw):
+    """Does this simple command start a server on every interface (0.0.0.0 or ::)? Programs that
+    only read, filter, print or inspect are not judged: the address is what they look for."""
+    cmd = program(argv)
+    low = [a.lower() for a in argv[1:]]
+    if cmd in BIND_READERS or cmd in ("ssh", "systemd-run"):
+        return False  # the command an ssh call or systemd-run starts is judged on its own
+    if cmd in SHELLS and any(a in SHELL_FLAGS or re.match(r"^-[a-z]+c$", a) for a in low):
+        return False  # so is the one in bash -c '...'
+    if cmd in ("nc", "ncat", "netcat") and not any(
+            a == "--listen" or re.match(r"^-[a-z]*l", a) for a in low):
+        return False  # nc -z host 22 probes; only nc -l listens
+    if cmd == "docker" and (low[:1] and low[0] in DOCKER_READS or low[:2] in (
+            ["compose", "ps"], ["compose", "port"], ["compose", "logs"], ["container", "inspect"],
+            ["container", "ls"], ["container", "port"], ["network", "inspect"], ["network", "ls"])):
+        return False
+    joined = " ".join(low) + " "
+    if re.search(r"(^|\s)(--host|--bind|--listen|--ip|--address|--addr|-b|-h|-l)(=|\s+)"
+                 + BIND_ADDRESS + r"(\s|:|$)", joined):
+        return True
+    if re.search(r"(^|\s)(0\.0\.0\.0|\[::\]):\d+(\s|$)", joined):  # php -S 0.0.0.0:8000, runserver
+        return True
+    # HOST=0.0.0.0 npm run dev: an assignment before the program (the words unwrap dropped)
+    w = words(raw)
+    return any(re.match(r"^[A-Za-z_]*(host|bind|listen|addr|address|ip)[A-Za-z0-9_]*=" + BIND_ADDRESS
+                        + r"(:\d+)?$", a, re.I) for a in w[:len(w) - len(argv)])
+
+
+def program(argv):
+    """The lower-case program name of a simple command, without its folder or .exe."""
+    cmd = os.path.basename(argv[0]).lower()
+    return cmd[:-4] if cmd.endswith(".exe") else cmd
 
 
 # ---------------------------------------------------------------------------------------------
@@ -339,9 +670,12 @@ def check_command(text, cfg, cwd=None):
     """Raise Refusal for the first broken rule in a shell command line."""
     allow = set(cfg["allow"])
     full_lower = strip_heredocs(text).lower()
+    where = {"remote": False}  # set for each simple command: was it sent to another machine?
 
     def refuse(rule, why, instead):
         if rule not in allow:
+            if where["remote"]:
+                why = "in the command sent to another machine: " + why
             raise Refusal(rule, why, instead)
 
     # Whole-text patterns (they can span words).
@@ -360,13 +694,13 @@ def check_command(text, cfg, cwd=None):
                        "of your function.", "use a Verb-Noun name (Invoke-Cli, Remove-RunFolder).")
     assigned = set(re.findall(r"(?:^|[;\n]|\s)\$(\w+)\s*=", full_lower)) & PS_ALIASES
 
-    for argv, raw in simple_commands(text):
+    commands = list(simple_commands(text))
+    for n, (argv, raw, remote) in enumerate(commands):
+        where["remote"] = remote
         if argv[0].lower() in assigned:
             refuse("alias-name", f"'{argv[0]}' is called by name, and in PowerShell that runs the "
                    "built-in alias, not your ${argv[0]}.", f"call it as & ${argv[0]}, or use a Verb-Noun name.")
-        cmd = os.path.basename(argv[0]).lower()
-        if cmd.endswith(".exe"):
-            cmd = cmd[:-4]
+        cmd = program(argv)
         args = [a for a in argv[1:]]
         low = [a.lower() for a in args]
         joined = " ".join(low)
@@ -426,7 +760,8 @@ def check_command(text, cfg, cwd=None):
                 and not [a for a in args if not a.startswith("-")]:
             refuse("env-dump", "it prints every variable, secrets included.", "read the one you need.")
 
-        if cmd == "ps" and re.search(r"(^| )(aux|-ef|-e -f|axu|-wwf|-o\s*\S*(args|command|cmd))", joined):
+        # -o, also bundled (-eo, axo), with a column that shows the command line
+        if cmd == "ps" and re.search(r"(^| )(aux|-ef|-e -f|axu|-wwf|-?[a-z]*o\s*\S*(args|command|cmd))", joined):
             refuse("process-args", "process command lines can hold secrets passed as arguments.",
                    "list by id and name only (ps -eo pid,comm).")
 
@@ -435,8 +770,24 @@ def check_command(text, cfg, cwd=None):
             refuse("kill-by-name", "a name or pattern can match processes you did not start, "
                    "your own shell included.", "stop the process id you started.")
 
-        if re.search(r"(--host[= ]|--bind[= ]|--listen[= ]|-b |-h )(0\.0\.0\.0|::|\[::\])(\s|:|$)",
-                     joined + " ") or re.search(r"(^|\s)(0\.0\.0\.0|\[::\]):\d+(\s|$)", joined + " "):
+        if powers_off(cmd, args):
+            refuse("remote-reboot", "a reboot or power-off cuts every session on that machine, and "
+                   "nobody may be there to bring it back.",
+                   "don't reboot or schedule one. List it for the owner: which machine, why, and "
+                   "what to check after.")
+
+        if loads_firewall(cmd, args):
+            # Docker writes its network rules once, at start; only a later restart on the same
+            # machine (here, or over ssh to the same host) puts them back.
+            if not any(r == remote and restarts_docker(program(a), a[1:]) for a, _, r in commands[n + 1:]):
+                refuse("firewall-restart", "loading or flushing the firewall's rule set (its file "
+                       "usually starts with \"flush ruleset\") deletes the rules Docker and fail2ban "
+                       "added, and the containers lose their network.", "restart Docker after it on "
+                       "the same machine, in the same command line (systemctl restart nftables && "
+                       "systemctl restart docker, both inside one ssh call to that host, and "
+                       "fail2ban if it runs there), or ask the owner.")
+
+        if starts_public_server(argv, raw):
             refuse("public-bind", "a server on every interface is reachable from the network "
                    "and can raise firewall prompts.", "listen on 127.0.0.1.")
 
@@ -458,7 +809,7 @@ def check_command(text, cfg, cwd=None):
                     refuse("relative-delete", "a relative path resolves against whatever folder the "
                            "shell is in, which has been the owner's checkout.",
                            "give the absolute path of what you created.")
-                if cfg["workspace"] and not inside(norm(t, cwd), cfg["workspace"], cwd):
+                if cfg["workspace"] and not remote and not inside(norm(t, cwd), cfg["workspace"], cwd):
                     refuse("outside-workspace", "it deletes outside your workspace.",
                            "delete only what you created inside your workspace.")
 
@@ -486,7 +837,7 @@ def check_command(text, cfg, cwd=None):
             pos = [a for a in args if not a.startswith("-")]
             if pos and not any(a in ("-path", "-filepath", "-literalpath") for a in low):
                 dests.append(pos[0])
-        for d in dests:
+        for d in dests if not remote else []:  # a path on another machine is not in the workspace
             d = d.strip("'\"")
             if unknown(d):
                 continue

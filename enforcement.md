@@ -82,6 +82,20 @@ rule, a hook, a CI check, or a judgment call that stays as one plain sentence sa
 - Keep it fast. It runs at every stop. Leave what's slow to CI.
 - Hooks run outside any sandbox, with the agent's machine access. Run test suites in hooks only where
   the machine is disposable.
+- A guard that reads commands must also read the command an agent sends to another machine. A
+  `pkill -f` sent over ssh matched the shell that ran it and cut the session twice in two days; the
+  kit's guard judges the ssh command by the same rules ([kit rules](kit/README.md#rules-added-from-later-incidents)).
+  It judges a one-line command; a script sent on standard input (`ssh host 'bash -s' < script`) is
+  data to it, so lint the script first ([ops-script-lint](toolbox/docs/ops-script-lint.md)).
+- Some acts are never an agent's on a machine it can't see: a reboot (one was scheduled without
+  approval; nobody was at the machine), or a firewall restart that deletes the rules other programs
+  added (a file that starts with `flush ruleset` wiped Docker's network). The agent lists them for
+  the owner. The exceptions are granted by role or host, not by the agent: the VM and lab operator
+  reboots its own guests, and a host whose nftables unit restarts Docker through a drop-in may
+  allow the firewall restart. [guard: remote-reboot, firewall-restart]
+- The stop hook sees the final reply. Use it for what the reply itself gets wrong: a secret in it
+  (already shown, so the agent says it leaked and must be rotated), or a question typed where the
+  question tool would have reached the owner. [guard: secret-in-reply, question-tool]
 
 **CI and the code host**
 - The same check script runs on every pull request. Never put the job behind a condition: a skipped job

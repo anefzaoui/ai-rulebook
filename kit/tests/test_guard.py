@@ -59,6 +59,7 @@ class Refused(unittest.TestCase):
         ("declare -x", "env-dump"), ("set", "env-dump"), ("Get-ChildItem env:", "env-dump"),
         ("gci env: | sort Name", "env-dump"),
         ("ps aux | grep node", "process-args"), ("ps -ef", "process-args"),
+        ("ps -eo pid,args", "process-args"), ("ps axo pid,command", "process-args"),
         ("Get-CimInstance Win32_Process | select ProcessId, CommandLine", "process-args"),
         ("pkill -f server.py", "kill-by-name"), ("taskkill /IM node.exe /F", "kill-by-name"),
         ("Stop-Process -Name brave", "kill-by-name"),
@@ -132,6 +133,179 @@ class Allowed(unittest.TestCase):
         self.assertIsNone(rule("rm -rf /var/tmp/run-7", workspace=None))
 
 
+class RemoteCommand(unittest.TestCase):
+    """The command sent over ssh is judged like a local one: a pkill -f in it matched its own shell."""
+    refused = [
+        ("ssh host 'pkill -f server.py'", "kill-by-name"),  # cut the session it ran in, twice
+        ('ssh -i /keys/id -p 2222 user@host "ps -eo pid,args"', "process-args"),
+        ("ssh -o ConnectTimeout=5 -J jump host sudo pkill -f worker", "kill-by-name"),
+        ("ssh -p 22 host pkill -f x", "kill-by-name"),  # 22 is -p's value, not the host
+        ("ssh -p2222 -l user host ps aux", "process-args"),
+        ("ssh host -t killall node", "kill-by-name"),  # ssh reads options after the host too
+        ("ssh -tt host -- killall node", "kill-by-name"),
+        ("ssh host \"sudo bash -c 'rm -rf build'\"", "relative-delete"),
+        ("ssh -l user host \"sudo -u app bash -lc 'rm /srv/app/*.log'\"", "wildcard-delete"),
+        ("timeout 30 ssh host 'cd /srv/app && git stash'", "stash"),
+        ("ssh -F /cfg/ssh host env", "env-dump"),
+        ("ssh host cat .env", "secret-read"),
+        ("bash -c \"ssh host 'sudo bash -c \\\"pkill -f app\\\"'\"", "kill-by-name"),
+    ]
+    allowed = [
+        "ssh host", "ssh -i /keys/id host", "ssh host uptime", "ssh host kill 4242",
+        "ssh -p 2222 user@host 'systemctl status nginx'", "ssh host 'ps -eo pid,comm'",
+        "ssh host 'rm -rf /srv/app/run-1'",  # an absolute path there; the local workspace is not its rule
+        "ssh host 'echo ok > /srv/app/flag'",
+        "ssh -o 'ProxyCommand=ssh -W %h:%p jump' host ls",
+        "ssh host 'tail -5 /var/log/app.log | grep -c error'",
+        "echo 'ssh host pkill -f x'",  # text about a command is not the command
+    ]
+
+    def test_inner_commands_are_refused_by_their_rule(self):
+        for command, expected in self.refused:
+            with self.subTest(command=command):
+                self.assertEqual(rule(command), expected)
+
+    def test_ordinary_remote_work_passes(self):
+        for command in self.allowed:
+            with self.subTest(command=command):
+                self.assertIsNone(rule(command))
+
+    def test_the_refusal_says_it_was_the_remote_command(self):
+        with self.assertRaises(guard.Refusal) as caught:
+            guard.check_command("ssh host 'pkill -f app'", cfg(), WS)
+        self.assertIn("another machine", caught.exception.text())
+
+    def test_the_inner_rule_is_allowed_by_its_own_id(self):
+        self.assertIsNone(rule("ssh host 'pkill -f app'", allow=["kill-by-name"]))
+
+
+class RemoteReboot(unittest.TestCase):
+    """A reboot was scheduled on a remote machine without the owner's approval."""
+    refused = [
+        "reboot", "sudo reboot", "poweroff", "halt", "shutdown -r now", "shutdown -h +5",
+        "sudo shutdown -r 02:00", "shutdown /r /t 0", "systemctl reboot", "systemctl kexec",
+        "sudo systemctl --no-wall poweroff", "systemctl -i halt", "init 6", "sudo init 0", "telinit 6",
+        "loginctl reboot", "Restart-Computer -Force", "Stop-Computer",
+        "systemd-run --on-active=10m systemctl reboot",
+        "sudo systemd-run --on-active 5m /sbin/shutdown -r now",
+        "ssh host 'sudo reboot'", "ssh -p 2222 host sudo systemctl reboot",
+        "ssh host \"nohup sh -c 'sleep 5; reboot' >/dev/null 2>&1 &\"",
+        "timeout -s KILL 10 reboot", "timeout --signal KILL 10 sudo reboot",  # timeout's options
+        "systemctl -H host reboot",
+        "ssh host 'echo $(reboot)'", "ssh host 'echo `reboot`'", "echo \"$(sudo reboot)\"",
+        "ssh a ssh b ssh c ssh d sudo reboot",  # deeper than the old three levels
+    ]
+    allowed = [
+        "shutdown -c", "shutdown /a", "systemctl status", "systemctl restart nginx", "last reboot",
+        "echo reboot", "grep -c reboot /var/log/syslog", "uptime", "who -b", "docker compose down",
+        "ssh host 'last -x reboot | head -3'", "systemctl list-units --type=service",
+        "ssh host 'systemctl status halt'",  # only the verb's place counts
+        "shutdown --help", "reboot --help", "systemctl -h",
+        "systemd-run -u reboot echo hi",  # -u takes the unit's name, not a command
+        "systemd-run -u reboot-later --on-active=1h touch /tmp/flag",
+        "systemd-run --on-calendar=daily /usr/local/bin/backup halt",  # an argument of backup
+        "command -v reboot",  # a lookup, nothing runs
+        "echo '$(reboot)'", "echo $((6 + 1))",  # quoted text; arithmetic
+        "git commit -m 'Refs #3: run `reboot` only by hand'",
+    ]
+
+    def test_reboots_and_power_offs_are_refused(self):
+        for command in self.refused:
+            with self.subTest(command=command):
+                self.assertEqual(rule(command), "remote-reboot")
+
+    def test_lookalikes_pass(self):
+        for command in self.allowed:
+            with self.subTest(command=command):
+                self.assertIsNone(rule(command))
+
+    def test_the_refusal_says_to_list_it_for_the_owner(self):
+        with self.assertRaises(guard.Refusal) as caught:
+            guard.check_command("sudo reboot", cfg(), WS)
+        self.assertIn("owner", caught.exception.instead)
+
+    def test_allow_list(self):
+        self.assertIsNone(rule("ssh host sudo reboot", allow=["remote-reboot"]))
+
+
+class FirewallRestart(unittest.TestCase):
+    """The firewall file began with "flush ruleset": restarting it wiped Docker's network rules."""
+    refused = [
+        "sudo systemctl restart nftables", "systemctl reload nftables.service", "service nftables restart",
+        "systemctl stop nftables", "sudo systemctl restart netfilter-persistent",
+        "service netfilter-persistent reload",
+        "ssh host 'sudo systemctl restart nftables'",
+        "systemctl restart docker && systemctl restart nftables",  # docker first: its rules go after
+        "systemctl restart nftables docker",  # one call starts them in any order
+        "ssh host sudo systemctl enable --now nftables", "systemctl --now enable nftables",
+        "systemctl -H host restart nftables",
+        "netfilter-persistent reload", "sudo netfilter-persistent start",
+        "/usr/sbin/netfilter-persistent restart", "sudo netfilter-persistent flush",
+        # Docker's restart must be on the machine whose firewall was loaded
+        "ssh host 'systemctl restart nftables' ; systemctl restart docker",
+        "systemctl restart nftables; ssh host 'systemctl restart docker'",
+        "ssh host2 'sudo systemctl restart nftables' && ssh host1 'sudo systemctl restart docker'",
+        "sudo nft -f /etc/nftables.conf", "ssh host 'nft --file /etc/nftables.conf'",
+        "nft flush ruleset",
+    ]
+    allowed = [
+        "sudo systemctl restart nftables && sudo systemctl restart docker",
+        "ssh host 'sudo systemctl restart nftables; sudo systemctl restart docker fail2ban'",
+        "sudo service nftables restart && sudo service docker restart",
+        "systemctl status nftables", "sudo nft list ruleset", "sudo nft -c -f /etc/nftables.conf",
+        "systemctl enable nftables", "systemctl restart nginx", "ufw reload",
+        "ssh host 'sudo systemctl enable --now nftables && sudo systemctl restart docker'",
+        "ssh host 'sudo systemctl restart nftables' && ssh host 'sudo systemctl restart docker'",
+        "sudo netfilter-persistent reload && sudo systemctl restart docker",
+        "sudo nft -f /etc/nftables.conf && sudo systemctl restart docker",
+        "netfilter-persistent save", "nft --check --file /etc/nftables.conf", "nft -cf /etc/nftables.conf",
+    ]
+
+    def test_firewall_restarts_without_docker_after_are_refused(self):
+        for command in self.refused:
+            with self.subTest(command=command):
+                self.assertEqual(rule(command), "firewall-restart")
+
+    def test_restart_followed_by_docker_and_lookalikes_pass(self):
+        for command in self.allowed:
+            with self.subTest(command=command):
+                self.assertIsNone(rule(command))
+
+    def test_allow_list(self):
+        self.assertIsNone(rule("systemctl restart nftables", allow=["firewall-restart"]))
+
+
+class PublicBind(unittest.TestCase):
+    """Only a server started on every interface is refused; reading, filtering and auditing for
+    0.0.0.0 is how a host's exposure gets checked, here or over ssh."""
+    refused = [
+        "python3 -m http.server --bind 0.0.0.0 8000", "node server.js --host 0.0.0.0",
+        "HOST=0.0.0.0 npm run dev", "sudo env HOST=0.0.0.0 PORT=3000 node app.js",
+        "php -S 0.0.0.0:8000", "jupyter lab --ip=0.0.0.0", "nc -l 0.0.0.0 9000",
+        "ssh host 'python3 -m http.server --bind 0.0.0.0 8000'",
+        "bash -c 'node server.js --host 0.0.0.0'",
+    ]
+    allowed = [
+        "ssh host 'ss -tln | grep 0.0.0.0:22'",
+        "grep -c '0.0.0.0:8080' /etc/app.conf",
+        "ssh host 'journalctl -u app | grep \"listening on 0.0.0.0:3000\"'",
+        "docker inspect web | grep -o 0.0.0.0:8080",
+        "echo 'servers may not use --host 0.0.0.0'",
+        "curl -s 0.0.0.0:8000/health",
+        "python3 -m http.server --bind 127.0.0.1 8000", "HOST=127.0.0.1 npm run dev",
+    ]
+
+    def test_servers_on_every_interface_are_refused(self):
+        for command in self.refused:
+            with self.subTest(command=command):
+                self.assertEqual(rule(command), "public-bind")
+
+    def test_audits_and_text_pass(self):
+        for command in self.allowed:
+            with self.subTest(command=command):
+                self.assertIsNone(rule(command))
+
+
 class HookMode(unittest.TestCase):
     def run_hook(self, call):
         stdin = io.StringIO(json.dumps(call))
@@ -164,6 +338,15 @@ class HookMode(unittest.TestCase):
     def test_read_of_a_secret_is_refused(self):
         code, _ = self.run_hook({"tool_name": "Read", "tool_input": {"file_path": PROJECT + "/.env"}})
         self.assertEqual(code, 2)
+
+    def test_a_config_that_is_not_an_object_keeps_the_defaults(self):
+        fd, path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w") as fh:
+            json.dump(["merge"], fh)
+        with mock.patch.dict(os.environ, {"GUARD_CONFIG": path}):
+            c = guard.load_config(PROJECT)
+        self.assertEqual(c["allow"], [])
+        self.assertEqual(c["protected"], guard.DEFAULT_PROTECTED)
 
     def test_bad_input_is_exit_1_not_a_silent_pass(self):
         err = io.StringIO()
