@@ -7,7 +7,12 @@ It stops when the model answers without a tool call, or at a cap:
 - three turns in a row in which no call could be run (calls.Strikes);
 - the same call (tool and arguments) 20 times (RepeatGuard).
 A reply that announces an action without taking it ("I will read...") gets a short nudge, at most
-twice; after that the reply is taken as the answer.
+twice; after that the reply is taken as the answer (never in a run without tools: there is no tool
+to use).
+With an answer check (args.answer_check, report.py), a final answer that lacks the report's parts
+gets one nudge naming them, counted apart from those; whatever comes next is the answer. The
+transcript line of each checked answer lists what it lacked (report_missing), and the totals get
+the check's score ("report: 3/4 fields") for the summary line.
 
 With a `finish` (swarm mode, swarm.py), a turn ends with a call to the finish tool instead (a
 member's `post`): finish.take() checks each such call and sets finish.over once the turn is over.
@@ -25,7 +30,7 @@ from safety import Refused, error_text
 from transcript import clear_old_results
 
 ANSWERED, CAP_HIT = 0, 1
-NUDGES = 2
+NUDGES, REPORT_NUDGES = 2, 1
 
 
 class RepeatGuard:
@@ -56,6 +61,7 @@ def run_loop(args, toolset, messages, transcript, totals, finish=None):
     """Run until an answer or a cap. Returns (exit code, why it stopped, the text to print or None)."""
     deadline = time.monotonic() + args.max_seconds
     seen_ids, guard, strikes, nudges = set(), RepeatGuard(), calls.Strikes(), 0
+    check = None if finish else getattr(args, "answer_check", None)  # a swarm's post is checked by swarm.py
     offered = toolset.offered() + (finish.specs if finish else [])
     for step in range(1, args.max_steps + 1):
         if time.monotonic() >= deadline:
@@ -80,15 +86,26 @@ def run_loop(args, toolset, messages, transcript, totals, finish=None):
         extra = {"usage": answer.get("usage")} if isinstance(answer.get("usage"), dict) else {}
         if isinstance(message.get("reasoning"), str) and message["reasoning"].strip():
             extra["reasoning"] = message["reasoning"]
+        text = message.get("content") or ""
+        problems = check.problems(text) if check and not tool_calls else []
+        if problems:
+            extra["report_missing"] = problems
         transcript.write(step, kept, **extra)
         if not tool_calls:
-            text = message.get("content") or ""
-            if nudges < NUDGES and (finish or prompt.ANNOUNCES.search(text)):
+            if nudges < NUDGES and (finish or (offered and prompt.ANNOUNCES.search(text))):
                 nudges += 1
                 messages.append({"role": "user", "content": finish.nudge if finish else prompt.NUDGE})
                 transcript.write(step, messages[-1])
                 continue
-            return (CAP_HIT, f"no {finish.name} after {NUDGES} reminders", None) if finish else (ANSWERED, "answered", text)
+            if finish:
+                return CAP_HIT, f"no {finish.name} after {NUDGES} reminders", None
+            if problems and totals.report_nudges < REPORT_NUDGES:
+                totals.report_nudges += 1  # one nudge, then the answer is taken as it comes: never refused
+                messages.append({"role": "user", "content": check.nudge(problems)})
+                transcript.write(step, messages[-1])
+                continue
+            score(check, totals, text)
+            return ANSWERED, "answered", text
         valid = 0
         for call in tool_calls:  # every call gets exactly one tool result, errors included
             if finish and (finish.over or call["function"].get("name") == finish.name):
@@ -118,7 +135,14 @@ def run_loop(args, toolset, messages, transcript, totals, finish=None):
     text = wrap_up(args, messages, transcript, totals, deadline, finish)
     if finish:
         return (ANSWERED, "posted at the step cap", None) if finish.over else (CAP_HIT, reason, None)
+    score(check, totals, text or "")
     return CAP_HIT, reason, text or prompt.FALLBACK.format(reason)
+
+
+def score(check, totals, text):
+    """The answer check's result for the summary line ("report: 3/4 fields"), when there is a check."""
+    if check:
+        totals.checks = check.score(text)
 
 
 def wrap_up(args, messages, transcript, totals, deadline, finish=None):

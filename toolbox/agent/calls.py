@@ -56,11 +56,13 @@ def check_call(toolset, call):
 
 
 def run_call(toolset, name, arguments):
-    """Run one checked call: its fenced output, or an error the model can read."""
+    """Run one checked call: its fenced output, or an error the model can read; both redacted by
+    the run's redactor, which counts what it hid."""
+    redactor = toolset.redactor
     try:
-        return fence(toolset.call(name, dict(arguments)))
+        return fence(toolset.call(name, dict(arguments)), redactor)
     except Refused as refusal:
-        return error_text(refusal)
+        return error_text(refusal, redactor)
     except TypeError:
         spec = next(spec for spec in toolset.offered() if spec["function"]["name"] == name)
         return error_text(f"wrong arguments for {name}; its parameters: {', '.join(spec['function']['parameters']['properties'])}")

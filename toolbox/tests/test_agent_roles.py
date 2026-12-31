@@ -63,6 +63,38 @@ class Roles(AgentCase):
         self.assertEqual(code, 2)
         self.assertIn("a role's name is lower case letters, digits and -", err)
 
+    def test_only_the_slot_tables_names_are_slots(self):
+        # The proof of the fix in roles.listed_slots: a row whose prose names {DONE_WHEN} and {TIME}
+        # (slots of other rows) while its own table lists only {OWNER}. Without the fix, {DONE_WHEN}
+        # counts as unfilled (exit 2) and --slot TIME=... rewrites the prose; with it, the prose stays.
+        # The real coordinator row no longer holds such prose, so this synthetic row is what keeps it.
+        self.write(os.path.join(self.rulebook, "agents", "roles", "lead.md"),
+                   "# Lead\n\n> A fake lead.\n\n## What the coordinator works from\n\n| Slot | What goes there |\n"
+                   "|---|---|\n| `{OWNER}` | Who the work is for |\n\n## The prompt\n\n```text\nYou work for {OWNER}. "
+                   "Fill {DONE_WHEN} and {TIME} in every brief.\n```\n")
+        self.script(final("ok"))
+        code, _, err = self.run_agent("--rulebook", self.rulebook, "--role", "lead", "--slot", "OWNER=the owner",
+                                      "--slot", "TIME=never used", task=None)
+        self.assertEqual(code, 0, err)
+        self.assertTrue(self.server.requests[0]["body"]["messages"][0]["content"].endswith(
+            "You work for the owner. Fill {DONE_WHEN} and {TIME} in every brief.\n\nWrite terse."))
+        code, _, err = self.run_agent("--rulebook", self.rulebook, "--role", "lead", task=None)
+        self.assertEqual(code, 2)
+        self.assertIn("unfilled slots: {OWNER} (", err)  # a listed slot is still required
+
+    def test_the_real_coordinator_builds_with_only_its_tables_slots(self):
+        # A smoke test of the real row: it has a slot table, and filling just those names builds its
+        # brief. Its prose changed and names no other row's slot now, so this passes with or without
+        # the listed-slots fix; test_only_the_slot_tables_names_are_slots above is what proves the fix.
+        import agent  # noqa: E402  (the agent's own parts; role_brief makes no request)
+        import roles  # noqa: E402
+        listed = roles.listed_slots(os.path.join(agent.RULEBOOK, "agents", "roles", "coordinator.md"))
+        self.assertTrue(listed)
+        brief = roles.role_brief(agent.RULEBOOK, "coordinator",
+                                 pairs=[f"{name}=the {name.lower()}" for name in sorted(listed)])
+        self.assertIn("the owner", brief)
+        self.assertFalse(listed & set(roles.SLOT.findall(brief)))  # every listed slot was filled
+
     def test_list_roles(self):
         done = subprocess.run([sys.executable, "-I", AGENT, "--list-roles", "--rulebook", self.rulebook],
                               capture_output=True, text=True, encoding="utf-8", check=False)
