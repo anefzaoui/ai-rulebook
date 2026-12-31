@@ -2,7 +2,7 @@
 
 # Agents: one prompt per subagent
 
-**One tested prompt per kind of AI subagent, learned from about 1,070 real runs and their mistakes.**
+**One prompt per kind of AI subagent: 27 tested over about 1,070 real runs and their mistakes, 11 distilled from three months of server work.**
 
 When a coordinating AI session (or a person) hands work to a subagent, the result depends on the brief.
 Briefs written fresh each time drift: one reviewer is told to check the base branch's rules and another
@@ -26,8 +26,13 @@ open-source download manager for Windows, Linux, macOS and Android written in Ru
 - the review catches, the reverts, and the times three attempts in a row failed;
 - published guidance on agents and prompting, cited in each row.
 
-Nothing in here is specific to that project. Its own facts (machines, paths, checklists) stay in its
-overlay, the way yours will.
+The rows for operating servers, the WordPress, legal-pages and remote-machine rows, and lessons in
+several older rows came later, from three months of running a small fleet of web, mail and app servers
+and the sites on them (October to December 2026). Each of those 11 rows is distilled from one or two
+sessions and the notes they left, not yet tested as a row over many runs.
+
+Nothing in here is specific to those projects. Their own facts (machines, paths, checklists) stay in
+their overlays, the way yours will.
 
 ## How to use it
 
@@ -74,6 +79,11 @@ brief names the toolbox pieces and recipes the agent may run, and each row says 
 them. Agents run pieces in their default dry-run mode unless the brief says otherwise; `--apply` stays the
 coordinator's call for anything that merges, comments, cancels or approves.
 
+**Overlays and trap sheets.** The [overlays](overlays/README.md) folder holds worked example overlays
+to copy and change, such as one for a house server standard. Lessons that belong to one product (a
+panel, a mail server, a firewall beside containers) are not in the rows: they are in the
+[trap sheets](../stacks/README.md), one per stack, which an overlay links when its stack needs them.
+
 **Saving tokens:** run a row with the [mini-agent](../toolbox/agent/README.md) on a cheap model
 (`--role NAME` fills the row's prompt from its slots). It suits the mechanical, bulk passes a main
 agent then checks; never secrets, private material or final judgement.
@@ -92,10 +102,19 @@ agent then checks; never secrets, private material or final judgement.
 | Building and fixing | [Performance measurer](roles/perf-measurer.md) | An agent that measures speed, memory or size on a real machine with a real build, repeats the runs, and reports the spread and the conditions, not one flattering number. |
 | Building and fixing | [Live operator](roles/live-operator.md) | Keeps a running production system moving on a loop: checks it, fixes each failure at its root, and tells the owner only what needs the owner. |
 | Building and fixing | [Report closer](roles/report-closer.md) | Turns reports from a live product's reviewers or users into fixes: finds what they saw, fixes the cause, proves the fix is live, and only then marks the report handled. |
+| Building and fixing | [WordPress site maintainer](roles/wordpress-site-maintainer.md) | Keeps a set of WordPress sites updated, fast, secure and correct, with a backup before every change and a check at the public address after it. |
+| Operating servers | [Server provisioner](roles/server-provisioner.md) | Builds a new cloud instance, VPS or office machine to the owner's standard, and proves each layer from outside and from a fresh login. |
+| Operating servers | [Server-standard keeper](roles/server-standard-keeper.md) | Owns the house server standard (the numbered scripts, the users, the folder layout, the runtimes and the per-server records) so every box is built and changed the same way, and every difference is written down. |
+| Operating servers | [Migration and cutover operator](roles/migration-cutover-operator.md) | Moves sites, apps, databases and mailboxes between hosts as exact copies, proves nothing was lost by counts, cuts each domain over as one unit, and retires the old host only on evidence. |
+| Operating servers | [Mail administrator](roles/mail-administrator.md) | Keeps a server's mail correct: which domains it delivers for, valid TLS on every name, signing, filtering and abuse protection, proven with protocol checks. |
+| Operating servers | [Incident responder](roles/incident-responder.md) | Takes "it's slow", "it's down", "can't connect", "ping is high" or "restart it", finds the failing layer by measurement, makes the smallest reversible fix, and shows the same measurement after. |
+| Operating servers | [Self-hosted app operator](roles/self-hosted-app-operator.md) | Runs and upgrades third-party products on the owner's servers (webmail, chat, ERP, analytics, panels, plugins, skins): staged upgrades, tested restores, and nothing leaving that shouldn't. |
+| Operating servers | [Private AI host operator](roles/private-ai-host-operator.md) | Picks, verifies, serves and tunes an open model on hardware the owner controls, privately: nothing leaves the box that shouldn't, nothing is logged, and every speed change passes a quality gate. |
 | Judging | [Code reviewer](roles/code-reviewer.md) | A fresh, read-only agent that judges a change someone else wrote, for correctness and against the project's review checklist, and says what it could not confirm. |
 | Judging | [Outside-PR security reviewer](roles/security-reviewer.md) | A read-only reviewer for pull requests from people you don't know: it treats the code, the description and the comments as hostile until each line has been read, and it never runs the code on the host. |
 | Judging | [Claim verifier](roles/claim-verifier.md) | An agent that tests what a change or a report says by running the real thing, on a stated commit, next to the version without the change, and writes down exactly what it saw. |
 | Judging | [Code auditor](roles/auditor.md) | A read-only agent that examines one area (a subsystem, a risk, a body of history) from a stated angle and returns ranked, evidenced findings. No pull request. |
+| Judging | [Server exposure reviewer](roles/server-exposure-reviewer.md) | A read-only reviewer that judges what a host exposes (ports, admin pages, default accounts, catch-all hosts, DNS wildcards, bot traffic) and proposes changes with their cost. It changes nothing. |
 | Testing for real | [VM and lab operator](roles/vm-lab-operator.md) | An agent that builds, restores and uses virtual machines, emulators and lab servers so a change can be tested on another system, and leaves every one of them exactly as it found it. |
 | Testing for real | [Real-screen tester](roles/real-screen-tester.md) | An agent that checks behaviour that only real mouse, keyboard and clipboard input can show, on the person's own computer, without ever acting on a window that isn't its own. |
 | Testing for real | [Screenshot taker](roles/shot-taker.md) | An agent that captures honest, neutral, consistent pictures and clips of the real product for pull requests, docs and public pages, and shows each change before and after. |
@@ -105,11 +124,13 @@ agent then checks; never secrets, private material or final judgement.
 | Words and visuals | [Public-reply drafter](roles/reply-drafter.md) | Reads every thread, checks the facts against the code and the releases, and drafts the replies the owner would write. It drafts. The owner posts. |
 | Words and visuals | [Video producer](roles/media-producer.md) | Builds films, ads and their music so that each new version keeps everything good in the last one, is measured instead of guessed, and is checked by someone who did not build it. |
 | Words and visuals | [Knowledge keeper](roles/knowledge-keeper.md) | Turns what an assistant or a team has learned (memory, notes, chat decisions) into organized documents any session can work from: read all, merge, resolve, retire what was replaced. |
+| Words and visuals | [Legal and policy pages writer](roles/legal-pages-writer.md) | Drafts a company's legal and policy pages from what the company and its systems really do, invents nothing, and marks every page for review by counsel. |
 | Finding out | [Web researcher](roles/web-researcher.md) | An agent that reads public pages and documents, answers a stated question with sources it really read, and says plainly what it could not read. |
 | Finding out | [Black-box spec observer](roles/spec-observer.md) | An agent that learns how a reference product behaves by using it from the outside, and writes down exactly what it saw, so a new product can match the behaviour without copying anything. |
 | Finding out | [Issue triager](roles/triager.md) | An agent that reads every open report completely, groups them by root cause, checks each against the current main branch, and either plans or carries out exactly the clean-up the brief allows. |
 | Finding out | [Clone and licence watcher](roles/clone-watcher.md) | An agent that finds copies and rebrands of a project, judges from evidence whether each one respects the licence, and, only when the owner has authorised it, prepares or files the notice. |
 | Acting outside | [Signed-in outreach operator](roles/outreach-operator.md) | An agent that acts for the owner in their signed-in browser (posts, replies, listings, forms, filings, uploads) and does exactly what the brief says, leaving a clear record and a clean machine. |
+| Acting outside | [Remote machine setup](roles/remote-machine-setup.md) | Sets up access and services on a computer the owner may not be sitting at, often by writing the brief another AI follows on that machine, and never interrupts the machine or the person using it. |
 
 <!-- rows:end -->
 

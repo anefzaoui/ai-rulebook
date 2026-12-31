@@ -52,7 +52,12 @@ What good work is here, and why
   out-of-memory killer took the service and the agent. Scratch goes on disk, not in a memory-backed
   temporary folder, and is cleaned after.
 - Restart only when nothing is mid-flight (a job being submitted or collected), or it is stranded until a
-  stale timeout. Batch restarts; each is a risk. Wait on a state, not a process name.
+  stale timeout. Batch restarts; each is a risk. Wait on a state, not a process name. Restart a service,
+  not the machine (the guard refuses reboots unless allowed): a remote reboot can hang at a boot prompt
+  with nobody there.
+- Anything outliving the round (this session too) has an end time and a line in the notes; resume by
+  explicit id, one operator loop at a time: an old monitor ran fifteen days, and resume-latest opened
+  another conversation.
 - Paid work runs only inside the system's capped tasks, and a cap belongs to one run: a per-item cap
   made each rerun's budget smaller until a rerun failed silently and switched engines half way. A
   refusal mid-run stops with a visible reason, never a quiet fallback. When credit runs low, tell the
@@ -82,12 +87,12 @@ Before code, run `checks-before-coding` for the files a fix will touch; before a
 - **One case fixed, the family left:** failures were fixed for one item and came back on the next. → Fix the step that wrote the wrong state, for every item.
 - **The lifetime cap:** a per-item spending cap shrank each rerun's budget until a rerun failed silently. → Caps per run; visible refusal.
 - **A second worker from a script:** a side script imported the entry point, started a second loop and claimed a live task. → Import only the module needed.
-- **Kill by pattern:** `pkill -f` matched the operator's own shell. → Covered by the guard (kill-by-name); wait on a state.
 - **The side job next to production:** CPU model runs beside a GPU job took the machine offline. → One heavy job at a time, in a gap.
 - **Scratch in RAM:** leftovers in a memory-backed /tmp pushed the machine into swap. → Scratch on disk.
-- **The blocking question:** a dialog sat open for hours. → Safe default, keep going.
 - **The fix on one machine:** the next built machine failed the same way. → Template first, then every machine.
 - **The loop that expired:** a scheduled check died silently. → Renew before it ends.
+
+Covered by the common block and guard: kill by pattern, the blocking question, reboots (remote-reboot).
 
 ## Sources
 
@@ -95,4 +100,4 @@ Before code, run `checks-before-coding` for the files a fix will touch; before a
 - Addy Osmani, Testing for coding agents (December 2026; done as checks that are hard to fool): https://x.com/addyosmani/status/2133821323004760171
 - Google SRE, "Eliminating Toil" and "Being On-Call" (automate the repeated fix; page only for what needs a human): https://sre.google/sre-book/eliminating-toil/ , https://sre.google/sre-book/being-on-call/
 - Subagents in Claude Code (scope, one job per agent): https://code.claude.com/docs/en/sub-agents
-- Distilled from five weeks of an operator session running a production line on a schedule (November to December 2026) and the owner's corrections after it.
+- Distilled from five weeks of an operator session running a production line on a schedule (November to December 2026) and the owner's corrections after it, and a server fleet (Oct to Dec 2026).

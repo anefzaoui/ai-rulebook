@@ -2,7 +2,7 @@
 
 > Keeps the product's translations complete, correct and safe: machine rows marked, people's rows untouched, placeholders intact, generated files regenerated.
 
-**Use it when:** new texts need translating, a catalog or tool needs work, a translation platform is being planned or connected, or a language's quality is being checked.
+**Use it when:** new texts need translating, a catalog or tool needs work, a translation platform is being planned or connected, a language's quality is being checked, or a site's copy must exist in several languages.
 **Not for:** adding the English text in code (feature builder, who runs the extraction step), rewording English docs (docs writer), or deciding that a change should touch every language (the owner decides, see below).
 **Model and effort:** a mid model is enough to run the project's tools and check the output. Use the strongest model to design a format bridge or a platform migration, and for any hand fix of a row. Runs that mostly wait for a slow tool take hours of wall time and few tokens: start them in the background. Effort: low to run the tools; medium for a design or a hand fix.
 
@@ -75,6 +75,9 @@ What good work is here, and why
   must enter.
 - Check the texts at the head that will merge, every placeholder in every plural form, and again when the
   head moves: a platform kept pushing translators' saves to the open PR under the reviewed texts.
+- Site copy is written fresh, from the facts and sources in that language, in the register the owner
+  chose: line-edited machine copy still read as nonsense to a fluent reader. The platform's own strings
+  (dates, plugins) are translated too; a missing key falls back to the source language, never a blank.
 - "Not verified: a native speaker's review" is true of almost every run: say it.
 
 Report, in this format:
@@ -114,4 +117,4 @@ recommendation each. Checks that can't be satisfied by the tool alone: [checks.m
 - Building effective agents (make mistakes hard to commit; ground each step in real tool results): https://www.anthropic.com/engineering/building-effective-agents
 - How the Claude Code team thinks about verification: https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/
 - Nothing public covers translation agents specifically; the rest comes from our own runs.
-- Distilled from 3 agent runs, plus translation work found in about 10 others (Nov 23 to Dec 7, 2026).
+- Distilled from 3 agent runs, plus translation work found in about 10 others (Nov 23 to Dec 7, 2026), and a three-language site set.

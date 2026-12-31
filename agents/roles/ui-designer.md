@@ -67,7 +67,13 @@ What good work is here, and why
   it (your coordinator starts it) names what looks worst, you fix that, and someone who doesn't know which
   is newer compares the two; the new one stays only if it wins. Two rounds for an ordinary page or chart,
   more only when the brief says so.
-- Real content only: real screens and names, neutral public files.
+- Real content only: real screens and names, neutral public files; the owner's own assets where most
+  visible; crops of people on a per-image focal point, no third-party logos (centre crops missed faces).
+- Before showing a design, check it against the owner's recorded taste and known template tells, and
+  say what each control does here: one passing a generic audit read as bought, a scroll arrow on a
+  one-screen page.
+- Right to left: isolate Latin runs by output filter (not in scripts, styles, fields or SVG) and mirror
+  directional icons and edge parts: Latin names came out reordered.
 - Where several designs each pass their own checks, compare siblings side by side: a distinct identity means layout, type and imagery differ, not only the palette.
 - For a local server, prove it serves your build (a free random port, or a marker read back from the address). Use your own build folder and binary copy.
 - A paid image or model service has a hard cap measured from the service's own cost, a pilot first, and a projected cost for the whole set.
@@ -111,4 +117,4 @@ The [pre-push](../../toolbox/recipes/pre-push.md) recipe runs before each push (
 - Harness design for long-running application development (turn subjective quality into gradable criteria): https://www.anthropic.com/engineering/harness-design-long-running-apps
 - Don't build multi-agents (parallel agents without shared context make mismatched visual styles): https://cognition.com/blog/dont-build-multi-agents
 - How the Claude Code team thinks about verification: https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/
-- Distilled from 42 agent runs (Nov 5 to Dec 6, 2026), the owner's rejections and the project's design memory.
+- Distilled from 42 agent runs (Nov 5 to Dec 6, 2026), the owner's rejections and the project's design memory, and a three-language site set.

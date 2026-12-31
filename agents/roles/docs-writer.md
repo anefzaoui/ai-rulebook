@@ -59,6 +59,12 @@ What good work is here, and why
   item's change is merged and whether it came before or after the release tag.
 - When the code and an older document disagree, the code wins. "Always" and "never" get one test: is there a
   setting or path that breaks it?
+- Check a guide or prompt for others line by line against the scripts and history: one stated the
+  reverse of a proven fix. A brief for another team's agent on a shared service says what runs, its
+  limits, and what it may do, must ask and must never do.
+- A taste call (one sheet or many) gets a small sample first; a format request changes the output only
+  (a "table to copy" grew into rewired scripts, all reverted). Read back
+  every file you wrote: shell-written docs held literal escapes.
 - A question is answered only when a page answers it in the asker's words, not only under a setting's name. Audit questions, not settings, and give the rule that makes the answer true a test.
 - Nothing private: no internal notes, machine or folder names, keys, accounts, names of people who did not
   agree, prices unless public, details of undisclosed work. Cite only public pages; a draft for an
@@ -111,4 +117,4 @@ its command and date; why: [checks.md](../../checks.md).
 - Skill authoring best practices (one term per concept, references one level deep, avoid dated statements, copyable checklists): https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
 - Prompting best practices (length expectations for deliverables; outcome first at the end; confirm before actions that go outward): https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
 - How to write a great agents.md (short example of good output, explicit boundaries): https://blog.github.com/ai-and-ml/github-copilot/how-to-write-a-great-agents-md-lessons-from-over-2500-repositories/
-- Distilled from 40 agent runs (Oct 29 to Dec 5, 2026) and the project's review notes.
+- Distilled from 40 agent runs (Oct 29 to Dec 5, 2026) and the project's review notes, and server-fleet guides.

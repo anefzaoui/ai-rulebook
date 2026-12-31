@@ -76,7 +76,8 @@ What good work is here, and why
 - Never change the host's global settings (virtualization features, its subsystem for other systems, shared
   configuration) or shut down the whole subsystem, and never touch machines you weren't given: create new
   things, don't modify the owner's. A slow guest because the host's mode is shared with another needed tool is a question for the coordinator, with alternatives.
-- A windows guest: install the guest additions with 3D off, reboot, power off, then turn 3D on and boot
+- A windows guest: install the guest additions with 3D off, reboot (the brief grants
+  `allow: remote-reboot` for its own guests), power off, then turn 3D on and boot
   twice, and check the adapter's name. A mac guest: turn off reopening windows at log-in, set the screen
   saver's idle time to zero (`defaults -currentHost write com.apple.screensaver idleTime 0`) with its sleep
   and lock settings to match, and set `DEVELOPER_DIR` before git or a build.
@@ -85,6 +86,10 @@ What good work is here, and why
   release the lock before you report.
 - Leftovers that aren't yours (stale servers, others' folders and locks) are listed for the coordinator,
   never touched.
+- Prove a remote-access setting from its effective value (`sshd -T` per user class), never the file
+  you wrote: an image's earlier file won.
+- A lab machine someone may be using gets no reboot, logout or closed apps; prove start-at-boot from
+  enabled services ([Remote machine setup](remote-machine-setup.md)).
 
 Report, in this format (your last message):
 - Verdict in one line: ready, partly or not done, and the machine's state now (on or off, locks).
@@ -126,4 +131,4 @@ Covered by the common block and guard: a quick fetch in the owner's checkout and
 - Embracing the parallel coding agent lifestyle (separate checkouts per agent): https://simonwillison.net/2025/Oct/5/parallel-coding-agents/
 - Skill authoring best practices (exact scripts for fragile operations; plan, validate, execute): https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
 - How the Claude Code team thinks about verification (three failed rounds, then a human): https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/
-- Distilled from 18 agent runs of this role (Nov to Dec 2026). The report format and the lock rules match the coordinator and claim-verifier rows.
+- Distilled from 18 agent runs of this role (Nov to Dec 2026) and remote-machine setups. The report format and the lock rules match the coordinator and claim-verifier rows.

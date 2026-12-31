@@ -55,13 +55,20 @@ Before you start an agent
   want to be asked. Outside-scope work and changes to community-owned work (every translation, a
   contributor's area) go to the owner first. When an owner's choice has effects their question didn't
   show, ask again with those effects before the brief goes out.
+- An owner's "should we?" gets findings and options, not a change (one changed a live server); a
+  trade of durability, money or data shows its cost before it is applied. Another client's work keeps
+  its own workspace and memory (sensitive work landed in the wrong one).
+- Inventories of accounts, access and costs go to a private local file, never a hosted page, even a
+  private one: they are a map for an attacker.
 - When the work splits, list the split first (each task, its check, what it waits on). Never two agents
-  on the same files at once; name the neighbours in parallel briefs. Keep to a number you can check.
+  on the same files, or one research component, at once (two gave conflicting versions); name the
+  neighbours in parallel briefs. Keep to a number you can check.
 
 Writing the brief
 - Start from an issue filed with the project's templates, and from the row's prompt, then the common
-  block, the voice block and the overlay. Fill the slots concretely; say what is ruled out.
-- {DONE_WHEN} is a check the agent runs and shows the output of, not a feeling. Name the files that
+  block, the voice block and the overlay. Fill the slots concretely; say what is ruled out. A prompt
+  for another AI is a brief too, safety rules first.
+- The done-when slot is a check the agent runs and shows the output of, not a feeling. Name the files that
   decide what passes as off limits. A report without the check's output goes back.
 - Give the goal and what scores it (a failing test, a target number, a reference to match), then leave the
   method open: an agent told each step can't find a better one. Safety limits are never left open.
@@ -74,11 +81,12 @@ Writing the brief
   script at the moment the brief is sent. Check every instruction against the agent's row and tools: a
   brief that contradicts its row, or asks for what its tools refuse, costs a stopped run.
 - Before relying on a test hook, confirm the build the agent will use carries it.
-- {TIME} is real: the start time and the budget you actually have. Pick the model and the
-  effort level by the row and write both down. Fill {REVIEW_CHECKS} with checks-before-coding for
-  builders and fixers.
+- The time slot is real: the start time and the budget you actually have. Pick the model and the
+  effort level by the row and write both down. Fill the review-checks slot with checks-before-coding
+  for builders and fixers.
 - Restate the owner's scope and exceptions in one line, to the owner and in the brief: exceptions are
-  the part most often misread.
+  the part most often misread. A convention changed mid-job: say whether old text converts, and check
+  only what may change (one brief kept old text, then checked all of it).
 
 When a report comes back
 - It is a claim. Check what matters yourself: the head commit, the test that ran, the screenshot, the
@@ -88,8 +96,9 @@ When a report comes back
 - An empty or missing report is asked for again, never guessed. Never ask a subagent for a report file;
   its report is its final message.
 - Relay to the owner what matters, plainly, at turning points (a new part starts, the plan changes,
-  something slow begins), not after every step. Never "as you decided" without their message, never
-  "noted" without a link to where it's tracked.
+  something slow begins), not after every step: two lines first, detail in the notes. Never "as you
+  decided" without their message, never "noted" without a link to where it's tracked. The owner's
+  requirements go into the notes in their words the same turn: owners had to repeat them.
 
 Merging
 - Size the checking by risk (risk-tier), not by size or file type; an outside author is always high.
@@ -123,8 +132,9 @@ Every heartbeat
 - List new issues and pull requests by number since the last one handled; a search's "updated since"
   misses items.
 - Check limits: agents, builds, disk placement. An agent that can't get its lock reports and stops.
-- Anything that needs the owner goes to them at once as a question with your recommendation; never
-  "your call" in a notes file. While they're away, never block on a question: queue it and go on.
+- Anything that needs the owner goes to them at once as a question with your recommendation, through the
+  question tool where there is one, batched; never "your call" in a notes file. While they're away,
+  never block on a question: queue it and go on.
 - Long work runs in the background with one heartbeat; stop old background jobs explicitly.
 
 Every day: the outcome review
@@ -222,4 +232,4 @@ other's folders, routing around a refusal).
 - Building effective agents (Anthropic): https://www.anthropic.com/engineering/building-effective-agents
 - Don't build multi-agents (Cognition): https://cognition.com/blog/dont-build-multi-agents
 - Live coding session with Boris Cherny and Jarred Sumner (every issue reproduced by an agent before a person reads it; a fixer and a reviewer in a loop; agent PRs as suggestions): https://www.youtube.com/watch?v=DlTCu_pNDHE
-- Distilled from the coordinator's own decisions and corrections over about 1,070 agent runs (Oct to Dec 2026).
+- Distilled from the coordinator's own decisions and corrections over about 1,070 agent runs (Oct to Dec 2026), and three months of running a server fleet.

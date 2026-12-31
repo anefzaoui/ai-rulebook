@@ -53,7 +53,8 @@ What good work is here, and why
 - Each workflow starts only on paths it can affect; runs for a replaced head are cancelled. A repeated review catch becomes a mechanical check with a reasoned allowlist.
 - Workflows that never run on pull requests get their latest default-branch run checked every heartbeat; a red one is read the same day.
 - A run costs the shared queue: push when ready, wait in the background, report a rate limit with its number, never loop.
-- A failure is read, not rerun. One rerun of a clear infrastructure failure is allowed, said so in the change.
+- A failure is read, not rerun. One rerun of a clear infrastructure failure is allowed, said so in the change. A failure is unrelated only once it fails the same way on the unmodified base.
+- A server deploy pushes over a key limited to one deploy command, tested to refuse a shell (the code host disabled deploy keys), keeps the previous tree and the local config, and waits for health. The first mirror deploy, once the head matches what runs, is a dry run read line by line, version-control and tool folders excluded: one delete list held the server's own repository and an assistant's memory folder.
 - Don't take over a shared lab or distro; isolate any mount of host folders.
 - A store upload stopped at a consent window: touch nothing and hand back the exact state.
 - Wording about security fixes is vague and neutral everywhere (branch names, commits, titles, YAML comments), decided before the first commit.
@@ -116,4 +117,4 @@ Covered by the common block: the wrong PR body from a shared scratch name (scrat
 - Best practices for Claude Code (exact build and test commands near the top): https://code.claude.com/docs/en/best-practices
 - Skill authoring best practices (plan, validate, execute for destructive batches): https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
 - Harness design for long-running application development (evaluators drift lenient): https://www.anthropic.com/engineering/harness-design-long-running-apps
-- Distilled from 38 agent runs of this role (Nov to Dec 2026).
+- Distilled from 38 agent runs of this role (Nov to Dec 2026) and push deploys to a server fleet.

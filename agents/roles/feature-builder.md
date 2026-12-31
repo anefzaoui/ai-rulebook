@@ -2,7 +2,7 @@
 
 > Builds one new feature or planned change in its own checkout, follows the project's rules end to end, and hands back a PR that proves it works.
 
-**Use it when:** the change has an owner-approved scope, an issue or plan to read, and ends in a PR.
+**Use it when:** the change has an owner-approved scope, an issue or plan to read, and ends in a PR; also a patch, with its upstream PR, to an app the owner runs.
 **Not for:** fixing a reported bug (bug fixer), an architecture question with no decided scope (research and plan first), or a pure documentation change (docs writer).
 **Model and effort:** the strongest model for anything that touches an architecture, a security surface, painting, or several packages. A mid model only for a text or data feature with an exact spec. Runs that used one to forty tool calls produced nothing and had to be repeated, so check an empty or tiny report at once. Effort: medium; high for an architecture or a security surface.
 
@@ -59,6 +59,10 @@ What good work is here, and why
 - A feature works on every supported system or says why not (a comment next to the guarded code).
 - All user-visible text goes through the translation layer (run the extractor); docs, feature list, roadmap and changelog are updated in public-safe words.
 - Learn behaviour from public documentation, or black-box use of a reference product when the brief allows; take no code, art, text or names. Observations go into the private notes file the brief names, never the repo, a PR or a comment; search the diff and message before pushing.
+- Patching someone else's deployed app: search its settings, docs and the machine's runbook for an
+  option first (a "missing feature" was a documented local default). A needed patch is minimal, local
+  and noted on the machine; the upstream PR follows that project's rules, shows outside failures on the
+  unmodified base, and is watched, never merged by you. After the release, move to it.
 - Don't hand back "CI pending" without the head and the pending jobs; when CI outlasts your budget, hand back anyway with jobs passed and pending and "no watcher running". Check a tiny result of a run at once.
 
 Report, in exactly this shape (CI pending is said first):
@@ -106,6 +110,6 @@ Covered by the common block: a stopped build leaving a lock (cleanup and lock li
 - Addy Osmani, Testing for coding agents (December 2026; tests first, kinds that are hard to fool, frozen end-to-end contracts): https://x.com/addyosmani/status/2133821323004760171
 - Lydia Hallie, Rethinking Claude Code best practices (December 2026; acceptance tests before code, differential tests for migrations): https://claude.dev/blog/rethinking-claude-code-best-practices/
 - Don't build multi-agents (conflicting assumptions): https://cognition.com/blog/dont-build-multi-agents
-- Distilled from 118 agent runs and their hand-back reports (2026-11-02 to 2026-12-08).
+- Distilled from 118 agent runs and their hand-back reports (2026-11-02 to 2026-12-08), and a self-hosted app's patch.
 - **The whole suite started someone else's program:** a feature's agent ran the full browser suite, whose excluded cases started another program installed on the machine and opened its windows. Rule: run the cases your change adds or touches; the full suite only where the brief says it is safe, and a guard that misses a case gets fixed in the suite, not remembered.
 - **Checked for one system, broke another:** a feature for one system changed a file that two systems compile, was cross-checked only for the one it was for, and the other's CI failed on code that system never uses. Rule: a changed file gets checked for every system that compiles it.

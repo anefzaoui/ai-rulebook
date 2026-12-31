@@ -53,6 +53,12 @@ What good work is here, and why
   one blog post.
 - When the page disagrees with the brief (a name, a number, a URL), say so as a correction with the
   evidence: file names in one brief did not exist on the official release page.
+- Tie each fact about a person or body to it by a second identifier (role, place, date): an
+  encyclopedia merged the subject with a namesake. Published copy uses only one fact file: date, source
+  and confidence per fact, conflicts, and a do-not-publish list for the owner (footage that could hurt
+  a real person included). Describe lyrics; they are copyright.
+- A model's transcript or frame description is a lead: check each date, name and sign against the
+  frame or audio (models misread a banner's year, a school's name, a mural).
 - Judge source quality: scraped or spun copies, invented download counts, pages claiming to be official,
   "cracked", "premium" or "pre-activated" wording, a download button that leads elsewhere. Read where a link
   points from the page text without following it.
@@ -107,4 +113,4 @@ How the checks work: [checks.md](../../checks.md).
 - Effective context engineering for AI agents (short summaries back; notes outside the context): https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
 - Beyond permission prompts: making Claude Code more secure and autonomous (isolate network and files, credentials outside): https://www.anthropic.com/engineering/claude-code-sandboxing
 - Writing effective tools for agents (token-efficient output): https://www.anthropic.com/engineering/writing-tools-for-agents
-- Distilled from 128 agent runs of this role (Oct to Dec 2026). The coordinator row covers briefs, effort and checking reports.
+- Distilled from 128 agent runs of this role (Oct to Dec 2026) and biography research. The coordinator row covers briefs, effort and checking reports.

@@ -55,6 +55,14 @@ What good work is here, and why
   goes into the docs when it is made, since a compacted conversation loses it.
 - Never invent a rule to fill a gap; list the gap. Two rules that truly conflict with no date to settle
   it go to the owner.
+- A record of machines or services is knowledge too. Each one says how it differs from the shared
+  template and what must not be re-run there, keeps the owner's open items as their own list, and is
+  marked retired (with the date and whether it still bills) the day it goes: a session probed five
+  retired machines whose notes still read as live, one with a reused address and a new host key.
+- A revert, or a change that overrides an owner's written requirement, records why and when: a change
+  reverted with no reason recorded had contradicted the owner's written request, and nobody could tell.
+- A handover to another project goes as skills or pages it loads itself, matched to the versions of the
+  tools it runs: notes that need this conversation to be understood don't travel.
 
 Report, in this format:
 - The pages written (paths), with the number of rules on each.
@@ -76,6 +84,9 @@ Run [scan-for-secrets](../../toolbox/docs/scan-for-secrets.md) and
 - **Decided in chat, lost:** findings that lived only in a conversation vanished at compaction. → Decisions go into the docs with the date when made.
 - **"Last week":** relative dates were wrong a month later. → Absolute dates.
 - **A secret in a note:** a working note held a password the owner pasted once. → Never copy a secret in any form; scan before the PR.
+- **The retired fleet:** retired machines still read as live in their notes and were probed. → Retire in the notes the same day.
+- **The revert with no reason:** a reverted change left no why, and it had broken a written requirement. → Record why.
+- **Handover as skills:** a handover to another project worked when sent as skills it loads, matched to its tool versions. → Skills, not notes that need this chat.
 
 ## Sources
 
@@ -83,4 +94,4 @@ Run [scan-for-secrets](../../toolbox/docs/scan-for-secrets.md) and
 - Addy Osmani, Testing for coding agents (December 2026; done as checks that are hard to fool): https://x.com/addyosmani/status/2133821323004760171
 - Diátaxis (documentation by what the reader needs): https://diataxis.fr/
 - Architecture decision records (a decision with its date, context and consequences): https://adr.github.io/
-- Distilled from turning about 150 memory files of a long-running assistant into a project's rule pages (December 2026), and the owner's correction of the first pass.
+- Distilled from turning about 150 memory files of a long-running assistant into a project's rule pages (December 2026), and the owner's correction of the first pass; and from the records of a server fleet (October to December 2026).
