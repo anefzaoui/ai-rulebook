@@ -1,0 +1,3 @@
+# The domains this box delivers mail for (postconf virtual_mailbox_domains, one per line).
+example.org
+example.com

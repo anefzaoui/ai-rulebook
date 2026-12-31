@@ -1,0 +1,28 @@
+; Collected with: dig +noall +question +answer @ns1.example.net NAME TYPE, one query after the other.
+;example.org.                   IN      NS
+example.org.            86400   IN      NS      ns1.example.net.
+example.org.            86400   IN      NS      ns2.example.net.
+;example.org.                   IN      A
+example.org.            300     IN      A       192.0.2.10
+;www.example.org.               IN      A
+www.example.org.        300     IN      CNAME   example.org.
+example.org.            300     IN      A       192.0.2.10
+;shop.example.org.              IN      A
+shop.example.org.       300     IN      A       198.51.100.7
+;blog.example.org.              IN      A
+blog.example.org.       300     IN      A       192.0.2.10
+blog.example.org.       300     IN      A       198.51.100.7
+;old.example.org.               IN      A
+;api.example.org.               IN      AAAA
+;example.org.                   IN      MX
+example.org.            3600    IN      MX      10 mail.example.org.
+;example.org.                   IN      TXT
+example.org.            300     IN      TXT     "v=spf1 mx -all"
+example.org.            300     IN      TXT     "site-verification=0000-fake-0000"
+;_dmarc.example.org.            IN      TXT
+_dmarc.example.org.     300     IN      TXT     "v=DMARC1; p=reject; " "rua=mailto:dmarc@example.org"
+;example.com.                   IN      MX
+example.com.            3600    IN      MX      10 mx1.mail-provider.example.net.
+example.com.            3600    IN      MX      20 mx2.mail-provider.example.net.
+;example.net.                   IN      MX
+example.net.            3600    IN      MX      10 MAIL.example.org.

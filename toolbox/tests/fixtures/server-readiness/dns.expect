@@ -1,0 +1,3 @@
+example.org       A    192.0.2.10
+example.org       MX   mail.example.org
+mail.example.org  A    192.0.2.10

@@ -1,0 +1,10 @@
+# sshd as it must be for every user class, then per class.
+PasswordAuthentication = no
+KbdInteractiveAuthentication = no
+PermitRootLogin ~ ^(no|prohibit-password|without-password)$
+
+[deploy]
+AllowTcpForwarding = no
+
+[admin]
+AllowTcpForwarding = yes

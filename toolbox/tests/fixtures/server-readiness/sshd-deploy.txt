@@ -1,0 +1,7 @@
+port 22
+permitrootlogin without-password
+pubkeyauthentication yes
+kbdinteractiveauthentication no
+passwordauthentication no
+x11forwarding no
+allowtcpforwarding no

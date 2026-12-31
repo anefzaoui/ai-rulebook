@@ -1,0 +1,13 @@
+{"label": "host-c", "kind": "sockets", "key": "tcp 0.0.0.0:22", "value": "sshd", "unit": null}
+{"label": "host-c", "kind": "sockets", "key": "tcp [::]:22", "value": "sshd", "unit": null}
+{"label": "host-c", "kind": "sockets", "key": "tcp 0.0.0.0:25", "value": "master", "unit": null}
+{"label": "host-c", "kind": "sockets", "key": "tcp 0.0.0.0:443", "value": "nginx", "unit": null}
+{"label": "host-c", "kind": "sockets", "key": "tcp 127.0.0.1:3306", "value": "mariadbd", "unit": null}
+{"label": "host-c", "kind": "sockets", "key": "tcp 0.0.0.0:6379", "value": "redis-server", "unit": null}
+{"label": "host-c", "kind": "units", "key": "ssh.service", "value": "active disabled", "unit": null}
+{"label": "host-c", "kind": "units", "key": "ssh.socket", "value": "active enabled", "unit": null}
+{"label": "host-c", "kind": "units", "key": "nginx.service", "value": "active enabled", "unit": null}
+{"label": "host-c", "kind": "units", "key": "postfix.service", "value": "active enabled", "unit": null}
+{"label": "host-c", "kind": "units", "key": "mariadb.service", "value": "active enabled", "unit": null}
+{"label": "host-c", "kind": "units", "key": "redis-server.service", "value": "active enabled", "unit": null}
+{"label": "host-c", "kind": "units", "key": "app-api.service", "value": "active disabled", "unit": null}

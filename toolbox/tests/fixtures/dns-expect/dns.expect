@@ -1,0 +1,13 @@
+# What the zone should say after the move to 192.0.2.10. NAME TYPE VALUE
+example.org         NS     *
+example.org         A      192.0.2.10
+www.example.org     CNAME  example.org.
+www.example.org     A      192.0.2.10
+shop.example.org    A      192.0.2.10
+blog.example.org    A      192.0.2.10
+old.example.org     A      !
+api.example.org     AAAA   2001:db8::10
+ftp.example.org     A      192.0.2.10
+example.org         MX     mail.example.org
+example.org         TXT    "v=spf1 mx -all"
+_dmarc.example.org  TXT    v=DMARC1; p=reject;*

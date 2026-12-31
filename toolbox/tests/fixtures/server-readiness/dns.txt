@@ -1,0 +1,6 @@
+;example.org.                   IN      A
+example.org.            300     IN      A       192.0.2.10
+;example.org.                   IN      MX
+example.org.            3600    IN      MX      10 mail.example.org.
+;mail.example.org.              IN      A
+mail.example.org.       300     IN      A       192.0.2.10

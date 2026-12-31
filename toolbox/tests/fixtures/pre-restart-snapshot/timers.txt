@@ -1,0 +1,19 @@
+Id=apt-daily.timer
+Unit=apt-daily.service
+ActiveState=active
+ActiveEnterTimestamp=Sat 2026-11-21 09:00:00 UTC
+
+Id=logrotate.timer
+Unit=logrotate.service
+ActiveState=active
+ActiveEnterTimestamp=Sat 2026-11-21 09:00:00 UTC
+
+Id=run-r3f9c2a7d.timer
+Unit=run-r3f9c2a7d.service
+ActiveState=active
+ActiveEnterTimestamp=Wed 2026-12-16 08:50:00 UTC
+
+Id=old-report.timer
+Unit=old-report.service
+ActiveState=inactive
+ActiveEnterTimestamp=

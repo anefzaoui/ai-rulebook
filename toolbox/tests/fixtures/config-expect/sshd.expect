@@ -1,0 +1,17 @@
+# What sshd must use, read back with `sshd -T -C user=NAME,host=HOST,addr=ADDR` per user class.
+# Every user class:
+PasswordAuthentication = no
+KbdInteractiveAuthentication = no
+PubkeyAuthentication = yes
+# sshd -T prints prohibit-password under its old name, without-password.
+PermitRootLogin ~ ^(no|prohibit-password|without-password)$
+X11Forwarding != yes
+HostKey has /etc/ssh/ssh_host_ed25519_key
+
+[deploy]
+AllowTcpForwarding = no
+PermitTTY = no
+
+[admin]
+AllowTcpForwarding = yes
+AuthenticationMethods = publickey

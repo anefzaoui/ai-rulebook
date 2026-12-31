@@ -1,0 +1,5 @@
+# PHP, read back with `php -i` (the local value counts). Values compare without case.
+allow_url_include = off
+display_errors = off
+expose_php = off
+memory_limit ~ ^(256|512)M$
