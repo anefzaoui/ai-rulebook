@@ -83,7 +83,8 @@ HUNK_COUNTS = re.compile(r"^@@+((?: -\d+(?:,\d+)?)+) \+(\d+)(?:,(\d+))? @@+")
 
 # How a diff is asked for, so that a person's own git settings can't change what comes back: file
 # names always start with a/ and b/, also under diff.noprefix or diff.mnemonicPrefix.
-DIFF_OPTIONS = ["-U0", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/"]
+DIFF_OPTIONS = ["-U0", "--no-color", "--no-ext-diff", "--no-textconv", "--no-relative",
+                "--src-prefix=a/", "--dst-prefix=b/"]
 
 # Git writes a name with quotes, backslashes, control characters or (by default) letters outside
 # ASCII as a C string: "b/caf\303\251.txt", each byte outside ASCII as three octal digits.
@@ -154,7 +155,8 @@ def lines_of_history(revisions):
     lines written only while resolving a merge conflict are the one thing this does not see (scan
     such a merge with --diff <merge>^1..<merge>).
     """
-    out = common.run(["git", "log", "-p", *DIFF_OPTIONS, "--no-merges", "--format=commit %H", *revisions],
+    # --root keeps the first commit's diff even when log.showRoot=false is set in git config.
+    out = common.run(["git", "log", "-p", *DIFF_OPTIONS, "--root", "--no-merges", "--format=commit %H", *revisions],
                      exact=True)
     for commit, path, number, text in added_lines(out):
         yield f"{commit}:{path}", number, text

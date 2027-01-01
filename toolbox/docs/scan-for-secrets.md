@@ -34,9 +34,9 @@ python toolbox/components/scan-for-secrets.py PATH [PATH ...]   [--words FILE] [
 
 Give exactly one of `--diff`, `--git-files`, `--history` or paths.
 
-Every added line is read, whatever its file is called (letters outside ASCII, spaces, quotes),
-whatever it begins with, and whatever your own git settings do to a diff's headers. A line ends only
-at a line feed, as for git, so the line numbers are the ones git and your editor show.
+Every added line git diffs is read (see Limits for `-diff`), whatever its file is called (letters
+outside ASCII, spaces, quotes), whatever it begins with, and whatever your git settings do to a diff.
+A line ends only at a line feed, as for git, so the line numbers are the ones git and your editor show.
 
 In `text`, a character of a file's name that can't be printed (a line feed, an escape) is written as an
 escape (`\n`, `\x1b`; also a no-break space, `\xa0`), a name that begins with `::` gets `./` in front, and
@@ -109,7 +109,8 @@ nothing found (12 file(s), 2140 line(s) of text scanned)
 - It knows shapes, not secrets. A password with no telltale shape, in a variable with an unusual
   name, will pass. That is what the private words list is for: put the names, hosts and phrases you
   know must never appear.
-- Binary files are skipped.
+- Binary files are skipped. With `--diff` and `--history`, files marked `-diff` or given a binary
+  diff driver in `.gitattributes` are skipped too; use `--git-files` or pass paths directly.
 - With `--diff`, a secret that was already in the base is not reported (it is not new). Run
   `--git-files` once to clean up the present, and `--history` once for the past.
 - `--history` leaves merge commits out: a line written only while resolving a merge conflict is not

@@ -1,6 +1,7 @@
 """Tests for scan-for-secrets. The fake secrets are built at run time from pieces, so this file
 itself holds no string that the scanner (or any other scanner) would flag."""
 import os
+import sys
 import tempfile
 import time
 import unittest
@@ -250,6 +251,27 @@ class EveryAddedLineIsRead(unittest.TestCase):
             self.repos.git(self.repos.checkout, "config", "diff.mnemonicPrefix", "true")
             self.repos.git(self.repos.checkout, "reset", "--quiet", "--soft", "HEAD~1")
             self.assert_found(["--diff", "HEAD"], "a.txt", [5])
+
+    def test_textconv_relative_and_show_root_do_not_hide_added_lines(self):
+        # All three settings active at once: root token, outside-subfolder token, and textconv on *.txt.
+        with open(os.path.join(self.repos.checkout, "start.txt"), "w", encoding="utf-8", newline="\n") as handle:
+            handle.write("fine\n" + FAKE_GITHUB_TOKEN + "\n")
+        self.repos.git(self.repos.checkout, "commit", "--quiet", "--amend", "-a", "-m", "start")
+        root = self.repos.git(self.repos.checkout, "rev-parse", "HEAD")
+        os.mkdir(os.path.join(self.repos.checkout, "sub"))
+        sha = self.repos.commit({"start.txt": "clean\n", ".gitattributes": "*.txt diff=hide\n",
+                                 "sub/in.txt": "in\n", "a.txt": "fine\n" + FAKE_GITHUB_TOKEN + "\n"}, "add")
+        py = sys.executable.replace("\\", "/")
+        self.repos.git(self.repos.checkout, "config", "diff.hide.textconv", f'"{py}" -c "print(0)"')
+        self.repos.git(self.repos.checkout, "config", "diff.relative", "true")
+        self.repos.git(self.repos.checkout, "config", "log.showRoot", "false")
+        os.chdir(os.path.join(self.repos.checkout, "sub"))
+        self.assert_found(["--diff", "HEAD~1...HEAD"], "a.txt", [2])
+        code, out, err = run_main(piece, ["--history"])
+        self.assertEqual(code, 1)
+        self.assertEqual(records(out), [{"path": f"{sha[:12]}:a.txt", "line": 2, "kind": "GitHub token"},
+                                        {"path": f"{root[:12]}:start.txt", "line": 2, "kind": "GitHub token"}])
+        self.assertNotIn(FAKE_GITHUB_TOKEN, out + err)
 
     def test_a_merge_against_all_its_parents(self):
         # `<merge>^!` makes git write a combined diff: one sign column per parent, "@@@" headers.
