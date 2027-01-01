@@ -27,6 +27,10 @@ against each other). This page is those swaps, so you don't have to work them ou
   and dates confirmed, not remembered.
 - **A design:** looked at in the real page at the size it ships at, with real content (no placeholder
   text), light and dark if both exist, and next to its siblings (principle 4).
+- **Generated pictures:** each one opened at full size before the owner sees it, and counted: limbs,
+  fingers, wheels, objects the text names. For children, also ask what a child could copy (standing on a
+  chair, sitting on a window sill). Collect the faults and remake them in one batch: every extra round
+  costs the owner a run and a review.
 - **A translation:** read back in context, where the text appears, by a fluent reader when one exists.
   Placeholders and markup intact, nothing cut off by a longer word, right-to-left languages looked at.
   Machine-made rows are marked as such.

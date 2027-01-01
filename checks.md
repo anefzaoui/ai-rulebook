@@ -99,6 +99,27 @@ in a long session the instruction can be lost. Stronger, in order:
 3. **The same checks in CI on every pull request,** required for the merge. This one doesn't depend on how
    the session was set up, what it remembered, or what it decided along the way.
 
+## What a green suite can't tell you
+
+Tests prove the product runs. They don't prove it is right for the person using it. In a game for small
+children, about a thousand checks passed while two independent reviewers, one reading as a teacher and
+one playing as an impatient child, still found questions with two defensible answers, a puzzle that
+depended on telling two colours apart, and no help for a child who kept tapping the wrong thing.
+
+- **Have it used by someone who isn't trying to pass it.** Give the reviewer a person to be (tired, in a
+  hurry, tapping at random, unable to read) and ask what goes wrong, not whether it works.
+- **For anything with a right answer** (a quiz, a puzzle, a validation), ask the reviewer to defend each
+  wrong answer. If one can be defended, the question is broken, and no test will say so.
+- **Turn what they find into checks where a tool can hold it:** help appears after repeated wrong tries,
+  no pair is told apart by colour alone, a finger resting on the screen doesn't count as an answer.
+- **Review the version that ships.** A review of the first draft says nothing about the fixes made after
+  it. The same reviewers look again at the final state.
+- **A test can freeze the wrong rule.** One accepted a wrong order because its author thought the wrong
+  order was fine, so it stayed green while the product praised the opposite of what it had asked for.
+  When a rule is about people, have someone other than the author say what the right behaviour is.
+- **One edit can break its partner.** A changed picture or sentence broke the question asked about it a
+  page later. After an edit, check everything that refers to what changed, not only the thing itself.
+
 ## Every miss becomes a check
 
 When a bug gets through, ask which check would have caught it, and write that check. Once the same kind of
