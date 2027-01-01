@@ -1,0 +1,20 @@
+{"label": "host-b", "kind": "files", "key": "/var/www/example.org", "value": 120, "unit": "files"}
+{"label": "host-b", "kind": "bytes", "key": "/var/www/example.org", "value": 5243904, "unit": "bytes"}
+{"label": "host-b", "kind": "files", "key": "/var/www/example.com", "value": 40, "unit": "files"}
+{"label": "host-b", "kind": "files", "key": "/var/www/example.net", "value": 15, "unit": "files"}
+{"label": "host-b", "kind": "tables", "key": "mysql:shop", "value": 2, "unit": "tables"}
+{"label": "host-b", "kind": "rows", "key": "mysql:shop.orders", "value": 1520, "unit": "rows"}
+{"label": "host-b", "kind": "rows", "key": "mysql:shop.users", "value": 37, "unit": "rows"}
+{"label": "host-b", "kind": "maildir", "key": "/var/vmail/example.org/user-1", "value": 4, "unit": "messages"}
+{"label": "host-b", "kind": "maildir", "key": "/var/vmail/example.org/user-1/.Sent", "value": 2, "unit": "messages"}
+{"label": "host-b", "kind": "units", "key": "nginx.service", "value": "active enabled", "unit": null}
+{"label": "host-b", "kind": "units", "key": "shop-worker.service", "value": "active enabled", "unit": null}
+{"label": "host-b", "kind": "units", "key": "docs-api.service", "value": "active enabled", "unit": null}
+{"label": "host-b", "kind": "units", "key": "docker.service", "value": "active enabled", "unit": null}
+{"label": "host-b", "kind": "units", "key": "pm2-app-user.service", "value": "active enabled", "unit": null}
+{"label": "host-b", "kind": "pm2", "key": "daemon:app-user", "value": "running", "unit": null}
+{"label": "host-b", "kind": "pm2", "key": "app-user/shop", "value": "online saved", "unit": null}
+{"label": "host-b", "kind": "pm2", "key": "boot:pm2-app-user.service", "value": "active enabled", "unit": null}
+{"label": "host-b", "kind": "containers", "key": "blog-web", "value": "running unless-stopped", "unit": null}
+{"label": "host-b", "kind": "container-ports", "key": "blog-web", "value": "127.0.0.1:8080->80/tcp", "unit": null}
+{"label": "host-b", "kind": "containers", "key": "boot:docker.service", "value": "active enabled", "unit": null}

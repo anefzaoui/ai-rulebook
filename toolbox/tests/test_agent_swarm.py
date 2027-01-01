@@ -761,6 +761,96 @@ class Coverage(SwarmCase):
                 self.assertIn(expected, err)
 
 
+# Fake secrets, built from pieces so this file holds none of their shapes.
+TOKEN = "gh" + "p_" + "A1b2C3d4" * 5
+SECRET = "Zq" + "8w7e6r5t"
+URL = "https://deploy:" + SECRET + "@db.example.org/app"
+SHOWN = URL.replace(SECRET, "[redacted: URL credentials]")  # an ops shape: only the password goes
+
+
+class Redaction(SwarmCase):
+    """The swarm's own text (the task, the briefs, the review items, the coordinator's messages) is
+    redacted before a model sees it, as the members' tool results are, and the counts are reported."""
+
+    def sent(self):
+        """Everything the members' models were sent, as one text."""
+        return json.dumps([request["body"] for request in self.server.requests])
+
+    def test_the_task_roles_briefs_and_lenses_are_redacted_and_counted(self):
+        self.write(os.path.join(self.root, "task.md"), "Fix calc.py. The database is at " + URL + "\n")
+        self.write(os.path.join(self.root, "brief.md"), "Deploy with the token " + TOKEN + ".\n")
+        config = self.config(task=None, task_file="task.md", members=[
+            {"name": "a", "model": "model-a", "role": "fixer", "write": True, "brief_file": "brief.md"},
+            {"name": "b", "model": "model-b", "role": "skeptic", "lens": "pass" + "word: " + SECRET + " in configs"}])
+        self.script(post(kind="done", body="fixed"), post(kind="done", body="agreed"))
+        code, out, err, board = self.run_swarm(config=config)
+        self.assertEqual(code, 0, err)
+        sent = self.sent()
+        for value in (SECRET, TOKEN):
+            self.assertNotIn(value, sent)
+            self.assertNotIn(value, json.dumps(board) + out + err)
+        self.assertIn("[redacted: URL credentials]", sent)
+        self.assertIn("[redacted: GitHub token]", sent)
+        self.assertIn("[redacted: password assignment]", sent)
+        self.assertIn("swarm: task, briefs and coordinator: redacted 3 (1 GitHub token, 1 URL credentials, "
+                      "1 password assignment)", err)
+        self.assertEqual(board[-1]["redacted"], {"GitHub token": 1, "password assignment": 1, "URL credentials": 1})
+        self.assertIn("Redacted before any model saw it: 3 (", out)
+
+    def test_a_coordinator_message_is_redacted_before_the_board_and_before_it_is_cut(self):
+        inject = os.path.join(self.workspace, "inject.jsonl")
+        original = swarm.Swarm.turn
+        long_one = "x" * (swarm.BODY_CHARS - 10) + " " + TOKEN  # the cut would fall inside the token
+
+        def turn_then_inject(case, member, round_number, slot):
+            original(case, member, round_number, slot)
+            if member["name"] == "a":
+                with open(inject, "a", encoding="utf-8") as handle:
+                    handle.write(json.dumps({"body": "Use " + URL + " to check."}) + "\n")
+                    handle.write(json.dumps({"body": long_one}) + "\n")
+
+        self.script(post(kind="finding", body="add subtracts"),
+                    post(kind="answer", body="checked", reply_to=2))
+        with mock.patch.object(swarm.Swarm, "turn", turn_then_inject):
+            _, _, err, board = self.run_swarm()
+        injects = [m["body"] for m in board if m["kind"] == "inject"]
+        self.assertEqual(injects[0], "Use " + SHOWN + " to check.")
+        self.assertTrue(injects[1].startswith("x" * 100))
+        self.assertNotIn("gh" + "p_", injects[1])
+        self.assertLessEqual(len(injects[1]), swarm.BODY_CHARS)
+        self.assertNotIn(SECRET, self.sent())
+        self.assertNotIn(TOKEN[:12], self.sent())
+        self.assertIn("swarm: task, briefs and coordinator: redacted 2 (1 GitHub token, 1 URL credentials)", err)
+
+    def test_review_items_are_redacted_before_the_members_see_them(self):
+        self.write(os.path.join(self.root, "items.jsonl"), json.dumps(
+            {"section": "Secrets", "triggered_by": ["calc.py"], "items": ["Is " + URL + " gone?"]}) + "\n")
+        self.script(post(kind="finding", body="one"), post(kind="finding", body="two"))
+        _, out, err, _ = self.run_swarm(config=self.config(coverage={"review_items_file": "items.jsonl"}))
+        sent = self.sent()
+        self.assertNotIn(SECRET, sent + out)
+        self.assertIn("Secrets: Is " + SHOWN + " gone?", sent)
+        self.assertIn("swarm: task, briefs and coordinator: redacted 1 (1 URL credentials)", err)
+
+    def test_what_a_members_tools_hid_is_counted_on_its_own_line(self):
+        self.write(os.path.join(self.workspace, "deploy.txt"), "remote " + URL + "\n")
+        self.script(tool_calls(("read_file", {"path": "deploy.txt"})), post(kind="finding", body="a URL"),
+                    post(kind="finding", body="nothing"))
+        _, out, err, board = self.run_swarm()
+        self.assertIn("[redacted: URL credentials]", self.tool_results(1)[0])
+        self.assertNotIn(SECRET, self.sent())
+        self.assertRegex(err, r"swarm: a: 2 step\(s\), 1 tool call\(s\).*, redacted 1 \(1 URL credentials\)\n")
+        self.assertNotRegex(err, r"swarm: b: .*redacted")
+        self.assertNotIn("swarm: task, briefs and coordinator", err)  # the config held nothing
+        self.assertEqual(board[-1]["redacted"], {"URL credentials": 1})
+
+    def test_a_run_with_nothing_to_hide_reads_as_before(self):
+        self.script(post(kind="done", body="one"), post(kind="done", body="two"))
+        _, out, err, board = self.run_swarm()
+        self.assertNotIn("redacted", err + out)
+        self.assertNotIn("redacted", board[-1])
+
+
 class CommandLine(SwarmCase):
     def test_a_whole_run_as_its_own_process_never_shows_the_key(self):
         self.script(post(kind="done", body="fixed"), post(kind="done", body="agreed"))

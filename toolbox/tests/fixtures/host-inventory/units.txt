@@ -1,0 +1,19 @@
+backup.timer                 loaded active   waiting Nightly backup
+certbot.service              loaded inactive dead    Certbot
+certbot.timer                loaded active   waiting Run certbot twice daily
+cron.service                 loaded active   running Regular background program processing daemon
+docker.service               loaded active   running Docker Application Container Engine
+getty@tty1.service           loaded active   running Getty on tty1
+mariadb.service              loaded active   running MariaDB database server
+nginx.service                loaded active   running A high performance web server
+nightly-backup.service       loaded inactive dead    Nightly backup job
+old-sync.timer               loaded inactive dead    Old mirror sync
+old-worker.service           loaded inactive dead    Old queue worker
+pm2-app-user.service         loaded inactive dead    PM2 process manager
+rsync.service                loaded inactive dead    fast remote file copy program daemon
+ssh.service                  loaded active   running OpenBSD Secure Shell server
+ssh.socket                   loaded active   listening OpenBSD Secure Shell server socket
+systemd-journald.service     loaded active   running Journal Service
+systemd-journald.socket      loaded active   running Journal Socket
+webhook.service              loaded active   running Small webhook server
+ghost.service                not-found inactive dead ghost.service

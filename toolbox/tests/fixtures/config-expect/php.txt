@@ -1,0 +1,17 @@
+phpinfo()
+PHP Version => 8.3.6
+
+System => Linux host-c 6.8.0-49-generic #49-Ubuntu SMP x86_64
+Server API => Command Line Interface
+
+Core
+
+PHP Version => 8.3.6
+
+Directive => Local Value => Master Value
+allow_url_fopen => On => On
+allow_url_include => Off => Off
+display_errors => STDOUT => Off
+expose_php => On => On
+memory_limit => 256M => 256M
+upload_max_filesize => 64M => 64M

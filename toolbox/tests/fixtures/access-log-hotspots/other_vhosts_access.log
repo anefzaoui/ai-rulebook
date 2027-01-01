@@ -1,0 +1,6 @@
+example.org:443 198.51.100.23 - - [30/Dec/2026:11:00:05 +0000] "GET / HTTP/2.0" 200 15720 "-" "Mozilla/5.0 (X11; Linux x86_64)"
+shop.example.org:443 203.0.113.7 - - [30/Dec/2026:11:00:07 +0000] "GET /wp-login.php HTTP/1.1" 404 48610 "-" "scanner/1.0"
+shop.example.org:443 203.0.113.7 - - [30/Dec/2026:11:00:09 +0000] "GET /xmlrpc.php HTTP/1.1" 404 48610 "-" "scanner/1.0"
+shop.example.org:443 203.0.113.7 - - [30/Dec/2026:11:00:11 +0000] "GET /.git/config HTTP/1.1" 404 48610 "-" "scanner/1.0"
+shop.example.org:80 2001:db8::5 - - [30/Dec/2026:11:00:30 +0000] "GET /cart?session=abc123 HTTP/1.1" 301 230 "-" "Mozilla/5.0 (Android)"
+example.org:443 2001:db8::5 - "user-1" [30/Dec/2026:11:01:15 +0000] "GET /account HTTP/2.0" 200 7300 "-" "Mozilla/5.0 (Android)"

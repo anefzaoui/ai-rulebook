@@ -1,0 +1,9 @@
+{"label": "host-a", "kind": "units", "key": "nginx.service", "value": "active enabled", "unit": null}
+{"label": "host-a", "kind": "units", "key": "php8.3-fpm.service", "value": "active enabled", "unit": null}
+{"label": "host-a", "kind": "units", "key": "mariadb.service", "value": "active enabled", "unit": null}
+{"label": "host-a", "kind": "units", "key": "webhook.service", "value": "active disabled", "unit": null}
+{"label": "host-a", "kind": "units", "key": "pm2-app-user.service", "value": "active enabled", "unit": null}
+{"label": "host-a", "kind": "pm2", "key": "daemon:app-user", "value": "running", "unit": null}
+{"label": "host-a", "kind": "pm2", "key": "app-user/api", "value": "online saved", "unit": null}
+{"label": "host-a", "kind": "pm2", "key": "app-user/worker", "value": "online not-saved", "unit": null}
+{"label": "host-a", "kind": "pm2", "key": "boot:pm2-app-user.service", "value": "active enabled", "unit": null}

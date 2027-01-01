@@ -3,6 +3,7 @@ itself holds no string that the scanner (or any other scanner) would flag."""
 import os
 import sys
 import tempfile
+import time
 import unittest
 
 from helpers import FakeRun, GitRepos, load_piece, records, run_main
@@ -14,6 +15,46 @@ FAKE_AWS_KEY = "AKI" + "A" + "ABCDEFGHIJKLMNOP"
 FAKE_KEY_BLOCK = "-----BEGIN " + "RSA PRIVATE" + " KEY-----"
 FAKE_URL = "https://deploy:" + "hunter22" + "@example.com/repo.git"
 FAKE_ASSIGNMENT = "api_key" + ' = "' + "q8w7e6r5t4y3" + '"'
+
+
+class MissingPaths(unittest.TestCase):
+    """A named path that isn't there is a failure (exit 4), never "nothing found (0 file(s))"."""
+
+    def test_a_missing_path_stops_both_scanners(self):
+        with tempfile.TemporaryDirectory() as folder:
+            real = os.path.join(folder, "a.txt")
+            with open(real, "w", encoding="utf-8") as handle:
+                handle.write("plain text\n")
+            # A shell that passes a whole list as one word names a path that doesn't exist.
+            glued = real + " " + os.path.join(folder, "b.txt")
+            for name in ("scan-for-secrets", "scan-control-chars"):
+                code, out, err = run_main(load_piece(name), [glued, "--format", "text"])
+                self.assertEqual(code, 4, (name, out, err))
+                self.assertIn("does not exist", err)
+                self.assertNotIn("nothing found", out + err)
+                code, _, _ = run_main(load_piece(name), [real, "--format", "text"])
+                self.assertEqual(code, 0, name)
+
+    def test_a_missing_path_after_one_with_findings_prints_nothing(self):
+        # Every path is checked before the first line is read: no finding is printed, then exit 4.
+        with tempfile.TemporaryDirectory() as folder:
+            leaky = os.path.join(folder, "leaky.txt")
+            with open(leaky, "w", encoding="utf-8") as handle:
+                handle.write("token " + FAKE_GITHUB_TOKEN + "\nbell \a here\n")
+            missing = os.path.join(folder, "missing.txt")
+            for name in ("scan-for-secrets", "scan-control-chars"):
+                for fmt in ("jsonl", "text"):
+                    with self.subTest(name=name, fmt=fmt):
+                        code, out, err = run_main(load_piece(name), [leaky, missing, "--format", fmt])
+                        self.assertEqual((code, out), (4, ""), (name, err))
+                        self.assertIn("missing.txt does not exist", err)
+                        self.assertNotIn("leaky.txt", err)
+                # The same file alone, and the folder that holds it, are scanned (exit 1: a finding).
+                for target in (leaky, folder):
+                    with self.subTest(name=name, target=target):
+                        code, out, _ = run_main(load_piece(name), [target])
+                        self.assertEqual(code, 1, name)
+                        self.assertEqual([r["path"] for r in records(out)][:1], [leaky.replace(os.sep, "/")])
 
 
 class KindsInLine(unittest.TestCase):
@@ -42,6 +83,22 @@ class KindsInLine(unittest.TestCase):
         # A test's placeholder user is not a person (a false alarm seen on a real pull request).
         self.assertEqual(piece.kinds_in_line('Path::new(r"C:' + '\\Users\\' + 'someone\\Downloads")', []), [])
         self.assertEqual(piece.kinds_in_line('PathBuf::from("/home/' + 'someone/Videos")', []), [])
+
+    def test_passwords_in_real_urls_are_still_found(self):
+        secret = ":" + "hunter22" + "@"
+        for scheme in ("https", "ftp", "git+ssh", "postgresql", "mongodb+srv", "redis", "chrome-extension",
+                       "s" * 32, "x." + "y" * 30):
+            self.assertIn("password in a URL", piece.kinds_in_line(scheme + "://deploy" + secret + "host/", []), scheme)
+        # A scheme of 33 characters or more is no real scheme; its last 32 still are (a match is "look here").
+        self.assertIn("password in a URL", piece.kinds_in_line("a." + "b" * 40 + ".svn://u" + secret + "h", []))
+        self.assertEqual(piece.kinds_in_line("s" * 33 + "://deploy" + secret + "host/", []), [])
+
+    def test_a_long_run_of_scheme_characters_scans_fast(self):
+        # The URL shape once read every start in "a.a.a..." to the end: 200,000 characters took 15 s.
+        for text in ("a." * 100000, "a-" * 100000, "a+" * 100000, "a" * 200000, "a.:" * 70000):
+            started = time.monotonic()
+            self.assertEqual(piece.kinds_in_line(text, []), [])
+            self.assertLess(time.monotonic() - started, 2.0, text[:6])
 
     def test_private_words_report_the_list_line_not_the_word(self):
         words = [(3, "acme corp")]

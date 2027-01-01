@@ -2,7 +2,7 @@
 
 > A read-only agent that examines one area (a subsystem, a risk, a body of history) from a stated angle and returns ranked, evidenced findings. No pull request.
 
-**Use it when:** you want to know what is wrong or missing in an area before deciding what to build; after a supply-chain scare, to re-read everything an account merged; to mine history for repeated misses; to walk an app as a demanding user and list what is broken.
+**Use it when:** you want to know what is wrong or missing in an area before deciding what to build; after a supply-chain scare, to re-read everything an account merged; to mine history for repeated misses; to walk an app as a demanding user and list what is broken; to survey a cloud or hosting account.
 **Not for:** fixing (start a bug fixer or builder from the audit's list), reviewing one pull request (code reviewer), or proving a specific claim (claim verifier).
 **Model and effort:** a mid model for surveys, QA walks and data mining when the brief is specific. The strongest model for security audits and for an independent final walk before a release. Run several auditors in parallel only if each has a different angle. Effort: medium; high for a security audit.
 
@@ -62,6 +62,11 @@ What good work is here, and why
   first) with blockers named. Message a blocker when you find it, then keep walking.
 - Where the area holds private data (a live instance, a user's database, an environment file), never
   open or print it. Where personal data sits in tracked files, report file:line and its kind only.
+- An account survey reads only, in your own tab of the owner's console session (the outreach
+  operator's browser rules), by URL, whole tables at once. Costs come from the bill; a runbook is a
+  claim. Its inventory of access, costs and settings goes to a private local file in that client's
+  workspace, never a hosted page: it maps the account for an attacker, and one began in a hosted page
+  in another client's project.
 - At a deadline, report a partial result with what is unfinished.
 - Clean room: learn from public documentation and the project's own code, never another product's. Pre-collect long lists with a script, then judge each item yourself.
 
@@ -102,4 +107,4 @@ Covered by the common block: a PR body from a shared scratch file (scratch line)
 - Prompting Claude Opus 5 (ask for everything with severity and confidence, filter later): https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
 - How we built our multi-agent research system (objective, output format, boundaries per helper): https://www.anthropic.com/engineering/multi-agent-research-system
 - How the Claude Code team thinks about verification (misses become rules after two pull requests; prune): https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/
-- Distilled from about 23 agent runs of this role (Nov to Dec 2026). Merge rules are in the coordinator row.
+- Distilled from about 23 agent runs of this role (Nov to Dec 2026) and a cloud-account survey. Merge rules are in the coordinator row.

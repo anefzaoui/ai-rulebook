@@ -1,0 +1,53 @@
+CONNECTED(00000003)
+depth=2 C = US, O = Example Trust Services, CN = Example Root CA X1
+verify return:1
+depth=1 C = US, O = Example Trust Services, CN = Example Intermediate R3
+verify return:1
+depth=0 CN = *.example.org
+verify return:1
+---
+Certificate chain
+ 0 s:CN = *.example.org
+   i:C = US, O = Example Trust Services, CN = Example Intermediate R3
+-----BEGIN CERTIFICATE-----
+MIIFAKEcertificateBODYforTESTSonlyNOTaREALcertificateWILD0000000
+DDDDfakeDDDDfakeDDDDfakeDDDDfakeDDDDfakeDDDDfakeDDDDfakeDDDDfake
+-----END CERTIFICATE-----
+ 1 s:C = US, O = Example Trust Services, CN = Example Intermediate R3
+   i:C = US, O = Example Trust Services, CN = Example Root CA X1
+-----BEGIN CERTIFICATE-----
+MIIFAKEcertificateBODYforTESTSonlyNOTaREALcertificateCA000000000
+BBBBfakeBBBBfakeBBBBfakeBBBBfakeBBBBfakeBBBBfakeBBBBfakeBBBBfake
+-----END CERTIFICATE-----
+---
+Server certificate
+subject=CN = *.example.org
+issuer=C = US, O = Example Trust Services, CN = Example Intermediate R3
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: RSA-PSS
+Server Temp Key: X25519, 253 bits
+---
+SSL handshake has read 4820 bytes and written 312 bytes
+Verification: OK
+---
+New, TLSv1.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384
+Server public key is 2048 bit
+Secure Renegotiation IS supported
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+SSL-Session:
+    Protocol  : TLSv1.2
+    Cipher    : ECDHE-RSA-AES256-GCM-SHA384
+    Start Time: 1798675200
+    Timeout   : 7200 (sec)
+    Verify return code: 0 (ok)
+    Extended master secret: yes
+---
+DONE
+subject=CN = *.example.org
+notAfter=Jan  8 12:00:00 2027 GMT
+X509v3 Subject Alternative Name:
+    DNS:*.example.org, DNS:example.org

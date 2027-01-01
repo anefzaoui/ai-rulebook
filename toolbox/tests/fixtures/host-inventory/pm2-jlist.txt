@@ -1,0 +1,6 @@
+>>>> In-memory PM2 is out-of-date, do:
+>>>> $ pm2 update
+In memory PM2 version: 5.3.0
+Local PM2 version: 5.3.1
+
+[{"pid":2210,"name":"app-1","pm2_env":{"status":"online","APP_MODE":"fixture-env-value","pm_exec_path":"/srv/app-1/server.js"},"monit":{"memory":1}},{"pid":2211,"name":"app-2","pm2_env":{"status":"online","APP_MODE":"fixture-env-value"}},{"pid":0,"name":"app-3","pm2_env":{"status":"stopped"}}]

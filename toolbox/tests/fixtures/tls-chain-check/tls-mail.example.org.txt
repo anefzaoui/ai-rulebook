@@ -1,0 +1,61 @@
+CONNECTED(00000003)
+depth=2 C = US, O = Example Trust Services, CN = Example Root CA X1
+verify return:1
+depth=1 C = US, O = Example Trust Services, CN = Example Intermediate R3
+verify return:1
+depth=0 CN = mail.example.org
+verify return:1
+---
+Certificate chain
+ 0 s:CN = mail.example.org
+   i:C = US, O = Example Trust Services, CN = Example Intermediate R3
+   a:PKEY: id-ecPublicKey, 256 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Dec  1 08:00:00 2026 GMT; NotAfter: Mar  1 08:00:00 2027 GMT
+-----BEGIN CERTIFICATE-----
+MIIFAKEcertificateBODYforTESTSonlyNOTaREALcertificateLEAF0000000
+AAAAfakeAAAAfakeAAAAfakeAAAAfakeAAAAfakeAAAAfakeAAAAfakeAAAAfake
+-----END CERTIFICATE-----
+ 1 s:C = US, O = Example Trust Services, CN = Example Intermediate R3
+   i:C = US, O = Example Trust Services, CN = Example Root CA X1
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Sep  4 00:00:00 2025 GMT; NotAfter: Sep 15 16:00:00 2030 GMT
+-----BEGIN CERTIFICATE-----
+MIIFAKEcertificateBODYforTESTSonlyNOTaREALcertificateCA000000000
+BBBBfakeBBBBfakeBBBBfakeBBBBfakeBBBBfakeBBBBfakeBBBBfakeBBBBfake
+-----END CERTIFICATE-----
+---
+Server certificate
+subject=CN = mail.example.org
+issuer=C = US, O = Example Trust Services, CN = Example Intermediate R3
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: ECDSA
+Server Temp Key: X25519, 253 bits
+---
+SSL handshake has read 3412 bytes and written 393 bytes
+Verification: OK
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Server public key is 256 bit
+Secure Renegotiation IS NOT supported
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+Early data was not sent
+Verify return code: 0 (ok)
+---
+---
+Post-Handshake New Session Ticket arrived:
+SSL-Session:
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_256_GCM_SHA384
+    TLS session ticket lifetime hint: 300 (seconds)
+    Start Time: 1798675200
+    Timeout   : 7200 (sec)
+    Verify return code: 0 (ok)
+    Extended master secret: no
+    Max Early Data: 0
+---
+read R BLOCK
+DONE

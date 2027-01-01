@@ -1,0 +1,6 @@
+# What host-c may expose. PORT/PROTO SCOPE PURPOSE
+22/tcp     public    ssh
+25/tcp     public    mail from other servers
+443/tcp    public    web over TLS
+3306/tcp   loopback  database, local apps only
+6379/tcp   loopback  cache, local apps only

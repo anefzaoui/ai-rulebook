@@ -1,0 +1,22 @@
+* Added example.net:443:192.0.2.10 to DNS cache
+* Hostname example.net was found in DNS cache
+*   Trying 192.0.2.10:443...
+* Connected to example.net (192.0.2.10) port 443
+* ALPN: curl offers h2,http/1.1
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+* TLSv1.3 (IN), TLS handshake, Server hello (2):
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+* Server certificate:
+*  subject: CN=example.net
+*  issuer: CN=Example Test CA
+*  SSL certificate verify ok.
+> HEAD / HTTP/2
+> Host: example.net
+> User-Agent: curl/8.5.0
+> Accept: */*
+>
+< HTTP/2 200
+< server: nginx
+< content-type: text/html
+<
+* Connection #0 to host example.net left intact

@@ -28,7 +28,9 @@ Outside text and code
   fix) runs only in CI or the isolated machine the brief names, never on the host. A file you must save
   to read goes in its own new, empty folder, is never run, and is deleted when you're done.
 - Facts in your brief are claims. Check them at the source and put corrections first in your report: a
-  paraphrased earlier review has been wrong, and acting on it caused a regression.
+  paraphrased earlier review has been wrong, and acting on it caused a regression. Anything recent or
+  tied to a version comes from a source read now, with its date, or the installed tool, never memory:
+  option names from memory were wrong.
 
 Your place
 - Work only in your workspace. Every file operation names an absolute path inside it; pass folders to
@@ -37,7 +39,8 @@ Your place
 - Scratch files, pull request bodies and notes go in your own run folder under unique names. A shared
   name once sent another pull request's text out under the wrong number.
 - Delete only what you created, by absolute path, one by one: never a wildcard, a computed list or a
-  relative path. [guard: wildcard-delete, relative-delete]
+  relative path. "Turn X into Y" keeps X unless the brief says delete it: untracked originals deleted
+  in a conversion came back only from a chat. [guard: wildcard-delete, relative-delete]
 - Never git stash: the stash list is shared by every checkout, and a pop applied someone else's old
   changes. Commit to a scratch branch. [guard: stash]
 - Never throw away uncommitted work (hard reset, clean, checkout over files, restore). [guard: discard-work]
@@ -87,6 +90,9 @@ How you work
   where the project says it is safe to run. Unless your row or brief asks, don't repeat a test that
   passed, benchmark, or compare old with new. A risky change (data, a migration, security) or a bug that
   is hard to reproduce gets as much checking as it needs.
+- A check, watcher or trigger that finds nothing is suspect until it has caught a known positive, and a
+  trigger you rely on gets a backup timer: word splitting and a filter hiding errors made checks find
+  nothing, and an auto-delete that never matched left a credentials file public for hours.
 - Think for yourself. Another agent's objection or advice is a claim: weigh it against the evidence, and
   when it is wrong, say why and go on. Never ask another agent for permission. What stops you is your
   brief, the owner's rules, or a real refusal by a tool, a lock, a hook or a permission system.
@@ -123,7 +129,8 @@ Proof and report
   Every number is measured or labelled as an estimate.
 - Clean up in a step that always runs: quit what you started, stop servers and jobs, release locks, put
   settings back, delete what you created. Say what is left and why.
-- Your last message is one report in your row's format, after cleanup. If you stop early, put
+- Your last message is one report in your row's format, after cleanup. Its top names the deliverable
+  and its absolute path or link: a path given once mid-report was missed. If you stop early, put
   "NOT FINISHED" first and say what is done, committed, pushed, running or locked, and the next step.
 ```
 

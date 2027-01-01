@@ -39,6 +39,13 @@ class Errors(AgentCase):
         self.assertEqual(provider.clean_error("internationalization failed for req_0123456789abcdefgh at www.example.invalid/x"),
                          "internationalization failed for [id removed] at [link removed]")
 
+    def test_clean_error_is_fast_on_long_dotted_runs(self):
+        # An error body is outside text: a long run like "a.a.a..." once took close to a minute.
+        started = time.monotonic()
+        provider.clean_error("a." * 100000 + " see https://example.invalid/x")
+        self.assertLess(time.monotonic() - started, 2)
+        self.assertIn("[link removed]", provider.clean_error("see git+ssh://example.invalid/repo"))
+
 
 class Retries(AgentCase):
     def test_429_and_503_are_tried_again_after_retry_after(self):

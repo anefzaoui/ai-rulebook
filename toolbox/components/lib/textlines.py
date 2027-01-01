@@ -48,6 +48,17 @@ def files_under(folder):
 
 
 def lines_of_paths(paths):
+    """The lines of the named files and folders. Every path is checked before any line is read."""
+    # A named path that isn't there must stop the scan: "nothing found (0 file(s))" would read as
+    # clean. A shell that passed a whole file list as one word gave exactly that false clean. Checked
+    # here, up front (this is not a generator), so no finding of an earlier path is printed first.
+    missing = [path for path in paths if not os.path.exists(path)]
+    if missing:
+        raise common.ToolError(f"{', '.join(missing)} does not exist: nothing was scanned")
+    return lines_of_existing_paths(paths)
+
+
+def lines_of_existing_paths(paths):
     for path in paths:
         targets = files_under(path) if os.path.isdir(path) else [path]
         for target in targets:

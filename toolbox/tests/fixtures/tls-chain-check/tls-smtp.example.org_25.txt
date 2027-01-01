@@ -1,0 +1,42 @@
+CONNECTED(00000003)
+depth=0 CN = smtp.example.org
+verify error:num=20:unable to get local issuer certificate
+verify return:1
+depth=0 CN = smtp.example.org
+verify error:num=21:unable to verify the first certificate
+verify return:1
+depth=0 CN = smtp.example.org
+verify return:1
+---
+Certificate chain
+ 0 s:CN = smtp.example.org
+   i:C = US, O = Example Trust Services, CN = Example Intermediate R3
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Nov 20 10:00:00 2026 GMT; NotAfter: Feb 18 10:00:00 2027 GMT
+-----BEGIN CERTIFICATE-----
+MIIFAKEcertificateBODYforTESTSonlyNOTaREALcertificateSMTP0000000
+CCCCfakeCCCCfakeCCCCfakeCCCCfakeCCCCfakeCCCCfakeCCCCfakeCCCCfake
+-----END CERTIFICATE-----
+---
+Server certificate
+subject=CN = smtp.example.org
+issuer=C = US, O = Example Trust Services, CN = Example Intermediate R3
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: RSA-PSS
+Server Temp Key: X25519, 253 bits
+---
+SSL handshake has read 2950 bytes and written 422 bytes
+Verification error: unable to verify the first certificate
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Server public key is 2048 bit
+Secure Renegotiation IS NOT supported
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+Early data was not sent
+Verify return code: 21 (unable to verify the first certificate)
+---
+DONE

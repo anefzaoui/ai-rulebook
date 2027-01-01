@@ -2,6 +2,7 @@
 permissions. A tool that is off is neither offered to the model nor run."""
 import os
 
+import redact
 from safety import Folder, Refused
 
 from . import files, run as programs, web
@@ -51,8 +52,11 @@ class Toolset:
     """The tools of one run: the workspace, and which tools are on."""
 
     def __init__(self, root, allow_write=False, allow_cmds=(), cmd_seconds=60, hidden_env=None,
-                 allow_fetch=False, allow_hosts=()):
-        self.folder = Folder(root)
+                 allow_fetch=False, allow_hosts=(), secret_paths=(), redactor=None, no_tools=False):
+        self.folder = Folder(root, redact.SecretPaths(secret_paths))
+        # Every result and error of this run's tools is redacted by this one, which counts the kinds.
+        self.redactor = redactor or redact.Redactor()
+        self.no_tools = no_tools  # --no-tools: nothing offered, so a map chunk is one model step
         self.flags = {"--allow-write": allow_write, "--allow-cmd": bool(allow_cmds), "--allow-fetch": allow_fetch}
         self.allow_cmds, self.cmd_seconds = set(allow_cmds), cmd_seconds
         self.allow_hosts = {host.lower() for host in allow_hosts}
@@ -60,10 +64,12 @@ class Toolset:
         self.env = {name: value for name, value in os.environ.items() if name != hidden_env}
 
     def is_on(self, name):
-        return name in TOOLS and (TOOLS[name][0] is None or self.flags[TOOLS[name][0]])
+        return not self.no_tools and name in TOOLS and (TOOLS[name][0] is None or self.flags[TOOLS[name][0]])
 
     def why_not(self, name):
         """Why a tool cannot be called: it is off, or there is none of that name."""
+        if self.no_tools:
+            return "this run has no tools (--no-tools): answer from the text you were given"
         if name in TOOLS:
             return f"{name} is off (start the agent with {TOOLS[name][0]})"
         return f"there is no tool named '{name}'"

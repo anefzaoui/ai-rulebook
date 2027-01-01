@@ -1,0 +1,7 @@
+{"subject": [[["commonName", "example.org"]]],
+ "issuer": [[["countryName", "XX"]], [["organizationName", "Example Test CA"]], [["commonName", "Example Test CA R1"]]],
+ "version": 3,
+ "serialNumber": "0A1B2C3D4E5F60718293A4B5C6D7E8F9",
+ "notBefore": "Dec  1 00:00:00 2026 GMT",
+ "notAfter": "Mar  1 23:59:59 2027 GMT",
+ "subjectAltName": [["DNS", "example.org"], ["DNS", "www.example.org"]]}

@@ -56,7 +56,7 @@ escape (`\n`, `\x1b`; also a no-break space, `\xa0`), a name that begins with `:
 | AI provider API key | The `sk-` style keys several AI providers use, 32 characters or longer. |
 | npm token | npm's documented prefix and length. |
 | JSON web token | Three base64 parts, the first two starting like a JSON object. |
-| password in a URL | A scheme, a user name, a colon, a password and an `@` before the host. |
+| password in a URL | A scheme (up to 32 characters, so a long run of letters and dots is read quickly), a user name, a colon, a password and an `@` before the host. |
 | secret assigned in code | A word like password, secret, token or api key, assigned a quoted value of 8 or more characters without spaces. |
 | path into a user folder | A Windows `Users` folder or a Unix `/home` or `/Users` folder with a real-looking name (placeholders such as `<user>`, `you`, `runner` or a test's `someone` are fine). |
 | private word (list line N) | A word from your `--words` list. The report names the line of your list, not the word. |

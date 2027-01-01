@@ -7,6 +7,7 @@ import difflib
 import os
 import re
 
+import redact
 from safety import OUT_BYTES, OUT_LINE, Refused
 
 FILE_CAP, SEARCH_FILE_CAP = 10_000_000, 1_000_000  # the biggest file read_file / search will open
@@ -36,11 +37,14 @@ def list_dir(folder, path="."):
     full = folder.resolve(path)
     if not os.path.isdir(full):
         raise Refused(f"'{path}' is not a folder")
-    names = sorted(name for name in os.listdir(full)
+    every = sorted(name for name in os.listdir(full)
                    if not folder.is_hidden(os.path.realpath(os.path.join(full, name))))
+    names = [name for name in every if folder.secret_glob(os.path.realpath(os.path.join(full, name))) is None]
     lines = [name + ("/" if os.path.isdir(os.path.join(full, name)) else "") for name in names[:LIST_CAP]]
     if len(names) > LIST_CAP:
         lines.append(f"[{len(names) - LIST_CAP} more entries not shown]")
+    if len(every) > len(names):  # said, so the model doesn't hunt for them; their names stay unshown
+        lines.append(f"[{len(every) - len(names)} secret file(s) or folder(s) not shown]")
     return "\n".join(lines) or "(empty folder)"
 
 
@@ -83,10 +87,10 @@ def files_under(folder, top):
     for parent, folders, files in os.walk(top):
         folders[:] = sorted(name for name in folders if name != ".git"
                             and folder.inside(os.path.realpath(os.path.join(parent, name)))
-                            and not folder.is_hidden(os.path.realpath(os.path.join(parent, name))))
+                            and not folder.is_unseen(os.path.realpath(os.path.join(parent, name))))
         for name in sorted(files):
             full = os.path.realpath(os.path.join(parent, name))
-            if (folder.inside(full) and not folder.is_hidden(full) and os.path.isfile(full)
+            if (folder.inside(full) and not folder.is_unseen(full) and os.path.isfile(full)
                     and os.path.getsize(full) <= SEARCH_FILE_CAP):
                 yield full
 
@@ -108,9 +112,18 @@ def search(folder, pattern, path="."):
     return "\n".join(found) or "no match"
 
 
+def refuse_placeholder(text, what):
+    """Refused when the model would write a redaction mark back: it stands for text it was not
+    shown, and writing it would replace the real value in the file."""
+    if redact.MARK in text:
+        raise Refused(f"{what} holds '{redact.MARK}...]', a placeholder for text you were not shown (a secret); "
+                      "writing it would destroy the real value. Leave those lines out of the change and edit around them")
+
+
 def write_file(folder, path, content):
     if not isinstance(content, str):
         raise Refused("content must be text")
+    refuse_placeholder(content, "content")
     full = folder.resolve(path)
     if os.path.isdir(full):
         raise Refused(f"'{path}' is a folder")
@@ -126,6 +139,8 @@ def edit_file(folder, path, old, new):
     """Replace `old` by `new` when `old` matches exactly once; else say where, or what is closest."""
     if not (isinstance(old, str) and isinstance(new, str) and old):
         raise Refused("old and new must be text, and old must not be empty")
+    refuse_placeholder(old, "'old'")
+    refuse_placeholder(new, "'new'")
     full, text = text_file(folder, path)
     folder.check_known(full, path)
     starts = [match.start() for match in re.finditer(re.escape(old), text)]

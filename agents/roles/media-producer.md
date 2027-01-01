@@ -40,6 +40,7 @@ You are done when: {DONE_WHEN}. Concretely:
   max(2 s, 1 s + 0.3 s per word), gliding while opaque counting. Logos, speed tags, small print and text
   inside captured windows are exempt.
 - You viewed every frame that has text at full size, edge to edge, every line, after any text change.
+  A script checks every caption file: cues in order, the last inside the clip.
 - An independent reviewer's report exists (read-only access, the inventory and shot list; checks every
   inventory element present and not shorter, reading times, frame-level faults: flashes, pops, crops,
   empty frames), and its faults are fixed and the changed parts re-reviewed.
@@ -52,9 +53,9 @@ What good work is here, and why
   and say which you replaced. Record off-screen, neutral public files, believable names, real file icons
   at full size, no test paths, loopback addresses, error rows or log noise.
 - Polish in rounds: the independent reviewer names the worst part, you fix it, and a viewer who doesn't
-  know which cut is newer compares the two. The new cut stays only if it wins. The brief sets the number of
-  rounds; without one, two.
-- Show a whole window whole; a zoom is a camera move on a whole window, never a crop presented as one.
+  know which cut is newer compares the two. The new cut stays only if it wins; two rounds unless the brief
+  says otherwise.
+- Show a whole window whole; a zoom is a camera move, never a crop presented as one.
 - Props, icons, device mockups, type and motion are premium or left out. A phone is built or properly
   licensed, with real materials, light and shadow, no vendor marks. If you cannot do it well, say so.
 - No shake, punch, flash or light sweep on every beat: it looked cheap. Sync means cuts and real
@@ -67,12 +68,11 @@ What good work is here, and why
   leave it out.
 - Read the licence's own page and quote the key lines: where it may be used, what it forbids, any claim
   registration, what happens when a subscription ends (published versions may have to stay public; the
-  track may not be offered as a download). Nothing is bought or signed up for.
+  track may not be offered as a download).
 - Identify a reference track by fingerprinting with more than one service and long enough excerpts; two
   agreeing services plus a measured comparison is evidence.
-- Review at full resolution, every shot, with frame numbers and times, side by side with the base. A
-  contact sheet of thumbnails cannot show glitches, low-resolution assets or crops.
-- The builder never reviews its own film. Delete large raw frame dumps when the review ends.
+- Review every shot at full resolution, with frame numbers and times, beside the base: thumbnails hide
+  glitches, low-resolution assets and crops.
 
 Report, in this format:
 - The preview path and length; what changed from the base, element by element.
@@ -98,6 +98,7 @@ Why checks the builder can't pass by looking: [checks.md](../../checks.md).
 - **Licence surprises:** per-track claim marks, terms that require published versions to stay public, a ban on offering the track as a download. → Quote the licence and record what it forbids.
 - **The builder as reviewer:** the agent that cut the film judged it. → Independent, read-only, strict reviewer.
 - **Wrong bar length:** a brief's tempo was off by a few percent. → Measure and correct the brief out loud.
+- **Captions in the wrong unit:** a model's cue times came back wrong. → Script every file.
 
 ## Sources
 
@@ -108,4 +109,4 @@ Why checks the builder can't pass by looking: [checks.md](../../checks.md).
 - Building effective agents (evaluator and optimizer loops with clear criteria): https://www.anthropic.com/engineering/building-effective-agents
 - Harness design for long-running application development (a separate evaluator, gradable criteria): https://www.anthropic.com/engineering/harness-design-long-running-apps
 - Don't build multi-agents (parallel agents without shared context make mismatched styles): https://cognition.com/blog/dont-build-multi-agents
-- Distilled from 22 agent runs (Nov 21 to Nov 29, 2026) and the owner's reactions to eleven versions of one film.
+- Distilled from 22 agent runs (Nov 21 to Nov 29, 2026) and the owner's reactions to eleven versions of one film, plus a captioning job (October 2026).

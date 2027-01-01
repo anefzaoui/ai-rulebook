@@ -1,0 +1,19 @@
+{"label": "host-b", "kind": "maildir", "key": "/var/vmail/example.org/user-1", "value": 8, "unit": "messages"}
+{"label": "host-b", "kind": "maildir", "key": "/var/vmail/example.org/user-1/.Sent", "value": 2, "unit": "messages"}
+{"label": "host-b", "kind": "maildir", "key": "/var/vmail", "value": 10, "unit": "messages"}
+{"label": "host-b", "kind": "files", "key": "/var/www/site-a", "value": 120, "unit": "files"}
+{"label": "host-b", "kind": "bytes", "key": "/var/www/site-a", "value": 5243904, "unit": "bytes"}
+{"label": "host-b", "kind": "files", "key": "/var/www", "value": 120, "unit": "files"}
+{"label": "host-b", "kind": "bytes", "key": "/var/www", "value": 5243904, "unit": "bytes"}
+{"label": "host-b", "kind": "tables", "key": "mysql:shop", "value": 2, "unit": "tables"}
+{"label": "host-b", "kind": "rows", "key": "mysql:shop.orders", "value": 1498, "unit": "rows"}
+{"label": "host-b", "kind": "rows", "key": "mysql:shop.users", "value": 37, "unit": "rows"}
+{"label": "host-b", "kind": "sockets", "key": "tcp 0.0.0.0:443", "value": "nginx", "unit": null}
+{"label": "host-b", "kind": "sockets", "key": "tcp 127.0.0.1:3000", "value": "node", "unit": null}
+{"label": "host-b", "kind": "sockets", "key": "tcp 127.0.0.1:9100", "value": "node_exporter", "unit": null}
+{"label": "host-b", "kind": "units", "key": "nginx.service", "value": "active enabled", "unit": null}
+{"label": "host-b", "kind": "units", "key": "app-worker.service", "value": "active enabled", "unit": null}
+{"label": "host-b", "kind": "units", "key": "pm2-app-user.service", "value": "active enabled", "unit": null}
+{"label": "host-b", "kind": "pm2", "key": "daemon:app-user", "value": "running", "unit": null}
+{"label": "host-b", "kind": "pm2", "key": "app-user/app-1", "value": "online not-saved", "unit": null}
+{"label": "host-b", "kind": "pm2", "key": "boot:pm2-app-user.service", "value": "active enabled", "unit": null}

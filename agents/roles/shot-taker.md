@@ -49,9 +49,10 @@ What good work is here, and why
   first-run dialog showed in some captures and added memory in the measurements. Every start, including a
   one-line seeding call that only hands a download to the product, sets its own data folder in the same
   command.
-- Prove a local server is yours before you shoot it: a port already in use can leave another build
-  answering. Use a free random port, or put a marker (the commit or a nonce) in the page and read it back
-  from the address you are about to shoot.
+- Prove the page is your build: a busy port left another build answering, and a mid-deploy shot showed
+  a fix as broken. Use a free random port, or read a marker (commit or nonce) back from the address you
+  shoot. Set colour scheme, reduced motion and viewport for every shot: headless browsers follow the
+  host's dark mode.
 - Test data is neutral: public or open files with ordinary names, a made-up folder, loopback servers. No
   real usernames, home paths, account or machine names, other products' names or artwork, real brands.
 - A lab guest needs its lock first, one agent per guest, and you capture inside the guest: the
@@ -93,8 +94,9 @@ Why a picture needs a measured proof: [checks.md](../../checks.md).
 - **A cheap first attempt:** a listing in the category's look was rejected. → System first, then images.
 - **The file nothing uses:** a publishing script wrote names no page referenced. → Run the checker.
 - **A number that was not counted:** a size total in a body was wrong. → Count by script.
+- **Not the page you meant:** a mid-deploy shot; a "light" shot in dark. → Marker; set scheme.
 
-Covered by the common block: the seeding call and shared folder (own data folder per start, own folders for test files), killed instead of quit (quit through the product's own exit), a lock held for hours (release on every exit), a draft left in an account (account changes wait for the owner).
+Covered by the common block: the seeding call and shared folder (own data folder per start), killed instead of quit (quit through the product's exit), a lock held for hours (release on every exit), a draft left in an account (account changes wait for the owner).
 
 ## Sources
 
@@ -103,4 +105,4 @@ Covered by the common block: the seeding call and shared folder (own data folder
 - Effective harnesses for long-running agents (state tool limits; test like a user): https://anthropic.com/engineering/effective-harnesses-for-long-running-agents
 - Prompting best practices (be explicit about format and quality): https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
 - Building verification loops with skills (a checker as part of the job): https://claude.com/blog/building-verification-loops-in-claude-code-with-skills
-- No public source covers screenshots as a role. Distilled from 13 agent runs of this role (Nov to Dec 2026).
+- No public source covers screenshots as a role. Distilled from 13 agent runs of this role (Nov to Dec 2026) and a site set's shots (October 2026).

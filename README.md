@@ -12,7 +12,7 @@ Then I replayed six weeks of my own sessions against those rules. They had been 
 |---|---|---|
 | **1. Enforce** what can't be undone | A hook refuses the actions agents kept taking anyway (stash, hard reset, wildcard deletes, reading secrets, editing the tests to pass, merging), on every call. A stop hook won't let an agent finish while the checks fail. Deny rules, a check script, CI, code owners and a review file gate the merge. | [Kit](kit/README.md) · [Enforcement](enforcement.md) |
 | **2. Check** everything else | Tests an agent can't fool: written before the code, run red then green, from the outside, frozen while it works. How much you can hand off is set by how good they are. | [Checks](checks.md) |
-| **3. Write down** only the judgment | Short prompts for what needs judgment, each rule with its reason: for [you and one assistant](rules/README.md), and one tested row per kind of [subagent](agents/README.md) (28 roles, from about 1,070 real runs). | [Rules](rules/README.md) · [Agents](agents/README.md) |
+| **3. Write down** only the judgment | Short prompts for what needs judgment, each rule with its reason: for [you and one assistant](rules/README.md), and one row per kind of [subagent](agents/README.md) (39 roles: 27 tested over about 1,070 real runs on a software project, one from eight runs on stories and games for children, 11 distilled from three months of building, migrating and repairing servers, one or two sessions each). | [Rules](rules/README.md) · [Agents](agents/README.md) |
 
 Nothing here depends on a language, a framework or one tool. The kit's hooks are written for Claude Code and run as plain scripts anywhere else; the prompts work with any assistant that reads a rules file or takes a system prompt.
 
@@ -25,6 +25,7 @@ Nothing here depends on a language, a framework or one tool. The kit's hooks are
 - **Doing the mechanical parts?** The [Toolbox](toolbox/README.md) has small, readable scripts (size a change, wait for CI, merge at the reviewed commit, scan for secrets), recipes that chain them, and flows that run for hours. Read-only unless you add `--apply`, standard-library Python, tested.
 - **Starting a project?** [Project Rulebook](https://github.com/anefzaoui/project-rulebook) is this rulebook's sister: a GitHub template with the files a project gives people and agents to follow.
 - **Spending too many tokens?** The [mini-agent](toolbox/agent/README.md) hands bulk, mechanical reading to a cheap model, and your main agent checks its answer.
+- **Running servers?** The "Operating servers" rows in the [agents table](agents/README.md#the-rows) (provisioner, standard keeper, migration and cutover, mail, incidents, self-hosted apps), a worked [server standard](agents/overlays/server-standard.md) to copy into your overlay, one [trap sheet](stacks/README.md) per stack, and toolbox pieces that read a server without connecting to anything ([host-inventory](toolbox/docs/host-inventory.md), [migration-parity](toolbox/recipes/migration-parity.md), [listen-audit](toolbox/docs/listen-audit.md), [ops-script-lint](toolbox/docs/ops-script-lint.md)).
 - **Not writing code?** The same three layers, with a few swaps: [Beyond code](beyond-code.md).
 
 ## What it all rests on

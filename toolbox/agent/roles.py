@@ -5,6 +5,13 @@ block of agents/common.md (skipped when that file is absent) and of agents/voice
 slots are filled from --slots FILE.json and --slot NAME=VALUE (the later wins), once: a value is
 never read as a slot. It refuses to start while any slot is unfilled. A role never grants a
 permission: the tools come only from the --allow-* flags.
+
+Which {NAME}s are slots: when the row has a slot table ("## What the coordinator fills in", or the
+coordinator row's own "## What the coordinator works from"), only the names that table lists. Any
+other {CAPS} text in the brief stays as it is: a row may name another row's slots in its prose (a
+coordinator writing briefs for others, say), and common.md or voice.md may quote one; filling those,
+or refusing to start until they are filled, would rewrite the rules the row gives. A row without
+such a table keeps the older rule: every {NAME} in the brief is a slot.
 """
 import json
 import os
@@ -13,6 +20,7 @@ import re
 from safety import Usage, hidden_character
 
 SLOT = re.compile(r"\{([A-Z][A-Z0-9_]*)\}")  # a row's slot: {GOAL}, {DONE_WHEN}
+SLOT_TABLES = ("## What the coordinator fills in", "## What the coordinator works from")
 
 
 def read_text(path, option):
@@ -68,6 +76,20 @@ def load_slots(slots_file, pairs):
     return slots
 
 
+def listed_slots(row):
+    """The slot names in the row's slot table (its "| `{NAME}` | ..." lines), or None when the row
+    has no such table: then every {NAME} of the brief is a slot."""
+    text = read_text(row, "the rulebook file")
+    for heading in SLOT_TABLES:
+        if "\n" + heading + "\n" in text:
+            section = text.split("\n" + heading + "\n", 1)[1].split("\n## ", 1)[0]
+            names = {name for line in section.splitlines() if line.lstrip().startswith("|")
+                     for name in SLOT.findall(line)}
+            if names:  # a heading over a text block and no table lists nothing
+                return names
+    return None
+
+
 def role_brief(rulebook, role, slots_file=None, pairs=()):
     """The role's prompt, then common.md's and voice.md's when present, with every slot filled."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", role):
@@ -84,8 +106,11 @@ def role_brief(rulebook, role, slots_file=None, pairs=()):
             blocks.append(first_text_block(os.path.join(agents, extra)))
     text = "\n\n".join(block for block in blocks if block)
     slots = load_slots(slots_file, pairs)
-    unfilled = sorted(set(SLOT.findall(text)) - set(slots))
+    listed = listed_slots(row)
+    wanted = set(SLOT.findall(text)) if listed is None else set(SLOT.findall(text)) & listed
+    unfilled = sorted(wanted - set(slots))
     if unfilled:
         raise Usage("unfilled slots: " + ", ".join("{" + name + "}" for name in unfilled)
                     + " (fill them with --slot NAME=VALUE or --slots FILE)")
-    return SLOT.sub(lambda match: slots[match.group(1)], text)
+    # One pass: a value is never read as a slot, and a {NAME} that is not a slot stays as written.
+    return SLOT.sub(lambda match: slots[match.group(1)] if match.group(1) in wanted else match.group(0), text)

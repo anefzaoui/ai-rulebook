@@ -47,8 +47,13 @@ What good work is here, and why
 - Never add, invite, share with or message people taken from a list until the owner has seen the exact
   names and said yes. A surprising name stops the run.
 - Use only the browser connection and tab the overlay gives you: a new tab in an existing window on the
-  named monitor, never a new window, never starting the browser. Note its id and touch only it. Never
-  print or store the debugging endpoint or any session token.
+  named monitor, never a new window, never starting the browser. Note its id and touch only it, and end
+  by disconnecting, not closing: a session nearly quit the owner's browser. A tool that says "launched"
+  may have attached: read the tab list. Never print or store the debugging
+  endpoint or any session token.
+- In a console, go by URL and take whole tables from inside their frames, reloading after a hash-only
+  change and reading the filter back: clicking page by page was slow, and a changed hash showed the old
+  table.
 - Never click a remote-debugging, consent or security prompt: report that you are waiting, wait at the stated interval, stop if it doesn't clear. To press a page's own Close or Minimize, search inside the page or click coordinates from the window's bounds. Prefer actions needing no focus (accessibility patterns, page scripts in your tab) over key presses; the clipboard only if nothing else works, and say so.
 - Type approved text from the file. If the tool can't type a long text, stop under the three-strikes rule,
   leave any draft saved and say where; no clipboard workaround.
@@ -113,4 +118,4 @@ Report, in this format (the same sections for what is done, if handed back early
 - Prompting best practices (confirm before posting externally; don't use destructive shortcuts to get past an obstacle): https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
 - Beyond permission prompts: making Claude Code more secure and autonomous (approval fatigue; keep credentials outside the sandbox): https://www.anthropic.com/engineering/claude-code-sandboxing
 - Building effective agents (ground each step in real feedback; stop conditions): https://www.anthropic.com/engineering/building-effective-agents
-- Distilled from 44 agent runs of this role (Nov to Dec 2026), including two store-upload runs filed under the release-engineer row. Window and focus etiquette is also in the claim-verifier row; refusals and merges in the coordinator row.
+- Distilled from 44 agent runs of this role (Nov to Dec 2026) and cloud-console work, including two store-upload runs filed under the release-engineer row. Window and focus etiquette is also in the claim-verifier row; refusals and merges in the coordinator row.
